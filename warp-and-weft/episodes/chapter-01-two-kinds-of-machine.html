@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two Kinds of Machine · Warp and Weft</title>
+<script>
+(function(){try{var t=localStorage.getItem('jeeves-theme');
+if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}
+catch(e){}})();
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-9RVGRR66XM"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-9RVGRR66XM');
+</script>
+<meta name="description" content="Two Kinds of Machine — an episode of Warp and Weft, narrated by Jeeves.">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../../assets/jeeves-mark.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../../assets/site.css">
+<style>
+nav.bar{font-size:.9em;color:var(--accent);margin:0 0 1.4rem;
+ padding-bottom:.45em;border-bottom:1px solid var(--rule);}
+/* The bar is at most two lines: what this page is, and where one may go
+   from it. Items are set apart by the gap alone — a wrapped separator
+   character is left stranded at the end of a line, which is how the bar
+   used to look on a telephone. */
+nav.bar .brow{display:flex;gap:.35em .8em;flex-wrap:wrap;align-items:baseline;
+ min-height:1.6em;}
+nav.bar .brow + .brow{margin-top:.15em;}
+/* Room for the handle where the column runs to the edge of the screen; on a
+   wide one it sits out in the margin and the bar starts flush. */
+nav.bar.top{padding-left:2.9rem;}
+@media(min-width:49rem){nav.bar.top{padding-left:0;}}
+nav.bar .mark{flex:none;align-self:center;line-height:0;margin:0 .2em 0 0;}
+nav.bar .mark img{display:block;width:1.6em;height:1.6em;
+ border:1px solid var(--rule);border-radius:2px;}
+nav.bar .mark:hover img{border-color:var(--link);}
+nav.bar.bottom{border-bottom:none;border-top:1px solid var(--rule);
+ margin:3rem 0 0;padding-top:.55em;}
+nav.bar a{text-decoration:none;}
+nav.bar a:hover{text-decoration:underline;}
+nav.bar .grow{flex:1;}
+/* The crossing to the other register. It names the register and nothing
+   else — the chapter's own title is a click away, and was taking two lines
+   to say what the destination says for itself — and it wears the mark the
+   Desk Volume puts on its links, so that it reads as one. */
+a.xlink{color:var(--link);text-decoration:underline;
+ text-decoration-thickness:.5px;text-underline-offset:2px;}
+a.xlink::before{content:"";display:inline-block;
+ width:.72em;height:.72em;margin-right:.28em;vertical-align:-.04em;
+ background-color:currentColor;
+ -webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Cpath%20d='M432%20320h-32c-8.8%200-16%207.2-16%2016v112H64V128h144c8.8%200%2016-7.2%2016-16V80c0-8.8-7.2-16-16-16H48C21.5%2064%200%2085.5%200%20112v352c0%2026.5%2021.5%2048%2048%2048h352c26.5%200%2048-21.5%2048-48V336c0-8.8-7.2-16-16-16zM488%200H360c-21.4%200-32.1%2025.9-17%2041l35.7%2035.7L135%20320.4c-4.7%204.7-4.7%2012.3%200%2017l22.6%2022.6c4.7%204.7%2012.3%204.7%2017%200L418.3%20133.3%20454%20169c15.1%2015.1%2041%204.4%2041-17V24c0-13.3-10.7-24-23-24z'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Cpath%20d='M432%20320h-32c-8.8%200-16%207.2-16%2016v112H64V128h144c8.8%200%2016-7.2%2016-16V80c0-8.8-7.2-16-16-16H48C21.5%2064%200%2085.5%200%20112v352c0%2026.5%2021.5%2048%2048%2048h352c26.5%200%2048-21.5%2048-48V336c0-8.8-7.2-16-16-16zM488%200H360c-21.4%200-32.1%2025.9-17%2041l35.7%2035.7L135%20320.4c-4.7%204.7-4.7%2012.3%200%2017l22.6%2022.6c4.7%204.7%2012.3%204.7%2017%200L418.3%20133.3%20454%20169c15.1%2015.1%2041%204.4%2041-17V24c0-13.3-10.7-24-23-24z'/%3E%3C/svg%3E") center/contain no-repeat;}
+/* Three voices in the bar, and they should not sound alike: what one is
+   reading is stated in the page's own ink, the crossing to the other
+   register is a link and coloured as one, and the neighbours murmur. */
+nav.bar .crs{color:var(--fg);font-weight:600;}
+/* The neighbours, hard left and hard right of a line of their own. Their
+   titles are a courtesy of the wide screen; on a narrow one the direction
+   is all there is room for, and all that is wanted. */
+nav.bar .turn{display:flex;align-items:baseline;gap:.45em;max-width:47%;
+ font-size:.94em;}
+nav.bar .turn .ang{opacity:.65;}
+nav.bar .turn .t{min-width:0;overflow:hidden;text-overflow:ellipsis;
+ white-space:nowrap;}
+nav.bar .turn .ang{flex:none;}
+nav.bar .turn .l{display:none;}
+@media(min-width:38rem){nav.bar .turn .s{display:none;}
+ nav.bar .turn .l{display:inline;}}
+/* The course's name: on a telephone it is furniture, and the drawer names
+   the course at its head in any case. */
+@media(max-width:37.99rem){nav.bar .crs{display:none;}}
+/* The drawer's handle: the bare hamburger, so that it takes only the margin
+   the top bar already yields it. */
+.navbtn{position:fixed;top:.5rem;left:.5rem;z-index:60;cursor:pointer;
+ font-family:inherit;font-size:1rem;line-height:1;padding:.42em .55em;
+ color:var(--accent);background:var(--bg);border:1.5px solid var(--rule);
+ border-radius:3px;}
+.navbtn:hover{color:var(--link);border-color:var(--link);}
+.navscrim{position:fixed;inset:0;z-index:65;background:rgba(0,0,0,.45);
+ opacity:0;pointer-events:none;transition:opacity .18s;}
+.drawer{position:fixed;top:0;left:0;bottom:0;z-index:70;width:21rem;
+ max-width:86vw;overflow-y:auto;background:var(--bg);
+ border-right:1.5px solid var(--rule);padding:1rem 1.15rem .25rem;
+ transform:translateX(-102%);transition:transform .2s ease;
+ font-size:.93em;line-height:1.4;}
+body.navopen .drawer{transform:none;}
+body.navopen .navscrim{opacity:1;pointer-events:auto;}
+.drawer .dhead{font-weight:700;font-size:1.05em;margin-bottom:.1em;}
+.drawer .dhead a{text-decoration:none;}
+.drawer .dsub{color:var(--accent);font-size:.85em;margin-bottom:1.1em;}
+.drawer .dsec{font-size:.75em;letter-spacing:.14em;text-transform:uppercase;
+ color:var(--accent);font-weight:700;margin:1.4em 0 .4em;
+ padding-bottom:.25em;border-bottom:1px solid var(--rule);}
+.drawer .dsec:first-of-type{margin-top:.6em;}
+.drawer .dgrp{font-style:italic;color:var(--accent);font-size:.9em;
+ margin:.7em 0 .25em;}
+.drawer ol{list-style:none;padding:0;margin:0;}
+.drawer li{display:flex;align-items:baseline;gap:.3em;margin:.15em 0;
+ border-left:2px solid transparent;}
+.drawer li:hover{background:var(--boxbg);}
+.drawer li.cur{border-left-color:var(--link);background:var(--boxbg);flex-wrap:wrap;}
+.drawer li.cur .u{font-weight:700;}
+/* the parts of whatever you are reading, opened out beneath its row */
+.drawer ol.subs{flex-basis:100%;width:100%;margin:.1em 0 .4em .55em;
+ padding-left:.5em;border-left:1px solid var(--rule);}
+.drawer ol.subs li{display:block;border-left:none;margin:0;}
+.drawer ol.subs li:hover{background:none;}
+.drawer ol.subs a{display:block;text-decoration:none;font-weight:400;
+ color:var(--accent);font-size:.92em;line-height:1.3;padding:.18em .1em .18em .4em;}
+.drawer ol.subs a:hover{color:var(--link);}
+.drawer ol.subs a.here{color:var(--fg);font-weight:700;}
+.drawer .u{flex:1;text-decoration:none;padding:.2em .1em .2em .5em;}
+.drawer .n{color:var(--accent);font-size:.85em;margin-right:.4em;}
+/* All that remains of the old per-row crossings: the note on a unit that
+   exists in one register only. */
+.drawer .alt.off{flex:none;color:var(--accent);padding:.2em .5em;
+ white-space:nowrap;opacity:.55;font-style:italic;font-size:.78em;}
+.drawer .dfront{margin:.4em 0 0 .5em;font-size:.85em;font-style:italic;}
+.drawer .dl a{display:inline-block;margin:.15em .9em .15em 0;}
+/* The drawer's own foot, pinned to the bottom of it: whatever the contents
+   list has been scrolled to, the reader's own settings stay to hand. */
+.drawer .dfoot{position:sticky;bottom:0;display:flex;align-items:center;
+ gap:.4em .7em;flex-wrap:wrap;margin:1.3em -1.15rem 0;
+ padding:.5em 1.15rem .55em;background:var(--bg);
+ border-top:1px solid var(--rule);}
+.drawer .dfoot .lbl{font-size:.75em;letter-spacing:.14em;text-transform:uppercase;
+ color:var(--accent);font-weight:700;}
+@media print{.navbtn,.navscrim,.drawer,nav.bar{display:none;}}
+</style>
+</head><body>
+<button class="navbtn" aria-label="Contents" title="Contents" aria-expanded="false">&#9776;</button>
+<div class="navscrim"></div>
+<nav class="drawer" aria-label="Course contents">
+<div class="dhead"><a href="../index.html">Warp and Weft</a></div>
+<div class="dsub">An Audio Course in GPU Programming</div>
+<div class="dnow"><span class="now"><span class="reg listen" role="img" aria-label="Episode script" title="Episode script"></span><span>Episode script</span></span><a class="xlink" href="../desk-volume/ch01.html">Desk chapter</a></div>
+<div class="dsec">The course, evening by evening</div>
+<ol><li class="cur"><a class="u" href="../episodes/chapter-01-two-kinds-of-machine.html"><span class="n">1</span>Two Kinds of Machine</a><ol class="subs"><li><a href="#the-first-parallel-thread-technology">The First Parallel Thread Technology</a></li><li><a href="#part-one-a-machine-for-latency-a-machine-for-throughput">Part One — A Machine for Latency, a Machine for Throughput</a></li><li><a href="#part-two-triangles-a-brook-and-a-kernel">Part Two — Triangles, a Brook, and a Kernel</a></li><li><a href="#part-three-where-the-bytes-are">Part Three — Where the Bytes Are</a></li><li><a href="#the-bill">The Bill</a></li></ol></li><li><a class="u" href="../episodes/chapter-02-the-roof.html"><span class="n">2</span>The Roof</a></li></ol>
+<div class="dfront"><a href="../desk-volume/index.html">Desk Volume: contents &amp; front matter &rsaquo;</a></div>
+<div class="dsec">Take it away</div><div class="dl">
+<a href="../dl/warp-and-weft-v0.3.0.epub">EPUB (listen)</a>
+<a href="../dl/warp-and-weft-desk-volume-v0.3.0.pdf">Desk PDF</a>
+<a href="../dl/warp-and-weft-context-for-ai-v0.3.0.md">Context for AI</a>
+<a href="../index.html">All resources &rsaquo;</a>
+</div>
+<div class="dfoot"><span class="lbl">Appearance</span><div class="themeset" role="group" aria-label="Colour scheme"><button type="button" data-theme-set="light" aria-pressed="false">Light</button><button type="button" data-theme-set="dark" aria-pressed="false">Dark</button><button type="button" data-theme-set="system" aria-pressed="true">System</button></div></div>
+</nav><nav class="bar top"><div class="brow"><a class="mark" href="../../index.html" title="The Jeeves Courses"><img src="../../assets/jeeves-mark.png" width="144" height="144" alt="The Jeeves Courses"></a><a class="crs" href="../index.html">Warp and Weft</a><span class="reg listen" role="img" aria-label="Episode script" title="Episode script"></span><span class="grow"></span><a class="xlink" href="../desk-volume/ch01.html" title="Chapter 1: Two Kinds of Machine">To the desk chapter</a></div><div class="brow"><span class="grow"></span><a class="turn next" href="chapter-02-the-roof.html" title="The Roof"><span class="t"><span class="s">Next</span><span class="l">The Roof</span></span><span class="ang">&rsaquo;</span></a></div></nav>
+<article class="script">
+<h1>Chapter One — Two Kinds of Machine</h1>
+<p><em>Warp and Weft — An Audio Course in GPU Programming</em></p>
+<h2 id="the-first-parallel-thread-technology">The First Parallel Thread Technology</h2>
+<p>Good day, sir.</p>
+<p>There is a sentence in NVIDIA's programming guide that has no business being in a programming guide. It comes in the middle of a dry passage about how the processor groups its threads. The threads, the guide explains, are created, managed, scheduled and executed in groups of thirty-two, and a group is called a <strong>warp</strong>. And then, with no warning whatever, the engineers permit themselves one line of history. "The term warp originates from weaving, the first parallel thread technology."</p>
+<p>It is quite true, sir, and it is the best joke in the manual. On a loom, the warp is the set of threads stretched lengthwise, side by side, held under tension. They do not move one at a time. The loom lifts a whole rank of them in a single motion, and across the opening so made the shuttle carries one more thread, the weft, from one side to the other. Many threads, one motion, and something passed across. The men who designed the processor looked at what they had built — ranks of threads all obeying one instruction at the same moment — and they recognised the loom. Their own name for the arrangement is single-instruction, multiple-thread. The line stood in the two papers of two thousand and eight in which they described the machine, and it stands in the guide to this day.</p>
+<p>This course takes its name from that sentence, and its subject from the two halves of the image. The warp is the threads: how a graphics processor runs many thousands of them, and what it costs to make them march together. The weft is what passes between them and through them: the bytes. And I shall put the course's whole argument before you now, sir, in the plainest form I can, because everything after is evidence for it.</p>
+<p><em>On a graphics processor, the multiplication is the solved part. Performance is decided by where the bytes are when the arithmetic wants them, and by everything that is not multiplication.</em></p>
+<p>You know these machines by reputation as multipliers of matrices, and so they are. But the multiplying is the part that has been done for you, and done superbly. What makes one program ten times faster than another, on the same card, doing the same arithmetic, is almost never the arithmetic. It is the traffic.</p>
+<p>To see why that should be, we must begin with the machine itself, and with the fact that there are two kinds.</p>
+<h2 id="part-one-a-machine-for-latency-a-machine-for-throughput">Part One — A Machine for Latency, a Machine for Throughput</h2>
+<p>Consider first the processor you already know, sir: the central processing unit, the CPU. For this course I shall call it, with its memory, the <strong>host</strong>, and the graphics processing unit, the GPU, with its own separate memory, the <strong>device</strong>. Those are the field's words, and they will serve us throughout: the host is where your program lives, and the device is where it sends the heavy work.</p>
+<p>The host's processor was built to answer one question well. Given one sequence of instructions, one thread, how soon can it be finished? That is a question about <strong>latency</strong>: the time from asking to answering, for one piece of work. And nearly everything expensive inside such a processor is there to shorten it.</p>
+<p>Let me remind you what that machinery is, briefly, for you have met it. Memory is slow, far slower than arithmetic, so the processor keeps large caches, copies of recently used bytes close at hand, in the hope that the next byte wanted is already there. Branches are disruptive, so it guesses which way each will go, which is branch prediction, and runs ahead on the guess, which is speculative execution. Instructions arrive in one order but may be performed in another, whichever is ready first: that is out-of-order execution. All of this is elaborate, all of it costs transistors, and all of it serves one thread. NVIDIA's guide puts the design aim in a phrase: the central processor is built to run a thread "as fast as possible", and it can run "a few tens" of them at once.</p>
+<p>Now the other bargain. Suppose you did not care how long any one thread took. Suppose you had not one piece of work but a million pieces, all alike, and cared only how many were finished each second. That is a question about <strong>throughput</strong>: work completed in a given time, never mind whose. And for throughput the elaborate machinery is a poor use of silicon. Better to spend the transistors on arithmetic itself, many plain arithmetic units side by side, and run thousands of threads across them. The guide again, on the graphics processor: it is designed for "thousands of them in parallel", accepting slower single threads to achieve greater throughput, and so "more transistors are devoted to data processing rather than data caching and flow control."</p>
+<p>That sentence is the two machines in miniature, sir. One spends its transistors on caches and on control, so that a single thread need never wait. The other spends them on arithmetic, and lets threads wait.</p>
+<p>And here is the subtle part. What does a throughput machine do about slow memory, having declined to build great caches? It does something a latency machine cannot afford. When one thread must wait for its bytes, the machine simply runs another thread, and then another, and comes back when the bytes have arrived. It hides the wait behind other work. That only succeeds if there is always other work, which is to say, if there are thousands of threads. A throughput machine with one thread to run is a slow machine, and nothing more.</p>
+<p>So two consequences follow, and I should like you to keep both.</p>
+<p>The first: for a small job, the host wins. Hand the device a few dozen numbers to add and it will lose to the host every time, because starting work on the device has a fixed cost, and any single thread on the device is slower than a thread on the host. A machine built for throughput is not a faster machine. It is a different one.</p>
+<p>The second: for a large job the device wins, but only so long as the bytes can be brought to the arithmetic as fast as the arithmetic can consume them. All those arithmetic units are worth nothing while they wait. The device was designed on the assumption that the wait could be hidden, and when it cannot be hidden, the device idles. A latency machine waits on memory for nanoseconds and has caches to prevent it. A throughput machine that outruns its memory has nothing to fall back on.</p>
+<p>That, sir, is the argument of the course again, now with its reason. The machine was built so that multiplication would be plentiful. It follows that multiplication is rarely what you run short of.</p>
+<h2 id="part-two-triangles-a-brook-and-a-kernel">Part Two — Triangles, a Brook, and a Kernel</h2>
+<p>How does one program such a machine? For some years the honest answer was: by deceit.</p>
+<p>The graphics processor was built to draw. When its drawing stages became programmable, a few stubborn people noticed that a machine able to run a small program on every pixel of an image was, if one squinted, a machine able to run a small program on every element of an array. So they dressed their arrays as images. A table of numbers went in disguised as a texture; a computation was disguised as the drawing of some geometry; the answer came out as a picture, to be read back as numbers. A paper from Stanford in two thousand and four describes the condition frankly: "the user is forced to express their algorithm in terms of graphics primitives, such as textures and triangles." General computing on these machines, it says, was limited to the most advanced graphics developers.</p>
+<p>That paper proposed the remedy, and it was called Brook. Brook extended the C language with two ideas. A <em>stream</em> was a collection of records all needing the same treatment. And a function applied to every element of a stream was called — the word was borrowed from the older literature on stream processors — a kernel. The paper's definition is one line: "kernels are functions applied to each element of a stream." Underneath, a stream was still a texture on the graphics hardware. But the programmer no longer had to know it.</p>
+<p>The first author of that paper, Ian Buck, is found four years later at NVIDIA, among the authors of the designers' own account of what came next. In November of two thousand and six NVIDIA brought out a graphics card, the GeForce eighty-eight hundred, whose architecture unified its formerly separate drawing stages into one array of general processors. In the same month it announced CUDA, a programming model which let that array be programmed in C with no disguise at all. A public beta followed in February of two thousand and seven, and version one in June. No textures, no triangles. Just threads.</p>
+<p>CUDA kept Brook's word, and so we come to the term this course cannot do without.</p>
+<p>A <strong>kernel</strong>, in this field, is a function written for one thread and executed by many. That is all, but turn it over, sir, for it is not how one ordinarily writes a program. You know two other kernels, and this is neither: not the kernel of an operating system, which governs a machine, and not the kernel of a convolution, which is a small table of weights. This kernel is a piece of code. The current guide says, with a shrug, that such a function is "for historical reasons, called a kernel"; the history, so far as I can trace it, runs through Brook.</p>
+<p>Here is the change of mind it asks. On the host, to do something to every element of an array, you write a loop: for each element in turn, do this. On the device you do not write the loop. You write only its body, what is to be done for <em>one</em> element, and that body is the kernel. Then you <strong>launch</strong> the kernel — that is the field's verb for starting it — and in launching you say how many threads shall run it. Launch it with a million threads and the body runs a million times, at once, on the device. The designers put it as plainly as it can be put: a kernel is "simply C code for one thread".</p>
+<p>One question remains, and it is the whole trick. If a million threads all run the same code, how does each know which element is its own? Each thread is told its number. When it wakes, a thread can ask where it stands among its fellows, and from that number it works out which element to attend to. Same code, different number, different work.</p>
+<p>Let me walk one kernel for you, the first that anyone writes. Code is never read aloud in this course; you shall have the procedure, and the page has the code.</p>
+<p>The cast first. There is the host, which starts things. There is the device. On the device, in its memory, lie two long arrays of numbers: call them the array X and the array Y, a million numbers each. And there is a single number, which I shall call A. The task: multiply every element of X by the number A, add the matching element of Y, and store the result back in Y. The trade calls this operation <strong>saxpy</strong>, an old name from the linear algebra libraries: single-precision A times X plus Y.</p>
+<p>Now it moves. The host launches the kernel with a million threads, and returns to its own affairs. In truth it is a few more than a million, for threads are launched in equal blocks, and the last block may overhang the end of the array; so each thread, before anything else, checks that its number falls inside. The page has that detail. On the device, a thread wakes. It asks its number; say it is told seven hundred. It reads element seven hundred of X from the device's memory. It reads element seven hundred of Y. It multiplies the first by the number A, and adds the second. It writes the sum into element seven hundred of Y. It is finished, and it has spoken to no other thread.</p>
+<p>Every other thread does the same with its own number, in no particular order, and when the last has finished the array is done.</p>
+<p>Now count what one thread did, sir, because the counting is the course. Arithmetic: one multiplication and one addition. Two operations. Traffic: it fetched four bytes of X, fetched four bytes of Y, and wrote four bytes of Y. Twelve bytes moved through memory, for two operations performed.</p>
+<p>Two operations for twelve bytes. On a machine with arithmetic to spare, which of those two do you suppose runs short?</p>
+<h2 id="part-three-where-the-bytes-are">Part Three — Where the Bytes Are</h2>
+<p>Two workloads stand level in this course, sir: the training of a model, and inference, which is the serving of one. I should like to show you the argument in each before we close.</p>
+<p>Training first, and a famous instance. In two thousand and twelve Krizhevsky, Sutskever and Hinton, at Toronto, trained a convolutional network for the ImageNet contest on graphics cards. You know the result. What is worth reading is what the paper says constrained them. It was trained on two cards, of a model called the GTX five eighty, each with three gigabytes of memory, and it took between five and six days. And the authors state their limits in a sentence: the network's size, they write, "is limited mainly by the amount of memory available on current GPUs and by the amount of training time that we are willing to tolerate."</p>
+<p>Memory is named first, sir, with time beside it. A single card, they say, had only three gigabytes, which limited the size of network that could be trained on it, and so they cut their network in two and spread it across two cards. A result you know well was shaped, in its very architecture, by where the bytes would fit.</p>
+<p>Why does training hold so much? Because a training step runs forward and then backward, and the backward pass needs what the forward pass computed along the way. Those intermediate results must be kept somewhere until they are wanted. That is a debt I shall issue now and settle later in the course: we shall account, byte by byte, for what a training step holds.</p>
+<p>Now inference. When a language model produces text it produces one token at a time, and for each token very nearly the whole of the model's weights must pass before the arithmetic once. Billions of bytes are read from memory to produce one small result. The arithmetic for a single token is modest; the reading is enormous. So the time a token takes is set very nearly by how fast the device can read its own memory, and hardly at all by how fast it can multiply. That is why, as the folklore has it, generation is bound by memory. Next time I shall turn that folklore into a bound you can compute on the back of an envelope.</p>
+<p>Two workloads, two stories, one moral. In training, the first question was where the bytes could be kept. In inference, it is how fast they can be fetched. In neither did the answer begin with how fast the machine can multiply — though in training, mark you, it does not end without it.</p>
+<h2 id="the-bill">The Bill</h2>
+<p>Let me present the account, sir, as I shall at the end of every chapter: what the chapter's mechanisms cost, in bytes moved and operations done.</p>
+<p>There are two kinds of machine. The host's processor is built for latency: a few tens of threads, each as fast as possible, with its transistors spent on caches and on control so that no thread need wait. The device is built for throughput: thousands of threads, each individually slower, with its transistors spent on arithmetic, and with the wait for memory hidden behind other threads' work. Small jobs belong to the host. Large and uniform ones belong to the device, provided the bytes can keep pace.</p>
+<p>The unit of work on the device is the kernel: a function written for one thread and executed by many, each thread told its own number, and from the number finding its own work. To start one is to launch it. The word came by way of Brook, at Stanford, in two thousand and four, which had it from the stream processors; the model that made it general is CUDA, announced with the GeForce eighty-eight hundred in November of two thousand and six.</p>
+<p>The threads of a kernel do not run singly. They run in warps of thirty-two, a whole warp obeying one instruction at once, and the warp is named for the loom. How warps are formed, and what happens when the threads of one wish to do different things, is the business of the third chapter.</p>
+<p>And the bill itself, for our one small kernel: two operations performed, twelve bytes moved. That ratio, operations to bytes, is the most useful single number one can know about a kernel, and it has a name, which you shall have next time.</p>
+<p>So: on a graphics processor, the multiplication is the solved part. Performance is decided by where the bytes are when the arithmetic wants them, and by everything that is not multiplication.</p>
+<p>The reading is short. NVIDIA's own programming guide, its opening pages, for the two machines in the maker's words. Nickolls, Buck, Garland and Skadron, "Scalable Parallel Programming with CUDA", from two thousand and eight: fourteen pages, and still the best short account of the model by the people who made it. Lindholm and his colleagues, of the same year, on the processor itself, where the remark about weaving sits beside a photograph of threads. Buck and his colleagues, "Brook for GPUs", from two thousand and four: the first four pages, for the state of things before. And Krizhevsky, Sutskever and Hinton, from two thousand and twelve, to be read this once not for the network but for the sentences about the cards.</p>
+<p>At the desk you will find the kernel we walked, written out with the line that launches it, and at the bench a first launch of your own: the same kernel, on whatever card you have, against the host, at lengths from a handful of numbers to tens of millions. Somewhere between, the two machines change places.</p>
+<p>Next time, the roof. Every machine has a limit set by its arithmetic and another set by its memory, and one small drawing shows which of the two a given kernel will strike. We shall draw it, and then we shall stand four pieces of work beneath it — a matrix multiplication, a training step, and the two halves of serving a language model — and see at a glance which of them are waiting for arithmetic, and which are waiting for bytes.</p>
+<p>Mind where the bytes are, sir.</p>
+<p><em>— End of Chapter One.</em></p>
+</article>
+<p class="note">This is the script as delivered &mdash; the same text the EPUB carries. Take it away as <a href="chapter-01-two-kinds-of-machine.md">Markdown</a>, or read its desk companion, <a href="../desk-volume/ch01.html">Chapter 1: Two Kinds of Machine</a>.</p>
+<nav class="bar bottom"><div class="brow"><span class="grow"></span><a class="turn next" href="chapter-02-the-roof.html" title="The Roof"><span class="t"><span class="s">Next</span><span class="l">The Roof</span></span><span class="ang">&rsaquo;</span></a></div></nav>
+<script>
+(function(){
+ var b=document.querySelector('.navbtn'),d=document.querySelector('.drawer'),
+     s=document.querySelector('.navscrim');
+ if(!b||!d)return;
+ function set(open){document.body.classList.toggle('navopen',open);
+  b.setAttribute('aria-expanded',open?'true':'false');
+  if(open){var c=d.querySelector('li.cur');if(c)c.scrollIntoView({block:'center'});}}
+ b.addEventListener('click',function(){set(!document.body.classList.contains('navopen'));});
+ if(s)s.addEventListener('click',function(){set(false);});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false);});
+ // A jump within this page leaves the drawer standing over what you asked for.
+ d.addEventListener('click',function(e){
+  for(var t=e.target;t&&t!==d;t=t.parentNode){
+   if(t.tagName==='A'){if((t.getAttribute('href')||'').charAt(0)==='#')set(false);return;}}});
+ // Mark the part you are actually in, so the drawer says where you are.
+ var subs=d.querySelector('ol.subs');
+ if(subs){
+  var links=[].slice.call(subs.querySelectorAll('a')),
+      tgts=links.map(function(a){return document.getElementById(a.getAttribute('href').slice(1));}),
+      tick=false;
+  function mark(){
+   tick=false;
+   var at=-1;
+   for(var k=0;k<tgts.length;k++)
+    if(tgts[k]&&tgts[k].getBoundingClientRect().top<=90)at=k;
+   for(var j=0;j<links.length;j++)links[j].classList.toggle('here',j===at);}
+  addEventListener('scroll',function(){
+   if(!tick){tick=true;requestAnimationFrame(mark);}},{passive:true});
+  mark();}
+})();
+</script>
+<script>
+(function(){
+ var K='jeeves-theme',root=document.documentElement;
+ function cur(){try{var v=localStorage.getItem(K);
+  return (v==='light'||v==='dark')?v:'system';}catch(e){return 'system';}}
+ function paint(v){
+  if(v==='system')root.removeAttribute('data-theme');
+  else root.setAttribute('data-theme',v);
+  var b=document.querySelectorAll('[data-theme-set]');
+  for(var i=0;i<b.length;i++)
+   b[i].setAttribute('aria-pressed',b[i].getAttribute('data-theme-set')===v?'true':'false');}
+ document.addEventListener('click',function(e){
+  for(var t=e.target;t&&t!==document;t=t.parentNode){
+   var v=t.getAttribute&&t.getAttribute('data-theme-set');
+   if(v){e.preventDefault();
+    try{v==='system'?localStorage.removeItem(K):localStorage.setItem(K,v);}catch(err){}
+    paint(v);return;}}});
+ // A second tab, or the volume you left open next door, follows suit.
+ addEventListener('storage',function(e){if(e.key===K||e.key===null)paint(cur());});
+ paint(cur());
+})();
+</script>
+</body></html>

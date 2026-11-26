@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Roof · Warp and Weft</title>
+<script>
+(function(){try{var t=localStorage.getItem('jeeves-theme');
+if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}
+catch(e){}})();
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-9RVGRR66XM"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-9RVGRR66XM');
+</script>
+<meta name="description" content="The Roof — an episode of Warp and Weft, narrated by Jeeves.">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../../assets/jeeves-mark.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../../assets/site.css">
+<style>
+nav.bar{font-size:.9em;color:var(--accent);margin:0 0 1.4rem;
+ padding-bottom:.45em;border-bottom:1px solid var(--rule);}
+/* The bar is at most two lines: what this page is, and where one may go
+   from it. Items are set apart by the gap alone — a wrapped separator
+   character is left stranded at the end of a line, which is how the bar
+   used to look on a telephone. */
+nav.bar .brow{display:flex;gap:.35em .8em;flex-wrap:wrap;align-items:baseline;
+ min-height:1.6em;}
+nav.bar .brow + .brow{margin-top:.15em;}
+/* Room for the handle where the column runs to the edge of the screen; on a
+   wide one it sits out in the margin and the bar starts flush. */
+nav.bar.top{padding-left:2.9rem;}
+@media(min-width:49rem){nav.bar.top{padding-left:0;}}
+nav.bar .mark{flex:none;align-self:center;line-height:0;margin:0 .2em 0 0;}
+nav.bar .mark img{display:block;width:1.6em;height:1.6em;
+ border:1px solid var(--rule);border-radius:2px;}
+nav.bar .mark:hover img{border-color:var(--link);}
+nav.bar.bottom{border-bottom:none;border-top:1px solid var(--rule);
+ margin:3rem 0 0;padding-top:.55em;}
+nav.bar a{text-decoration:none;}
+nav.bar a:hover{text-decoration:underline;}
+nav.bar .grow{flex:1;}
+/* The crossing to the other register. It names the register and nothing
+   else — the chapter's own title is a click away, and was taking two lines
+   to say what the destination says for itself — and it wears the mark the
+   Desk Volume puts on its links, so that it reads as one. */
+a.xlink{color:var(--link);text-decoration:underline;
+ text-decoration-thickness:.5px;text-underline-offset:2px;}
+a.xlink::before{content:"";display:inline-block;
+ width:.72em;height:.72em;margin-right:.28em;vertical-align:-.04em;
+ background-color:currentColor;
+ -webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Cpath%20d='M432%20320h-32c-8.8%200-16%207.2-16%2016v112H64V128h144c8.8%200%2016-7.2%2016-16V80c0-8.8-7.2-16-16-16H48C21.5%2064%200%2085.5%200%20112v352c0%2026.5%2021.5%2048%2048%2048h352c26.5%200%2048-21.5%2048-48V336c0-8.8-7.2-16-16-16zM488%200H360c-21.4%200-32.1%2025.9-17%2041l35.7%2035.7L135%20320.4c-4.7%204.7-4.7%2012.3%200%2017l22.6%2022.6c4.7%204.7%2012.3%204.7%2017%200L418.3%20133.3%20454%20169c15.1%2015.1%2041%204.4%2041-17V24c0-13.3-10.7-24-23-24z'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Cpath%20d='M432%20320h-32c-8.8%200-16%207.2-16%2016v112H64V128h144c8.8%200%2016-7.2%2016-16V80c0-8.8-7.2-16-16-16H48C21.5%2064%200%2085.5%200%20112v352c0%2026.5%2021.5%2048%2048%2048h352c26.5%200%2048-21.5%2048-48V336c0-8.8-7.2-16-16-16zM488%200H360c-21.4%200-32.1%2025.9-17%2041l35.7%2035.7L135%20320.4c-4.7%204.7-4.7%2012.3%200%2017l22.6%2022.6c4.7%204.7%2012.3%204.7%2017%200L418.3%20133.3%20454%20169c15.1%2015.1%2041%204.4%2041-17V24c0-13.3-10.7-24-23-24z'/%3E%3C/svg%3E") center/contain no-repeat;}
+/* Three voices in the bar, and they should not sound alike: what one is
+   reading is stated in the page's own ink, the crossing to the other
+   register is a link and coloured as one, and the neighbours murmur. */
+nav.bar .crs{color:var(--fg);font-weight:600;}
+/* The neighbours, hard left and hard right of a line of their own. Their
+   titles are a courtesy of the wide screen; on a narrow one the direction
+   is all there is room for, and all that is wanted. */
+nav.bar .turn{display:flex;align-items:baseline;gap:.45em;max-width:47%;
+ font-size:.94em;}
+nav.bar .turn .ang{opacity:.65;}
+nav.bar .turn .t{min-width:0;overflow:hidden;text-overflow:ellipsis;
+ white-space:nowrap;}
+nav.bar .turn .ang{flex:none;}
+nav.bar .turn .l{display:none;}
+@media(min-width:38rem){nav.bar .turn .s{display:none;}
+ nav.bar .turn .l{display:inline;}}
+/* The course's name: on a telephone it is furniture, and the drawer names
+   the course at its head in any case. */
+@media(max-width:37.99rem){nav.bar .crs{display:none;}}
+/* The drawer's handle: the bare hamburger, so that it takes only the margin
+   the top bar already yields it. */
+.navbtn{position:fixed;top:.5rem;left:.5rem;z-index:60;cursor:pointer;
+ font-family:inherit;font-size:1rem;line-height:1;padding:.42em .55em;
+ color:var(--accent);background:var(--bg);border:1.5px solid var(--rule);
+ border-radius:3px;}
+.navbtn:hover{color:var(--link);border-color:var(--link);}
+.navscrim{position:fixed;inset:0;z-index:65;background:rgba(0,0,0,.45);
+ opacity:0;pointer-events:none;transition:opacity .18s;}
+.drawer{position:fixed;top:0;left:0;bottom:0;z-index:70;width:21rem;
+ max-width:86vw;overflow-y:auto;background:var(--bg);
+ border-right:1.5px solid var(--rule);padding:1rem 1.15rem .25rem;
+ transform:translateX(-102%);transition:transform .2s ease;
+ font-size:.93em;line-height:1.4;}
+body.navopen .drawer{transform:none;}
+body.navopen .navscrim{opacity:1;pointer-events:auto;}
+.drawer .dhead{font-weight:700;font-size:1.05em;margin-bottom:.1em;}
+.drawer .dhead a{text-decoration:none;}
+.drawer .dsub{color:var(--accent);font-size:.85em;margin-bottom:1.1em;}
+.drawer .dsec{font-size:.75em;letter-spacing:.14em;text-transform:uppercase;
+ color:var(--accent);font-weight:700;margin:1.4em 0 .4em;
+ padding-bottom:.25em;border-bottom:1px solid var(--rule);}
+.drawer .dsec:first-of-type{margin-top:.6em;}
+.drawer .dgrp{font-style:italic;color:var(--accent);font-size:.9em;
+ margin:.7em 0 .25em;}
+.drawer ol{list-style:none;padding:0;margin:0;}
+.drawer li{display:flex;align-items:baseline;gap:.3em;margin:.15em 0;
+ border-left:2px solid transparent;}
+.drawer li:hover{background:var(--boxbg);}
+.drawer li.cur{border-left-color:var(--link);background:var(--boxbg);flex-wrap:wrap;}
+.drawer li.cur .u{font-weight:700;}
+/* the parts of whatever you are reading, opened out beneath its row */
+.drawer ol.subs{flex-basis:100%;width:100%;margin:.1em 0 .4em .55em;
+ padding-left:.5em;border-left:1px solid var(--rule);}
+.drawer ol.subs li{display:block;border-left:none;margin:0;}
+.drawer ol.subs li:hover{background:none;}
+.drawer ol.subs a{display:block;text-decoration:none;font-weight:400;
+ color:var(--accent);font-size:.92em;line-height:1.3;padding:.18em .1em .18em .4em;}
+.drawer ol.subs a:hover{color:var(--link);}
+.drawer ol.subs a.here{color:var(--fg);font-weight:700;}
+.drawer .u{flex:1;text-decoration:none;padding:.2em .1em .2em .5em;}
+.drawer .n{color:var(--accent);font-size:.85em;margin-right:.4em;}
+/* All that remains of the old per-row crossings: the note on a unit that
+   exists in one register only. */
+.drawer .alt.off{flex:none;color:var(--accent);padding:.2em .5em;
+ white-space:nowrap;opacity:.55;font-style:italic;font-size:.78em;}
+.drawer .dfront{margin:.4em 0 0 .5em;font-size:.85em;font-style:italic;}
+.drawer .dl a{display:inline-block;margin:.15em .9em .15em 0;}
+/* The drawer's own foot, pinned to the bottom of it: whatever the contents
+   list has been scrolled to, the reader's own settings stay to hand. */
+.drawer .dfoot{position:sticky;bottom:0;display:flex;align-items:center;
+ gap:.4em .7em;flex-wrap:wrap;margin:1.3em -1.15rem 0;
+ padding:.5em 1.15rem .55em;background:var(--bg);
+ border-top:1px solid var(--rule);}
+.drawer .dfoot .lbl{font-size:.75em;letter-spacing:.14em;text-transform:uppercase;
+ color:var(--accent);font-weight:700;}
+@media print{.navbtn,.navscrim,.drawer,nav.bar{display:none;}}
+</style>
+</head><body>
+<button class="navbtn" aria-label="Contents" title="Contents" aria-expanded="false">&#9776;</button>
+<div class="navscrim"></div>
+<nav class="drawer" aria-label="Course contents">
+<div class="dhead"><a href="../index.html">Warp and Weft</a></div>
+<div class="dsub">An Audio Course in GPU Programming</div>
+<div class="dnow"><span class="now"><span class="reg listen" role="img" aria-label="Episode script" title="Episode script"></span><span>Episode script</span></span><a class="xlink" href="../desk-volume/ch02.html">Desk chapter</a></div>
+<div class="dsec">The course, evening by evening</div>
+<ol><li><a class="u" href="../episodes/chapter-01-two-kinds-of-machine.html"><span class="n">1</span>Two Kinds of Machine</a></li><li class="cur"><a class="u" href="../episodes/chapter-02-the-roof.html"><span class="n">2</span>The Roof</a><ol class="subs"><li><a href="#a-number-on-a-box">A Number on a Box</a></li><li><a href="#part-one-two-numbers-describe-a-machine">Part One — Two Numbers Describe a Machine</a></li><li><a href="#part-two-one-number-describes-a-kernel">Part Two — One Number Describes a Kernel</a></li><li><a href="#part-three-the-drawing">Part Three — The Drawing</a></li><li><a href="#part-four-work-beneath-the-roof">Part Four — Work Beneath the Roof</a></li><li><a href="#the-bill">The Bill</a></li></ol></li></ol>
+<div class="dfront"><a href="../desk-volume/index.html">Desk Volume: contents &amp; front matter &rsaquo;</a></div>
+<div class="dsec">Take it away</div><div class="dl">
+<a href="../dl/warp-and-weft-v0.3.0.epub">EPUB (listen)</a>
+<a href="../dl/warp-and-weft-desk-volume-v0.3.0.pdf">Desk PDF</a>
+<a href="../dl/warp-and-weft-context-for-ai-v0.3.0.md">Context for AI</a>
+<a href="../index.html">All resources &rsaquo;</a>
+</div>
+<div class="dfoot"><span class="lbl">Appearance</span><div class="themeset" role="group" aria-label="Colour scheme"><button type="button" data-theme-set="light" aria-pressed="false">Light</button><button type="button" data-theme-set="dark" aria-pressed="false">Dark</button><button type="button" data-theme-set="system" aria-pressed="true">System</button></div></div>
+</nav><nav class="bar top"><div class="brow"><a class="mark" href="../../index.html" title="The Jeeves Courses"><img src="../../assets/jeeves-mark.png" width="144" height="144" alt="The Jeeves Courses"></a><a class="crs" href="../index.html">Warp and Weft</a><span class="reg listen" role="img" aria-label="Episode script" title="Episode script"></span><span class="grow"></span><a class="xlink" href="../desk-volume/ch02.html" title="Chapter 2: The Roof">To the desk chapter</a></div><div class="brow"><a class="turn prev" href="chapter-01-two-kinds-of-machine.html" title="Two Kinds of Machine"><span class="ang">&lsaquo;</span><span class="t"><span class="s">Previous</span><span class="l">Two Kinds of Machine</span></span></a><span class="grow"></span></div></nav>
+<article class="script">
+<h1>Chapter Two — The Roof</h1>
+<p><em>Warp and Weft — An Audio Course in GPU Programming</em></p>
+<h2 id="a-number-on-a-box">A Number on a Box</h2>
+<p>Good day, sir.</p>
+<p>The maker of a graphics card prints a number on its specification sheet, and the number is very large. For the card called the H one hundred, in the row for half-precision arithmetic on its tensor cores, NVIDIA prints one thousand nine hundred and seventy-nine teraflops. The unit is flops, floating-point operations per second, and a teraflops, which the trade shortens to a <strong>teraflop</strong>, is a trillion of them. So the sheet promises, near enough, two thousand trillion multiplications and additions every second.</p>
+<p>There is a footnote, to which I shall return. But let me first tell you where this chapter ends. Last time we wrote the smallest of kernels, saxpy, which multiplies each element of an array by a number and adds another array to it. By the end of today you will be able to show, on the back of an envelope, that on this very card that kernel is permitted about half of one teraflop. Not half of the two thousand, sir. Half of <em>one</em>.</p>
+<p>The complaint is an old one. John McCalpin, who has kept a benchmark of memory speed since the nineteen nineties, observed in its pages that several of the grandest machines of the day ran simple arithmetic over large arrays at four or five percent of their rated peak. The rest of the time, he wrote, they were idle, "waiting for cache misses to be satisfied." The ratings have grown beyond recognition since, and the complaint has not changed in the least.</p>
+<p>What has changed is that we now have an instrument for it: one small drawing that says, for any machine and any kernel, which of two limits the kernel will strike. It is called the roofline, and it is the instrument we shall carry through every chapter that follows. Today we build it, and then we stand four pieces of work beneath it.</p>
+<h2 id="part-one-two-numbers-describe-a-machine">Part One — Two Numbers Describe a Machine</h2>
+<p>For the purposes of this instrument, sir, a machine is two numbers and nothing else.</p>
+<p>The first is the one on the box: its peak rate of arithmetic, in operations per second. That is how fast the machine can compute when the numbers it needs are already in its hands.</p>
+<p>The second is its <strong>memory bandwidth</strong>: the rate at which bytes can be moved between the machine's memory and its arithmetic, in bytes per second. That is how fast the numbers can be put into its hands, and taken away again.</p>
+<p>Let me give you both for a real card, as the maker prints them, and I must be careful here, because one of them comes with that footnote.</p>
+<p>The H one hundred, in the form the maker calls SXM. For ordinary single-precision arithmetic the maker says sixty-seven teraflops. For half-precision arithmetic on the tensor cores it says one thousand nine hundred and seventy-nine. The <strong>tensor cores</strong> are the units built specially for matrix multiplication, and they have a chapter of their own later. But that row is marked, and the mark reads "with sparsity". It is a figure for sparse arithmetic, a special case, and not for the ordinary dense kind. For this card the maker prints no figure without that qualification. For its later machines it does print the rule: the ordinary figure is one half of the one shown. I shall apply that rule here and take half, and I tell you plainly that the halving is my reading and not the maker's sheet. That gives a peak of about nine hundred and ninety teraflops. Call it a thousand.</p>
+<p>And the memory bandwidth of the same card, the maker says, is three point three five terabytes a second.</p>
+<p>Now divide the one by the other, sir, because the quotient is the most revealing thing about the machine. A thousand trillion operations a second, against three and a third trillion bytes a second. That is about three hundred operations for every byte.</p>
+<p>In plain terms: in the time this card's memory takes to deliver one byte, its arithmetic could have performed three hundred operations. If your program does three hundred operations with each byte it fetches, the two halves of the machine are in balance. If it does fewer, the arithmetic stands waiting for the memory. If it does more, the memory waits for the arithmetic.</p>
+<p>That balancing figure has a name. The authors of the roofline call it the <strong>ridge point</strong>. NVIDIA's own performance guide calls it, more bluntly, the machine's ops to byte ratio. For the H one hundred, on my reading of the sheet, it is about three hundred operations per byte.</p>
+<p>Where do the two numbers come from? There are two sources, and the authors of the roofline name both: the maker's specification, or a measurement of one's own. I have used the specification, and you should know which way that errs. A printed peak is what the hardware could do with nothing in its way, and a card in service can only do the same or less. So a roof drawn from the sheet, granted my halving, is the highest that roof could possibly stand. The true one lies somewhere inside it.</p>
+<p>Hold on to that. A machine is two numbers, and their quotient is the number of operations it wants you to do with every byte.</p>
+<h2 id="part-two-one-number-describes-a-kernel">Part Two — One Number Describes a Kernel</h2>
+<p>A machine is two numbers. A kernel, for this instrument, is one.</p>
+<p>At the end of the last chapter we billed saxpy: two operations performed, twelve bytes moved. I said the ratio of those had a name. Here it is. The ratio of the operations a kernel performs to the bytes it moves through memory is its <strong>operational intensity</strong>. The definition, in the words of the paper that introduced it, is "operations per byte of DRAM traffic" — DRAM being the main memory — and traffic, the authors are careful to say, means the bytes that actually travel to and from that memory, not bytes that were found waiting in a cache, or in any nearer store. On our device, that means bytes travelling to and from the device's memory.</p>
+<p>You will also hear it called <strong>arithmetic intensity</strong>, sir, and you should know both names, because NVIDIA's guide and most engineers say arithmetic intensity, and the paper says operational. The authors chose their word on purpose, for two reasons: they wished to count the traffic at the memory itself, and they expected the idea to serve for operations that are not arithmetic at all. This course is partly about operations that are not arithmetic, so I shall keep the paper's word.</p>
+<p>Saxpy, then: two operations for twelve bytes. Its operational intensity is one sixth of an operation per byte.</p>
+<p>Now put the kernel on the machine. There are exactly two ways for it to be slow, and it must suffer whichever is worse.</p>
+<p>It cannot finish its arithmetic faster than the arithmetic units can do it. That is one limit.</p>
+<p>And it cannot finish before its bytes have been moved, and the bytes move no faster than the bandwidth allows. That is the other.</p>
+<p>Take the second limit and turn it into a rate of arithmetic, because that is the form in which it pinches. The memory delivers three point three five trillion bytes a second. The kernel does one sixth of an operation with each byte. So the memory can feed the kernel enough bytes for only about half a trillion operations a second. Three point three five, divided by six: a little over half a teraflop.</p>
+<p>There it is, sir. The card, on my reading of its sheet, can perform a thousand teraflops. Saxpy, on this card, can be fed fast enough for half of one. And even against the sixty-seven of plain single precision, which is all that so plain a kernel could use, that is under one part in a hundred. The rest of the arithmetic is not slow. It is not <em>used</em>. The arithmetic units stand idle, exactly as McCalpin's machines did, waiting for bytes.</p>
+<p>The field has words for the two conditions, and you need them. A kernel whose rate is set by the memory is <strong>memory bound</strong>. A kernel whose rate is set by the arithmetic is <strong>compute bound</strong>. NVIDIA's guide says memory limited and math limited, and means the same. And the test is a single comparison: is the kernel's operational intensity below the machine's ridge point, or above it? One sixth is below three hundred by a factor of some eighteen hundred. Saxpy is memory bound, and it is not close.</p>
+<h2 id="part-three-the-drawing">Part Three — The Drawing</h2>
+<p>Now the drawing, which puts all of that on one sheet. I shall describe it slowly, because you cannot see it and it is worth being able to draw from memory.</p>
+<p>Take a sheet of paper. Along the bottom, left to right, runs operational intensity: operations per byte. Kernels that do little with each byte are at the left; kernels that do a great deal with each byte are at the right. Up the side runs the rate of arithmetic actually attainable, in operations per second. Both scales are logarithmic, so that each step along either is a multiplication by ten.</p>
+<p>Draw the first limit. The machine's peak rate of arithmetic does not depend on the kernel at all, so it is a horizontal line, high up, straight across the sheet. Nothing can be above it.</p>
+<p>Draw the second limit. The memory can feed a kernel its bandwidth multiplied by the kernel's intensity. Double the intensity and that doubles. So this limit is a line that climbs from the lower left toward the upper right, and on these scales it is a straight line at forty-five degrees.</p>
+<p>The two lines cross. To the left of the crossing the slanted line is the lower; to the right, the flat one. Take, at every point, whichever is lower, and you have a shape: a slope rising from the left, and then a flat top. A lean-to and a flat top. That shape is the <strong>roofline</strong>, and the corner where the slope meets the flat is the ridge point.</p>
+<p>To use it, find your kernel's intensity along the bottom and stand a column there, straight up, until it touches the roof. The authors say what the column tells you, in these words: "either it hits the flat part of the roof, which means performance is compute bound, or it hits the slanted part of the roof, which means performance is ultimately memory bound."</p>
+<p>Under the slope, memory bound. Under the flat, compute bound. That is the entire instrument.</p>
+<p>It comes from three men at Berkeley, Samuel Williams, Andrew Waterman and David Patterson, in a paper published in two thousand and nine, and three things they say about it are worth carrying away.</p>
+<p>First, it is a bound and not a prediction. A real kernel sits <em>under</em> the roof, often well under, and never above. The model tells you what you cannot have. Their own defence of it is the best sentence in the paper: "A model need not be perfect, just insightful."</p>
+<p>Second, the roof belongs to the machine. It is drawn once for a card, and then every kernel you ever write is a column standing somewhere beneath the same roof. You do not redraw it for each program.</p>
+<p>Third, there may be lower roofs beneath the roof, each standing for something you have neglected to do, which you cannot rise above until you do it. The authors call each one a <strong>performance ceiling</strong>. We have met one already. Single-precision arithmetic done without the tensor cores has its ceiling on the H one hundred not at my thousand teraflops but at sixty-seven. That line sits far below the true roof, and no cleverness about memory will carry you through it.</p>
+<p>Now a second card, sir, because two roofs teach more than one. The H two hundred is a later card of the same family, and I have its data sheet before me. Read down the rows for arithmetic and you will find every one of them identical to the older card's. Sixty-seven. One thousand nine hundred and seventy-nine with sparsity. Not one figure changed. What changed is the memory: there is more of it, and its bandwidth is four point eight terabytes a second where the older card's was three point three five.</p>
+<p>Draw that. The flat part of the roof is at the same height exactly. The slope has been raised, by a little over four tenths, and so the ridge point has moved to the left: from about three hundred operations per byte to about two hundred.</p>
+<p>Consider what that means. For any kernel under the flat part, the new card is no faster than the old one. Not by a hair. For a kernel under the slope, it is faster by as much as four tenths. The maker of the world's most celebrated multipliers brought out a new card and, on its own printed sheet, improved nothing about its multiplying. It improved the rate at which bytes arrive. One may take it, sir, that the maker has read its own roofline.</p>
+<h2 id="part-four-work-beneath-the-roof">Part Four — Work Beneath the Roof</h2>
+<p>Now let us stand real work under the roof: four pieces of it, two from training and two from inference, since in this course the two stand level. But first, one piece that belongs to neither, because it is the plain case and it teaches the most.</p>
+<p>Take two large square matrices, each four thousand by four thousand, in half precision, and multiply them. I shall bill that one job twice.</p>
+<p>The arithmetic is the same both times. Every entry of the result is a row of the one matrix against a column of the other: four thousand multiplications and four thousand additions. And there are four thousand times four thousand entries. That is a fixed quantity of arithmetic, and nothing I am about to say changes it.</p>
+<p>Now the bytes, done carelessly. Suppose the kernel fetches each number from memory at the moment it is needed, every time it is needed. Each multiplication wants two numbers, at two bytes apiece. So four bytes are fetched for one multiplication and the addition that follows it. Two operations for four bytes. The operational intensity is one half.</p>
+<p>Now the bytes, done with care. Three matrices are involved: the two being multiplied, and the result. Suppose every number in them travels to or from memory exactly once, and is otherwise kept close at hand. Then the traffic is three matrices' worth of bytes and no more, while the arithmetic is unchanged. Divide the one by the other and the intensity comes to the width of the matrix divided by three: about fourteen hundred operations per byte. That is the best that can be had. A real kernel approaches it and does not quite arrive.</p>
+<p>One half, or fourteen hundred. The same arithmetic, to the last operation, stands either at the bottom of the slope or well under the flat, and all that changed was where the bytes were when the arithmetic wanted them. This is the multiplication the machine was built for, and when it is done properly the machine is content. How one gets from the careless form to the careful one, and where <em>close at hand</em> is, belongs to a later chapter.</p>
+<p>Now the transformer. The work it mostly consists of, as you know, is a layer that multiplies the activations of some tokens by a large matrix of weights.</p>
+<p>The cast, before anything moves. One matrix of weights, four thousand by four thousand, so nearly seventeen million weights, stored in half precision at two bytes apiece. And some number of tokens, each of which must be multiplied by that matrix. The number of tokens is the only thing I shall vary. Call it the count of tokens.</p>
+<p>The bill, one item at a time.</p>
+<p>The arithmetic. Each token meets each weight once: one multiplication and one addition. So the operations are two, times the number of weights, times the count of tokens. More tokens, proportionally more arithmetic.</p>
+<p>The traffic. The weights must be read from memory: two bytes each, some thirty-three million bytes. And here is the point on which everything turns. The weights are read <em>once</em>, however many tokens there are. A hundred tokens can all be multiplied by the same weights after a single reading.</p>
+<p>So divide. The operations grow with the count of tokens. The bytes, so far, do not. The operational intensity of this layer is therefore, very nearly, <em>the count of tokens itself</em>. One token, one operation per byte. A hundred tokens, a hundred operations per byte.</p>
+<p>It does not climb for ever, and I must tell you why before I use it. Each token has activations of its own, going in and coming out, and those are traffic too. While the tokens are few they are a trifle beside the matrix. When the tokens are many they come to weigh as much as the matrix, and then more. So the intensity levels off, and it can never exceed half the layer's width: some two thousand. But while the tokens are few beside that, the rule could not be simpler. The intensity is the number of tokens passing through together.</p>
+<p>Now the four pieces of work.</p>
+<p>The first is a training step. In training, many sequences go through the layer together: say thirty-two sequences of a little over two thousand tokens each, some sixty-five thousand tokens at once. That is far past the point where the simple rule holds. The intensity is close to its limit, about two thousand. Under the flat. Compute bound, and comfortably. The backward pass through the same layer is two more multiplications of the same shape and sits in the same place. So the heavy part of a training step is waiting for arithmetic, which is as it should be. And mark the consequence, sir. The later card, with its faster memory, does almost nothing for this work, because under the flat the two roofs are one roof.</p>
+<p>The second is also from training, and it is the line of the step that looks cheapest: the optimizer's update, which takes each weight, and its gradient, and nudges the one by the other. In its plainest form, with the weights kept in single precision, that is a multiplication and an addition per weight, reading two numbers and writing one. You have met that bill before, sir. It is saxpy, exactly, with an intensity of one sixth. So even in training, the most compute-bound work there is, one stage of every step sits at the very bottom of the slope, waiting for bytes. We shall price that properly when we take the training step apart.</p>
+<p>The third is the first half of inference: <strong>prefill</strong>, as the serving engines call it, in which the whole of a prompt is pushed through the model at once. A prompt of two thousand tokens is two thousand tokens through the layer together. Two thousand is no longer few beside the layer's width, so the simple rule overstates it: the tokens' own activations now weigh as much as the matrix, and the intensity is about a thousand, not two thousand. That is still far to the right of the ridge. Under the flat. Compute bound. Prefill, on the roof, stands beside training.</p>
+<p>The fourth is the second half of inference: <strong>decode</strong>, in which the model produces its answer one token at a time. One request, one new token, through the whole matrix. The count of tokens is one. The intensity is one. One operation per byte, on a machine whose ridge, on my reading, is at three hundred. That column stands so far down the slope that the card's arithmetic is idle for all but a three-hundredth part of the time.</p>
+<p>So there is the folklore, sir, converted. <em>Decode is memory bound, they say.</em> Now you can say why, and by how much. The intensity of a decode step is one operation per byte; the machine wants three hundred.</p>
+<p>And now the envelope I promised you. If each step must read every weight once, then a step cannot take less time than the reading. Take a model of eight billion weights in half precision: sixteen gigabytes. Divide by the bandwidth. On the H one hundred, sixteen gigabytes at three point three five terabytes a second is a little under five thousandths of a second. So that model, on that card, cannot produce more than about two hundred and ten tokens a second for one request, however fast the card can multiply. On the H two hundred, with its faster memory, the same division gives three hundred. Two numbers from a specification sheet, one division, and you have a bound on a product's speed.</p>
+<p>Three consequences drop out, and each is something you have been told without being told why.</p>
+<p>Why is it nearly free to batch requests at decode? Because the weights are read once for the whole batch. Sixty-four requests decoding together are sixty-four tokens through the layer: an intensity of about sixty, still far under the slope. The step takes scarcely longer than it did for one, since the reading was the whole cost and the reading has not grown. Sixty-four times the tokens, in the same time. On the slope, a larger batch is very nearly a gift.</p>
+<p>Why does a larger batch eventually stop paying? Because the batch is the intensity, and the intensity moves the column to the right. When the batch reaches the ridge — about three hundred requests on the one card, about two hundred on the other, on my reading of the sheets — the column touches the flat part. From there, each further request costs its full share of arithmetic, the step grows longer in proportion, and the gift is over.</p>
+<p>And why do prefill and decode, the same model on the same card, behave like two different programs? Because they are under different parts of the roof. One is waiting for arithmetic, the other for bytes, and what helps the one does nothing for the other.</p>
+<p>Let me be honest about what I have left out. I counted only the weights. At decode each request must also read its own stored context, and that traffic, unlike the weights, is not shared: every request brings its own. A batch does not lift it as it lifts the weights, so a batched column stands further to the left than I have drawn it. That stored context, and what it costs to reach, belongs to the chapters on memory and on decoding. And I have drawn every kernel as though it touched the roof, which real kernels do not: the roof is where they would be if nothing else went wrong.</p>
+<p>One debt, issued now. Attention, the operation that makes a transformer a transformer, is in its plain form a heavy mover of bytes, and it sits well down the slope. I undertake that before this course is done we shall bring it under the flat part of the roof.</p>
+<h2 id="the-bill">The Bill</h2>
+<p>The account, sir.</p>
+<p>A machine, for our purposes, is two numbers: its peak rate of arithmetic, and its memory bandwidth. Their quotient is the ridge point, the number of operations the machine would like you to perform with each byte. For the H one hundred that is about three hundred; for the H two hundred, whose arithmetic is identical and whose memory is faster, about two hundred. Both figures rest on the maker's printed sheets and on my halving of a figure that the sheets give only with sparsity.</p>
+<p>A kernel is one number: its operational intensity, operations performed per byte moved through memory. You will also hear it called arithmetic intensity.</p>
+<p>Put the two together and you have the roofline: a slope rising from the left, where the memory sets the pace, and a flat top, where the arithmetic does. A kernel is a column under that roof. Under the slope it is memory bound; under the flat it is compute bound. The roof is a bound, never a prediction, and it is drawn once for the machine.</p>
+<p>And beneath it, the work. A matrix multiplication done with care: under the flat, at some fourteen hundred operations per byte at best; done carelessly, at one half. A training step at a large batch: under the flat, save for the optimizer's update, which sits at one sixth. Prefill: under the flat. Decode: at one operation per byte for a single request, far down the slope, climbing by one for each request added to the batch, until the batch reaches the ridge and stops paying.</p>
+<p>Saxpy's bill, as promised: two operations, twelve bytes, an intensity of one sixth, and on a card I have taken at a thousand teraflops, room for half of one.</p>
+<p>The reading. Williams, Waterman and Patterson, "Roofline: An Insightful Visual Performance Model": some ten pages without its appendix, plainly written, and you need only the first half to own the idea. NVIDIA's guide to the performance background of its cards, which makes the same argument in the maker's own words, with the names math limited and memory limited. The two specification sheets themselves, footnotes included; they are the shortest documents on the shelf and the most instructive. And McCalpin's page on his benchmark, for the complaint in its original form.</p>
+<p>At the desk the bound is derived, both roofs are drawn, and the envelope is worked for two sizes of model. At the bench there are two labs. One does all of today's arithmetic, so that you may change the card or the model and watch the columns move. The other measures the two numbers on whatever card you own, and then walks a kernel along the bottom of the drawing, from few operations per byte to many, until you can see the slope give way to the flat.</p>
+<p>Next time, the loom itself. We have treated a kernel as a crowd of threads and asked nothing about how the crowd is organised. It is organised very particularly: into blocks, and within the blocks into warps of thirty-two that must move as one. What that buys, and what it costs when thirty-two threads wish to do thirty-two different things, is the third chapter.</p>
+<p>Mind where the bytes are, sir.</p>
+<p><em>— End of Chapter Two.</em></p>
+</article>
+<p class="note">This is the script as delivered &mdash; the same text the EPUB carries. Take it away as <a href="chapter-02-the-roof.md">Markdown</a>, or read its desk companion, <a href="../desk-volume/ch02.html">Chapter 2: The Roof</a>.</p>
+<nav class="bar bottom"><div class="brow"><a class="turn prev" href="chapter-01-two-kinds-of-machine.html" title="Two Kinds of Machine"><span class="ang">&lsaquo;</span><span class="t"><span class="s">Previous</span><span class="l">Two Kinds of Machine</span></span></a><span class="grow"></span></div></nav>
+<script>
+(function(){
+ var b=document.querySelector('.navbtn'),d=document.querySelector('.drawer'),
+     s=document.querySelector('.navscrim');
+ if(!b||!d)return;
+ function set(open){document.body.classList.toggle('navopen',open);
+  b.setAttribute('aria-expanded',open?'true':'false');
+  if(open){var c=d.querySelector('li.cur');if(c)c.scrollIntoView({block:'center'});}}
+ b.addEventListener('click',function(){set(!document.body.classList.contains('navopen'));});
+ if(s)s.addEventListener('click',function(){set(false);});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false);});
+ // A jump within this page leaves the drawer standing over what you asked for.
+ d.addEventListener('click',function(e){
+  for(var t=e.target;t&&t!==d;t=t.parentNode){
+   if(t.tagName==='A'){if((t.getAttribute('href')||'').charAt(0)==='#')set(false);return;}}});
+ // Mark the part you are actually in, so the drawer says where you are.
+ var subs=d.querySelector('ol.subs');
+ if(subs){
+  var links=[].slice.call(subs.querySelectorAll('a')),
+      tgts=links.map(function(a){return document.getElementById(a.getAttribute('href').slice(1));}),
+      tick=false;
+  function mark(){
+   tick=false;
+   var at=-1;
+   for(var k=0;k<tgts.length;k++)
+    if(tgts[k]&&tgts[k].getBoundingClientRect().top<=90)at=k;
+   for(var j=0;j<links.length;j++)links[j].classList.toggle('here',j===at);}
+  addEventListener('scroll',function(){
+   if(!tick){tick=true;requestAnimationFrame(mark);}},{passive:true});
+  mark();}
+})();
+</script>
+<script>
+(function(){
+ var K='jeeves-theme',root=document.documentElement;
+ function cur(){try{var v=localStorage.getItem(K);
+  return (v==='light'||v==='dark')?v:'system';}catch(e){return 'system';}}
+ function paint(v){
+  if(v==='system')root.removeAttribute('data-theme');
+  else root.setAttribute('data-theme',v);
+  var b=document.querySelectorAll('[data-theme-set]');
+  for(var i=0;i<b.length;i++)
+   b[i].setAttribute('aria-pressed',b[i].getAttribute('data-theme-set')===v?'true':'false');}
+ document.addEventListener('click',function(e){
+  for(var t=e.target;t&&t!==document;t=t.parentNode){
+   var v=t.getAttribute&&t.getAttribute('data-theme-set');
+   if(v){e.preventDefault();
+    try{v==='system'?localStorage.removeItem(K):localStorage.setItem(K,v);}catch(err){}
+    paint(v);return;}}});
+ // A second tab, or the volume you left open next door, follows suit.
+ addEventListener('storage',function(e){if(e.key===K||e.key===null)paint(cur());});
+ paint(cur());
+})();
+</script>
+</body></html>
