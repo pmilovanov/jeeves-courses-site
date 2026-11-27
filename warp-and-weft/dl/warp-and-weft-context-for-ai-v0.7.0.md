@@ -46,7 +46,7 @@ Exhibit, Problem). When you explain a proof or a protocol, stay faithful to the
 text: this is a finished, self-consistent work. If something is genuinely not
 covered here, say so plainly rather than invent it.
 
-*This companion holds 5 spoken episodes and 5 Desk Volume
+*This companion holds 6 spoken episodes and 6 Desk Volume
 chapters, generated from the course's episode scripts and LaTeX source by*
 `build_companion.py`.
 
@@ -60,6 +60,7 @@ chapters, generated from the course's episode scripts and LaTeX source by*
 - Episode 3 — Chapter Three — Threads, Blocks and Warps
 - Episode 4 — Chapter Four — The Launch
 - Episode 5 — Chapter Five — Where the Bytes Live
+- Episode 6 — Chapter Six — Things That Are Not Multiplication
 
 **Part Two — The Desk Volume**
 
@@ -68,6 +69,7 @@ chapters, generated from the course's episode scripts and LaTeX source by*
 - Chapter 3. Threads, Blocks and Warps
 - Chapter 4. The Launch
 - Chapter 5. Where the Bytes Live
+- Chapter 6. Things That Are Not Multiplication
 
 # Part One — The Spoken Episodes
 
@@ -1052,6 +1054,234 @@ We have now the whole of the machine: how it executes, how it is launched, and w
 Mind where the bytes are, sir.
 
 *— End of Chapter Five.*
+
+## Episode 6 — Chapter Six — Things That Are Not Multiplication
+
+*Warp and Weft — An Audio Course in GPU Programming*
+
+### Thirty-Two Thousand Numbers
+
+Good day, sir.
+
+I left you with a question. Thirty-two thousand threads have each one number, and the sum of all of them is wanted. No two threads may safely write to the same place at once. How do they add?
+
+Let me begin with the answer that everybody gives first. It is wrong, and the manner of its being wrong is the foundation of the chapter.
+
+Make one place in memory for the total. Let every thread add its own number to it. That is all.
+
+But consider what *add its number to it* consists of. A thread reads the total. It adds. It writes the result back. Three acts. And between one thread's reading and its writing, another thread may read; and it reads the old total, the one that does not yet include the first thread's number. Both add. Both write. The second write lands on top of the first, and one of the two additions has vanished. This is a **data race**, and NVIDIA's guide does not soften what it thinks of one: "Any data-race is undefined behavior, and has no defined semantics." Of the particular case in which the threads of a warp all write to one place in the same instruction, it says that "which thread performs the final write is undefined". So the obvious answer does not give a total that is a little out. It gives a number of which nothing can be said.
+
+There is a right way to add. There is a second right way, for the cases in which the first will not serve. And the two of them, with what is built on them, are today's subject: the operations that are not multiplication. A sum. A write to a place worked out on the spot. A running total. The softmax, where two authors at NVIDIA, in a paper of nine pages, found a pass over memory that every major framework of the day was making and none of them needed. And last, the few largest of many. These operations have one thing in common. Until now, every thread has minded its own element. In every one of these, the threads must cooperate on a result.
+
+### Part One — The Tree
+
+To boil many values down to one, by an operation that combines two at a time, is called a **reduction**. A sum is a reduction. So is a maximum, and a minimum.
+
+How do you add without any two threads writing to the same place? In pairs.
+
+Let me walk it on eight numbers. Three, one, seven, zero, four, one, six, three.
+
+The first step. Pair them off: three with one, seven with zero, four with one, six with three. Four additions, all at the same moment, and each pair's sum goes to a place of its own. Four, seven, five, nine.
+
+The second step. Pair those: four with seven, five with nine. Eleven, fourteen.
+
+The third step. Eleven and fourteen. Twenty-five.
+
+Three steps for eight numbers, because each step halves what is left. Thirty-two numbers take five steps. Thirty-two thousand take fifteen. A queue, in which each thread waited its turn at the total, would take thirty-two thousand turns.
+
+And notice what the tree did not cost. Eight numbers took seven additions: four, then two, then one. A plain loop takes seven as well. The tree does no more arithmetic than the loop; the word for a parallel method of which that is true is **work-efficient**. It does the same additions in a different order, arranged so that half of those remaining can always be done at once.
+
+*In a different order.* There is the whole condition. A loop adds the first number to the second, then the third to that, then the fourth. A tree adds the first to the second and, separately, the third to the fourth, and then those two sums together. For the answer to be the same, the operation must not care how its operands are grouped. The word for that is **associative**. And since in practice the pairs will also be taken in whatever order is convenient, it should not care which operand comes first either: it should be **commutative**. Addition is both. Maximum is both. Minimum is both.
+
+So here is the rule of this chapter, sir. *Find the associative operation, and the tree does the rest.*
+
+On the device the tree is built at three scales, and you already own the furniture for all three.
+
+The smallest is the warp. Thirty-two threads, each with its number in a register. Here no memory is needed at all, because there is an instruction for the purpose, the **warp shuffle**. The guide says that the shuffles "exchange a variable between threads within a warp", and that they do it "without use of shared memory". Each lane, in one instruction, receives a copy of what another lane holds in a register.
+
+The cast: one warp, thirty-two lanes, each holding one number.
+
+In the first step, every lane takes the number held by the lane sixteen places from it, and adds it to its own. Every lane now holds the sum of a pair.
+
+In the second step, every lane takes what is held by the lane eight places away, which is another pair's sum. Every lane now holds the sum of four.
+
+Then the lane four away: the sum of eight. Then two away: the sum of sixteen. Then the lane next door: the sum of all thirty-two.
+
+Five steps. The guide calls the pattern a butterfly, and its own example of exactly this ends by printing the total from every one of the thirty-two lanes; for since every lane did the adding at every step, every lane holds it. Nothing was read from memory and nothing written. The whole reduction happened on the nearest shelf.
+
+The middle scale is the block. A block of a thousand and twenty-four threads is thirty-two warps, and when each warp has its total, there are thirty-two totals to combine. That is the pattern of our last chapter: each warp sets its total down in shared memory; the barrier; and then one warp picks up the thirty-two totals and reduces them as before.
+
+The largest scale is the whole launch, and here something is missing. There is no barrier that spans blocks. Mark Harris of NVIDIA, in a set of slides on this very problem, puts it flatly: "CUDA has no global synchronization." His reasons are that it would be expensive to build, and that a kernel whose blocks all waited for one another could deadlock when not all of them fit on the device at once. So a block cannot wait for the other blocks. The usual remedy is this. Each block writes its total into global memory, into a place of its own, and the kernel ends. And then the host launches again: a second kernel, to reduce the totals of the first. A million numbers become a thousand block totals, and a thousand totals are one block's work.
+
+Now, those slides of Harris's deserve a few minutes, because they are this course so far in a single table.
+
+He takes four million integers and sums them on an early card, which he calls the G eighty, seven times over. The same sum each time. Seven ways of writing the kernel. The first way delivered two point zero eight gigabytes a second. The seventh delivered sixty-two point six seven. Thirty times, by his own figure; on a card whose memory, by his arithmetic, could supply eighty-six point four.
+
+What were the steps? You could very nearly write them yourself.
+
+The first kernel decided which threads should add, at each level of the tree, by a test on the thread I D; and at each level fewer threads passed it, scattered among the rest. Every warp held some threads that were adding and some that were not. His note on that slide: "highly divergent warps are very inefficient"; and he adds that the operator he had used for the test is very slow besides. The divergence is our third chapter. Removing the two faults together was worth two and a third times.
+
+The second kernel kept its partial sums in shared memory at addresses that doubled their spacing at every level. His note: "Shared Memory Bank Conflicts". That is our fifth chapter. Removing them was worth twice again.
+
+In the third, half the threads did nothing at all in the first step. So he had every thread add two numbers on its way in. And at the end he went further, and had each thread add up a great many numbers by itself, in a plain loop, before the tree began: fewer threads, each busier, and fewer launches at the top of the tree, where, his slide observes, the cost of a launch begins to show. That is our fourth chapter.
+
+And the yardstick by which he judges all seven is the one from our second. A reduction, he writes, has "very low arithmetic intensity", one operation for each number loaded; so it is memory bound, and the figure to chase is the memory's bandwidth. Sixty-two of eighty-six: by my division, a little under three quarters of the roof.
+
+One caution, since those slides are old. His last three kernels rely on the threads of a warp keeping in step without being told to; the guide's word for such code is warp-synchronous. Since Volta, and the independent thread scheduling of our third chapter, that may not be assumed; the guide says that such code "should be revisited". The shuffle, which keeps a warp in step explicitly, is the present way to the same end.
+
+One seldom need write a reduction by hand; NVIDIA's own library, which is called CUB, will do it. But the library must still be told the operation, and it will ask of it what the tree asks.
+
+### Part Two — The Order of the Sum
+
+There is a consequence of the tree that surprises nearly everybody who comes to the device from the host, and it is better met here than in a debugger.
+
+The tree does not add in the same order as the loop. For integers that is of no account. But the numbers in a model are floating point, and floating-point addition is *not* associative. Every addition is rounded to fit; and rounding the sum of the first two before adding the third is not the same as rounding the sum of the last two before adding the first.
+
+NVIDIA has a white paper on floating point, by Whitehead and Fit-Florea, with an example small enough to hold in the head. Two vectors of four numbers each, and their dot product, computed three ways: by a loop; by a loop using an instruction that multiplies and adds in one rounding; and by a tree, which they call the parallel method. Three ways, every one obeying the standard for floating-point arithmetic to the letter. And three answers, all of which have parted company by the seventh significant figure. In their words, "each algorithm yields a different result, and they are all slightly different from the correct mathematical dot product."
+
+Which was nearest? The loop with the single rounding; and after it the tree, well ahead of the plain loop. Of those last two the paper says: "parallel tree reductions for summation are usually much more accurate than serial summation."
+
+So the first lesson is one of manners. When the device's sum differs from the host's in the last places, that is not a fault in the device; and if either is to be preferred, it is usually the tree's. The paper again: "Differences are not automatically evidence that the result computed by the GPU is wrong".
+
+The second lesson is less comfortable. The grouping of a tree depends on how the work was cut up. Change the number of threads in a block and, the paper says, you rearrange the parentheses "in the long string of additions". CUB promises the same sum from one run to the next on the same device, and by default does not promise it between devices of different compute capability, because it cuts the work differently on each. The same model, the same input, two different cards: the last bits of a sum may differ. In training, that is one reason two runs on different hardware do not match bit for bit. In inference, it follows that where two logits are very nearly tied, the last bits can decide which token is chosen.
+
+### Part Three — Many Hands, One Address
+
+The tree is the answer when you know beforehand that everything is going to one place. There is another case, and it is at least as common.
+
+Suppose each thread works out for itself *where* its contribution belongs. A write to an address that was computed is called a **scatter**; it is the mirror of last chapter's gather. And when the addresses are computed from the data, collisions fall wherever the data sends them.
+
+Training has the standard example. A model begins by looking up each token of the batch in an embedding table, a row for each token. When the gradients come back, each token's gradient must be added to that token's row. And if the same token occurs twice in the batch, as common tokens do, two threads are adding to the same row at the same moment.
+
+That is the data race of our opening, arising of itself. A tree cannot help, because nobody knows in advance who will collide with whom. What is needed is an addition that cannot be interrupted. It exists, and its name is an **atomic** operation. The guide describes the atomic add: it "reads a word at some address", "adds a number to it, and writes the result back to the same address", and, of the reading, the adding and the writing, "These three operations are performed in one atomic transaction." No other thread can come between them. Every addition happens. None is lost.
+
+Three things should be known about atomics, and the first is the one that catches people.
+
+Atomic does not mean ordered. When the threads of a warp all make an atomic update to one place, the guide says, every one of them occurs, "and they are all serialized, but the order in which they occur is undefined." Now put that beside Part Two. If the numbers are floating point, the order of the additions decides the rounding. So the same kernel, on the same card, with the same data, may give sums that differ from one run to the next. The current guide says it in terms: "The ordering of arithmetic atomic operations depends on hardware scheduling which can vary between runs."
+
+*Atomic does not mean deterministic.* And that, I believe, explains a thing that puzzles everybody who trains models. PyTorch's documentation says of its scatter-add that it "may behave nondeterministically when given tensors on a CUDA device". Among the operations that its switch for deterministic algorithms must alter, it lists the gradient of an embedding. And it gives the price of throwing that switch: "Deterministic operations are often slower than nondeterministic operations". PyTorch does not say why; the guide's sentence about the order of atomic additions supplies a reason. So a training run with an embedding table, repeated with every seed the same, need not repeat exactly; and now you know a line to suspect.
+
+The second thing is the cost. Updates to one place are serialized: they take turns. I looked for a figure from the makers for what an atomic costs beside a plain write, and found none; the current guide says only that atomics on shared memory "are faster than" those on global memory. That is hint enough for a design. Let each thread, and each block, accumulate its contributions privately, in registers and in shared memory; and let it go to global memory atomically as seldom as it can. And it is why the atomic add is no answer to this chapter's opening question, though it would give the right sum. Thirty-two thousand threads at one address is thirty-two thousand turns. The tree is fifteen steps.
+
+The third thing is that atomics are offered for a short list of operations and of types. There is an atomic maximum for integers, and none for floating point. For everything else there is one primitive from which, the guide says, "any atomic operation can be implemented", and it is called **compare and swap**; on the page, atomic C A S. A thread reads the old value, works out the new one, and asks the memory to store it *only if the old value is still there*.
+
+Take that missing maximum. A place in memory holds five, and a thread wants it to be at least seven. The thread reads: five. It works out the new value: seven. It asks: store seven, if you still hold five. But in the meantime another thread has stored nine. The memory holds nine and not five; the store is refused; and the thread is told what is there. So it goes round again: nine is already at least seven, and there is nothing to do. No update was lost, and none was made on a stale reading.
+
+### Part Four — The Running Total
+
+The next operation looks like a small variation on the sum, and is the key to a surprising number of doors.
+
+Take a row of numbers, and for each position write down the sum of everything before it. Three, one, seven, zero becomes zero, three, four, eleven. This is the **prefix sum**, and the general operation, for any associative way of combining, is a **scan**. The kind I have just done, in which a position's own number is left out, is the **exclusive scan**; let each position include its own number and it is the **inclusive scan**.
+
+Why should anyone want it? Because *the sum of everything before me*, when the things being summed are ones and zeros, is *how many came before me*; and that is an address.
+
+Here is the standard use. A million elements; some pass a test and some do not; and the survivors are to be packed together, side by side, with no gaps. This is **stream compaction**. Each survivor needs to know where to go; and where it goes is the number of survivors before it. Mark every element with a one if it survives and a zero if not; scan the marks; and every survivor has its address. Then they all write at once, each to its own place. A scatter, with no collisions, and therefore no atomics, and therefore the same result every time. The authors of the standard account, Harris, Sengupta and Owens, put it in a line: "Stream compaction requires two steps, a scan and a scatter."
+
+So a scan is how a crowd of threads agrees, beforehand, who is to write where. Whenever things of unequal size are to be packed end to end, sequences of different lengths into one buffer, the place where each begins is a scan of the lengths.
+
+Now, on the host a prefix sum is a loop that carries a running total, and it looks hopelessly sequential: each answer needs the one before. The method by which a tree can do it is credited to Blelloch, in nineteen ninety, and it takes the tree twice. Let me walk it on our four numbers.
+
+The cast. Four numbers: three, one, seven, zero. And a tree over them: a left pair, a right pair, and a root.
+
+The first sweep goes up, and it is simply the reduction, except that every partial sum is kept. The left pair sums to four. The right pair sums to seven. The root is eleven.
+
+The second sweep comes down, and here is the idea. Every node is going to be *told* something: the sum of everything that lies before it. The root is told zero, for nothing lies before the whole. And each node passes the news on by one rule. To its left child it says what it was told itself. To its right child it says what it was told, plus the left child's sum.
+
+So. The root was told zero. It tells the left pair zero. It tells the right pair zero plus four, which is four.
+
+The left pair was told zero. It tells its left number zero, and its right number zero plus three: three.
+
+The right pair was told four. It tells its left number four, and its right number four plus seven: eleven.
+
+Zero, three, four, eleven.
+
+Two sweeps of the tree, then, and about two additions for every element where the plain sum needed one. That is still work-efficient: no more than a constant multiple of the loop's work. And what it requires of the operation is one thing less than a reduction did: it must be associative, but it need not be commutative, since in a running total the order is the point.
+
+Here too CUB has a routine, which works by a different method from the one I have walked, in a single pass; and its documentation makes a claim worth remembering for its form: that the scan reads every input once and writes every output once, and typically runs at the speed of a plain copy of memory. Memory bound, in other words, and, on its makers' claim, at the roof.
+
+### Part Five — Softmax in One Pass
+
+Now the operation you know best of all of these.
+
+The softmax turns a row of logits into probabilities. Each probability is e to the power of its logit, divided by the sum of e to the power of every logit. That sum is the normalizer, and it is a reduction. In training it stands at the end of every forward pass, where the loss is computed over the whole vocabulary. In inference it is done at every step of decoding.
+
+As written, it does not survive contact with a machine. E to the power of a large logit overflows the range of numbers the machine can hold. So the major frameworks, by the authors' list of two thousand and eighteen, all computed what is called the **safe form**: find the largest logit, and subtract it from all of them before raising e to anything. The largest term is then e to the power zero, which is one, and nothing can overflow.
+
+But see what the safe form costs. One pass over the logits to find the maximum, which is a reduction. A second pass to form the sum, which is another. A third to write the probabilities. Milakov and Gimelshein, the authors I promised you, count it as four accesses to memory for every element: three reads and a write. And softmax, in their words, "has a very low flops per byte ratio". It is memory bound. The passes over memory *are* the bill.
+
+Their observation was that the two reductions can be one. As you go along the logits, carry two things: the largest seen so far, and the sum so far, measured against *that* largest. When a new logit arrives there are two cases. If it does not beat the maximum, add its term to the sum: e to the power of the logit less the maximum. If it does beat the maximum, then everything summed so far was measured against the wrong maximum; so rescale the running sum, by one multiplication, to the new one; and then the newcomer, being the maximum, contributes exactly one.
+
+Three logits will show it. Two, five, four.
+
+The first logit is two. The maximum is two. The sum has a single term: e to the power zero, which is one.
+
+The second logit is five. It beats the maximum. Rescale the sum: what we hold, times e to the power of two minus five, which is e to the minus three. Then add one for the newcomer. The sum is now e to the minus three, plus one; and the maximum is five.
+
+The third logit is four. It does not beat five. Add its term: e to the power of four minus five, which is e to the minus one.
+
+So we hold a maximum of five; and a sum of e to the minus three, plus one, plus e to the minus one. And those are exactly the three terms of the safe form: each logit with five taken from it, and e raised to that. One pass. The paper proves, by induction, that it is always so. The authors call the method the **online normalizer**.
+
+For our purposes that is only half the matter, since a pass along a row is a loop, and we want a tree. And here is their second observation. Treat the pair, a maximum and a sum, as a single value. Define what it is to combine two such pairs: take the larger maximum; rescale each sum to it; add. That operation, they state, is associative, and it is commutative. They leave out the proofs; the desk supplies them.
+
+And so, sir: *find the associative operation, and the tree does the rest.* Only see what kind of finding this was. The operation is not addition and it is not maximum. It is an operation on pairs, invented for the purpose, so that two reductions which each needed the whole row could travel together through one tree. That is the craft of this chapter, at its best.
+
+What was it worth? Four accesses became three: by the count, one and a third times. On a V one hundred, for long rows in large batches, where their profiler showed the kernels to be limited by the memory's bandwidth, they measured about one point three. It is our second chapter working exactly as it ought. A memory-bound kernel was speeded up by the ratio of the bytes it no longer moved.
+
+I issue a debt on this, payable in our eighth chapter, where we shall find the attention kernels leaning on exactly this property: a normalizer that can be brought up to date a piece at a time.
+
+### Part Six — The Few Largest
+
+One operation remains, and it belongs to inference above all. At each step of decoding an engine seldom wants the whole distribution. It wants the few most probable tokens, the K largest values out of a vocabulary of tens of thousands. This is **top K**; the literature on doing it on a device calls the problem K selection.
+
+The obvious method is to sort and take the head of the list, and it is a waste, since a sort orders everything and all but K of it is to be thrown away. Johnson, Douze and Jegou, who wrote the best account of selection on a device that I have read, measured sorting each row in full at more than ten times slower than the selection methods they compared.
+
+They also state the floor, and in terms you will recognise: selection "cannot run faster than the time required to scan the input once at peak memory bandwidth." Scan, there, in the plain sense of reading through. So the aim is plain. One pass over the input; and everything else kept on the nearest shelf.
+
+Their method, which they call WarpSelect, does just that, and you can now follow every part of it.
+
+The cast. One warp, given one row to search. In each lane, a very small sorted list of that lane's own best values, held in registers. And for the warp as a whole, a larger sorted list, also in registers, spread across the lanes.
+
+The warp reads thirty-two neighbouring values of the row, one to a lane; and neighbouring reads coalesce.
+
+Each lane looks at its new value beside the worst in its own small list. If the newcomer is worse still, it is dropped, and that is the fate of nearly every value. If not, it is put in its place in the lane's list, and the lane's worst falls off the end.
+
+Then the warp takes a vote: has any lane's list come to hold something better than the worst in the warp's large list? If none has, the warp reads the next thirty-two. If one has, the warp merges all its lists together, by shuffles, and sorts them out again.
+
+And so to the end of the row, where one last merge leaves the K best in the warp's list. The authors' summary: the method "maintains state entirely in registers, requires only a single pass over data and avoids cross-warp synchronization." On the card they used, it ran at fifty-five percent of the roof for a K of a hundred, and at sixteen percent for a K of a thousand. The larger the K, the more there is to keep in order.
+
+And now put the last two parts together, as Milakov and Gimelshein did. If only the K largest probabilities are wanted, there is no need to write the others out at all. One pass can carry the running maximum, the running sum, and the K best so far, all at once. To join two operations into one kernel in this way is called **fusion**.
+
+Count the accesses to memory. The safe form made four for every element, and a separate selection must read every probability once more: five. The fused kernel reads each logit once, and that is all: one.
+
+They measured it with K at five, on long rows in large batches, against the safe form followed by a separate selection, and the improvement approached the count's own ratio; of which, by their reckoning, two and a half times came from the fusion and twice from the online normalizer. It shrinks as K grows: one point four times, with K at thirty.
+
+Hold on to that word, fusion. A byte that two kernels would each have fetched is fetched once. It is the chief instrument of our eighth chapter.
+
+### The Bill
+
+The account, sir.
+
+Thirty-two thousand threads that all add to one place make a data race, of which nothing can be said. They add instead by a tree: in pairs, and pairs of pairs, fifteen steps deep, and with no more additions than a loop would make. Inside a warp the tree runs through the shuffle, in registers. Inside a block it runs through shared memory, with the barrier. Across blocks it runs through global memory and another launch, there being no barrier that spans a grid. And a reduction is memory bound: one operation for each element read, to be judged against the roof.
+
+A tree adds in its own order, and floating-point addition minds the order. The device's sum and the host's differ in the last places; the tree's is usually the better; and the bits depend on how the work was divided.
+
+When threads cannot know beforehand who will write where, they scatter, and they add atomically. Every atomic addition happens, and in no promised order; so atomic is not deterministic, and the gradient of an embedding table is the usual example. When threads *can* settle beforehand who writes where, they do it by a scan: two sweeps of the tree, twice the additions, and then a scatter in which nobody collides.
+
+Softmax, in its safe form, was two reductions and a write: four accesses to memory for every element. With a maximum and a sum carried together as a pair, it is one reduction and a write: three. The K largest are found in one pass, with everything but the row itself kept in registers; and softmax fused with that selection is one access.
+
+In bytes and operations, then, every item on today's bill is the same item. Not one of these operations is short of arithmetic. Each is bounded by the times it must pass over memory, and each improvement we met was a pass removed, or a step of the tree where a turn in a queue had been.
+
+Find the associative operation, and the tree does the rest.
+
+The reading. Mark Harris, "Optimizing Parallel Reduction in CUDA": slides, undated and old, and still the best hour to be spent on this subject, if the caution I gave is kept in mind. Whitehead and Fit-Florea, "Floating Point and IEEE seven five four Compliance for NVIDIA GPUs", for the order of a sum. Harris, Sengupta and Owens, "Parallel Prefix Sum, Scan, with CUDA", a chapter of the book called GPU Gems Three, for the scan and its uses. The programming guide, on the atomic functions and on the warp shuffle. Milakov and Gimelshein, "Online normalizer calculation for softmax", of two thousand and eighteen: nine pages, and every one of them earns its place. And Johnson, Douze and Jegou, "Billion-scale similarity search with GPUs", the part on selection.
+
+At the desk you will find the tree drawn; a warp's shuffle traced step by step; the scan traced up and down on eight numbers; and the online normalizer proved equal to the safe form, with the proofs the paper left out. At the bench there are two labs for the device and one for the pencil. One device lab computes softmax three ways and times them. The other seeds a race on purpose, and catches it.
+
+That is our account of what is not multiplication. Next time, multiplication itself. I have called it the solved problem for six chapters, and it is time to say how it was solved, and what precisely the solution consists of. Here is the question to take away. A matrix multiplication can be written in three lines, and those three lines will be correct. What is it that the rest of a vendor's library is doing?
+
+Mind where the bytes are, sir.
+
+*— End of Chapter Six.*
 
 # Part Two — The Desk Volume
 
@@ -2576,3 +2806,348 @@ Each entry was read at the page; the entry says in what.
 - CuPy, ["Memory Management"](https://docs.cupy.dev/en/stable/user_guide/memory.html) and the reference for `cupy.cuda.MemoryPool`, with the pool's source at the tag of version 14.2.0: the pool of lab 5b. Read at CuPy's pages and repository.
 - M. Harris, ["How to Optimize Data Transfers in CUDA C/C++"](https://developer.nvidia.com/blog/how-optimize-data-transfers-cuda-cc/), NVIDIA developer blog, 2012: the two copies, and Exhibit 5.10. V. Moens, ["A guide on good usage of non_blocking and pin_memory() in PyTorch"](https://docs.pytorch.org/tutorials/intermediate/pinmem_nonblock.html), for the same from the framework's side. Both read at their pages.
 - NVIDIA, ["NVIDIA Hopper Architecture In-Depth"](https://developer.nvidia.com/blog/nvidia-hopper-architecture-in-depth/), 2022, for the H100's caches and bus; its figures were given as preliminary. Read at its page.
+
+## Chapter 6. Things That Are Not Multiplication
+
+*Companion to Chapter Six. Operations in which threads must cooperate on a result: the reduction, as a tree at three scales; what a tree does to the order of a floating-point sum; the scatter and the atomic operation, which is not a deterministic one; the scan, by two sweeps of the tree, and the compaction it makes possible; the softmax, its safe form, and the online normalizer that computes it in one pass, proved here equal to the two-pass form and proved to be a reduction; and the selection of the $K$ largest. A warp's shuffle and a scan are each traced.*
+
+### 6.1 Part One — The Tree
+
+**Thirty-two thousand numbers.** Let every thread add its number to one total in memory, and the read, the addition and the write of one thread may be interleaved with those of another: a *data race*. "Any data-race is undefined behavior, and has no defined semantics" (*CUDA C++ Programming Guide* 12.9, §10.5; section numbers in this chapter are that edition's unless the current guide is named). "If a non-atomic instruction executed by a warp writes to the same location in global or shared memory for more than one of the threads of the warp, […] which thread performs the final write is undefined" (§7.1).
+
+> **Definition 6.1 (Reduction).** A *reduction* "uses a binary combining operator to compute a single aggregate from a sequence of input elements" (the documentation of NVIDIA's CUB library). To be computed in parallel the operator must be *associative*, $(a \oplus b) \oplus c = a \oplus (b \oplus c)$: a sequential sum "guarantees the order of summation, while reduce requires associativity of `binary_op` to parallelize the reduction" (Thrust). NVIDIA's libraries assume besides that it is *commutative*, $a \oplus b = b \oplus a$.
+
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\foreach \v/\x in {3/0,1/12,7/24,0/36,4/48,1/60,6/72,3/84} {
+  \node[unit,minimum width=7mm] (l\x) at (\x,0) {\v};
+}
+\foreach \v/\x in {4/6,7/30,5/54,9/78} {
+  \node[mem,minimum width=7mm] (m\x) at (\x,12) {\v};
+}
+\foreach \v/\x in {11/18,14/66} {
+  \node[mem,minimum width=8mm] (u\x) at (\x,24) {\v};
+}
+\node[mem,minimum width=8mm] (root) at (42,36) {25};
+\foreach \a/\b in {l0/m6,l12/m6,l24/m30,l36/m30,l48/m54,l60/m54,l72/m78,l84/m78,m6/u18,m30/u18,m54/u66,m78/u66,u18/root,u66/root} {
+  \draw[flow] (\a) -- (\b);
+}
+\node[lbl,anchor=west] at (92,12) {step 1: four additions};
+\node[lbl,anchor=west] at (92,24) {step 2: two};
+\node[lbl,anchor=west] at (92,36) {step 3: one};
+\end{tikzpicture}
+```
+
+**Exhibit 6.1.** A reduction as a tree: eight numbers, three steps, seven additions. Within a step no two additions write to the same place. The numbers are those of Harris's slides.
+
+> **Proposition 6.2 (Steps and work).** A tree reduces $N = 2^{D}$ values in $D = \log_2 N$ steps and $N - 1$ applications of the operator, the number a sequential loop uses.
+
+*Proof.* Step $s$ combines the $2^{D-s+1}$ values that remain in pairs: $2^{D-s}$ applications, on disjoint operands. $\sum_{s=1}^{D} 2^{D-s} = N - 1$. In Harris's words the reduction "is work-efficient — i.e. does not perform more operations than a sequential algorithm". ∎
+
+For 32 values, 5 steps; for $32{,}768$, 15 steps and $32{,}767$ additions, where a queue at one address takes $32{,}768$ turns (lab 6c). On the device the tree is built at three scales.
+
+*Within a warp*, in registers, by the *warp shuffle*: the shuffle intrinsics "exchange a variable between threads within a warp", "without use of shared memory. The exchange occurs simultaneously for all active threads within the warp" (§10.22).
+
+> **Kernel — Box 6.1: the guide's reduction across a warp**
+> As printed in the guide (§10.22.3.3). Each lane begins with $31$ less its own number, and at each step adds what the lane whose number differs from its own in one bit is holding.
+>
+> ```cuda
+> __global__ void warpReduce() {
+>     int laneId = threadIdx.x & 0x1f;
+>     // Seed starting value as inverse lane ID
+>     int value = 31 - laneId;
+>
+>     // Use XOR mode to perform butterfly reduction
+>     for (int i=16; i>=1; i/=2)
+>         value += __shfl_xor_sync(0xffffffff, value, i, 32);
+>
+>     // "value" now contains the sum across all threads
+>     printf("Thread %d final value = %d\n", threadIdx.x, value);
+> }
+> ```
+>
+> The listing is the maker's and has not been run by this course; lab 6c simulates it.
+
+> **Trace — Box 6.2: one warp through the butterfly**
+> The cast: the 32 lanes of Box 6.1; lane $L$ holds $31 - L$. Computed by lab 6c.
+>
+> 1. *$i = 16$.* Every lane adds the value of the lane 16 away. Lane $L$ now holds $46 - 2\,(L \bmod 16)$: sixteen different values, each the sum of a pair, each held by both lanes of the pair.
+> 1. *$i = 8$.* Every lane adds the value of the lane 8 away, which holds another pair's sum: $76 - 4\,(L \bmod 8)$, eight values, each the sum of four of the original numbers.
+> 1. *$i = 4$.* $136 - 8\,(L \bmod 4)$: four values, each a sum of eight.
+> 1. *$i = 2$.* $256$ in the even lanes and $240$ in the odd: two values, each a sum of sixteen.
+> 1. *$i = 1$.* $256 + 240 = 496$ in every lane, which is $0 + 1 + \dots + 31$.
+>
+> No memory was read or written. Every lane holds the total, because at every step every lane, and not one of each pair, did the addition.
+
+*Within a block*, through shared memory and the barrier (Chapter 5): each warp deposits its total, the block synchronizes, and one warp reduces the totals. *Across blocks* there is no barrier: "CUDA has no global synchronization. Why? — Expensive to build in hardware for GPUs with high processor count — Would force programmer to run fewer blocks […] to avoid deadlock"; the remedy is to "decompose into multiple kernels — Kernel launch serves as a global synchronization point" (M. Harris). Each block writes its total to a place of its own in global memory, and a further launch reduces the totals.
+
+| Harris's kernel, $2^{22}$ integers, G80 | Time | Bandwidth | Step | Of 86.4 |
+| --- | --- | --- | --- | --- |
+| 1: interleaved addressing, divergent branching | 8.054 ms | 2.083 GB/s |  | 2.4% |
+| 2: interleaved addressing, bank conflicts | 3.456 ms | 4.854 GB/s | 2.33 | 5.6% |
+| 3: sequential addressing | 1.722 ms | 9.741 GB/s | 2.01 | 11.3% |
+| 4: first add during global load | 0.965 ms | 17.377 GB/s | 1.78 | 20.1% |
+| 5: unroll last warp | 0.536 ms | 31.289 GB/s | 1.8 | 36.2% |
+| 6: completely unrolled | 0.381 ms | 43.996 GB/s | 1.41 | 50.9% |
+| 7: multiple elements per thread | 0.268 ms | 62.671 GB/s | 1.42 | 72.5% |
+
+**Exhibit 6.2.** One sum, seven kernels (M. Harris, "Optimizing Parallel Reduction in CUDA"; the last column by lab 6c against the 86.4 GB/s the slides compute for the card's memory). Blocks of 128 threads throughout; the slides give no date, and no method of timing. From first to last, "30.04x". Each step is a chapter of this volume: kernel 1's faults are divergence and a slow operator ("highly divergent warps are very inefficient, and % operator is very slow"), removed together, kernel 2's is "Shared Memory Bank Conflicts", kernel 7 answers "High kernel launch overhead in last levels with few blocks", and the measure of all seven is bandwidth, since "Reductions have very low arithmetic intensity — 1 flop per element loaded".
+
+> **Remark 6.3 (The slides are older than the guide).** Kernels 5 to 7 omit the barrier within the last warp because "Instructions are SIMD synchronous within a warp". The guide now says otherwise: "any warp-synchronous code (such as synchronization-free, intra-warp reductions) should be revisited to ensure compatibility with NVIDIA Volta and beyond" (§7.1). Box 6.1 is the present form of the same idea.
+
+### 6.2 Part Two — The Order of the Sum
+
+A tree applies the operator in another order than a loop, and floating-point addition is associative only to rounding: "Floating-point addition and multiplication in finite precision are not associative because they often result in mathematical values that cannot be directly represented in the target format, requiring rounding. The order in which these operations are evaluated affects how rounding errors accumulate and can significantly alter the final result" (the current guide, §5.6.1.8).
+
+| Method | Result | As stored |
+| --- | --- | --- |
+| exact | .0559587528435… |  |
+| serial: a loop | .0559588074 | `0x3D653510` |
+| a loop of fused multiply-adds | .0559587515 | `0x3D653501` |
+| parallel: a tree | .0559587478 | `0x3D653500` |
+
+**Exhibit 6.3.** One dot product of two vectors of four single-precision numbers, three ways, each in strict conformity with IEEE 754 (N. Whitehead and A. Fit-Florea, NVIDIA, 2011, their Figure 5; $a = [1.907607, -.7862027, 1.147311, .9604002]$, $b = [-.9355000, -.6915108, 1.724470, -.7097529]$). "Each algorithm yields a different result, and they are all slightly different from the correct mathematical dot product." The "parallel" method is a grouping of the additions, $((a_1 b_1) + (a_2 b_2)) + ((a_3 b_3) + (a_4 b_4))$, and needs no second thread. The vectors are printed to seven figures, and the single-precision values nearest those decimals do *not* reproduce the table: of the 9216 sets of single-precision inputs that round to the printed decimals, lab 6c finds exactly one that gives all four printed results. The table is the paper's, for inputs the paper does not fully print.
+
+Two consequences. *The device's sum is not the host's, and is not therefore wrong*: "In this example the FMA version is the most accurate, and the parallel algorithm is more accurate than the serial algorithm. In our experience these results are typical; fused multiply-add significantly increases the accuracy of results, and parallel tree reductions for summation are usually much more accurate than serial summation" (*usually*: with the nearest inputs of the last paragraph the serial loop is nearer than the tree; over $2^{20}$ values in lab 6c the loop is out by 42 units of the last place and the tree by under one), and "Differences are not automatically evidence that the result computed by the GPU is wrong or that there is a problem on the GPU." *The bits depend on how the work was cut*: "Changing the number of threads per block reorganizes the reduction; if the reduction is addition, then the change rearranges parentheses in the long string of additions." NVIDIA's CUB promises "'run-to-run' determinism for pseudo-associative reduction (e.g., addition of floating point types) on the same GPU device", and warns that results "may be inconsistent from one device to a another device of a different compute-capability because CUB can employ different tile-sizing for different architectures."
+
+### 6.3 Part Three — Many Hands, One Address
+
+> **Definition 6.4 (Scatter; atomic operation).** A *scatter* is a write at an address that was computed. "An atomic function performs a read-modify-write atomic operation on one 32-bit, 64-bit, or 128-bit word residing in global or shared memory" (§10.14); `atomicAdd()` "reads the 16-bit, 32-bit or 64-bit `old` located at the address `address` in global or shared memory, computes `(old + val)`, and stores the result back to memory at the same address. These three operations are performed in one atomic transaction."
+
+The tree serves when all contributions are known beforehand to go to one place. Where each thread computes its own destination from the data — the gradient of an embedding table, to which every token of a batch adds a row's worth, and a token that occurs twice adds twice — the collisions cannot be known beforehand.
+
+> **Kernel — Box 6.3: a count with a race, and without**
+> The two kernels at the centre of lab 6b. The first has the fault seeded in it: between its read and its write, another thread may read the same counter.
+>
+> ```cuda
+> extern "C" __global__
+> void count_racy(const int* idx, int* hist, const int n)
+> {
+>     int i = blockIdx.x * blockDim.x + threadIdx.x;
+>     if (i < n) {
+>         hist[idx[i]] = hist[idx[i]] + 1;
+>     }
+> }
+>
+> extern "C" __global__
+> void count_atomic(const int* idx, int* hist, const int n)
+> {
+>     int i = blockIdx.x * blockDim.x + threadIdx.x;
+>     if (i < n) {
+>         atomicAdd(&hist[idx[i]], 1);
+>     }
+> }
+> ```
+>
+> On the host, where the rehearsal runs threads one after another, both kernels count correctly: the race is a property of the device. Both are this course's, authored and not yet run on one.
+
+| Two threads, each: read, (add one,) write | Counter at the end |
+| --- | --- |
+| read$_1$ write$_1$ read$_2$ write$_2$ | 2 |
+| read$_2$ write$_2$ read$_1$ write$_1$ | 2 |
+| read$_1$ read$_2$ write$_1$ write$_2$ | 1 |
+| read$_1$ read$_2$ write$_2$ write$_1$ | 1 |
+| read$_2$ read$_1$ write$_1$ write$_2$ | 1 |
+| read$_2$ read$_1$ write$_2$ write$_1$ | 1 |
+
+**Exhibit 6.4.** Every order in which the reads and writes of two unsynchronized increments of one counter can fall (lab 6c): two of the six count both. For three threads there are 90 orders, and 6 count all three. A warp that executes each instruction of the increment in step is the worst case: all 32 threads read the old value, and whatever is written last is the old value and one. The table is a model of what can happen and not a promise: the guide assigns a race no behaviour at all.
+
+Three properties of atomics.
+
+*Atomic is not ordered, and so not deterministic.* "If an atomic instruction executed by a warp reads, modifies, and writes to the same location in global memory for more than one of the threads of the warp, each read/modify/write to that location occurs and they are all serialized, but the order in which they occur is undefined" (§7.1). For integers every order gives one sum. For floating point, by Part Two, it need not: "The ordering of arithmetic atomic operations depends on hardware scheduling which can vary between runs" (the current guide, §5.6.1.8). PyTorch says of `scatter_add_` that it "may behave nondeterministically when given tensors on a CUDA device", lists "`torch.nn.Embedding` when attempting to differentiate a CUDA tensor" among the operations its deterministic mode must alter, and warns that "Deterministic operations are often slower than nondeterministic operations". PyTorch gives no reason; the connexion with the order of atomic additions is this volume's inference.
+
+*Atomics are serialized, and no maker prints their price.* The current guide says only: "block-scoped atomics are much faster than system-scoped atomics" and "shared memory atomics are faster than global memory atomics" (§3.2.4.1.2). The design that follows is to accumulate privately, in registers and shared memory, and to touch global memory atomically as seldom as may be.
+
+*There are few of them.* `atomicAdd` exists for the integer and floating-point types; `atomicMin` and `atomicMax` for integers only. "Any atomic operation can be implemented based on `atomicCAS()` (Compare And Swap)", which "computes `(old == compare ? val : old)`, and stores the result back to memory at the same address", returning `old`: a thread reads the old value, computes the new, and has it stored only if the old is still there, repeating until it is.
+
+**Exhibit 6.5.** *Awaiting the device run.* Lab 6b counts $2^{22}$ items into one bin, into 256 and into $2^{20}$, with the kernels of Box 6.3; asserts that the atomic count equals the host's, and that an atomic sum of numbers chosen so that no addition rounds equals the host's exactly; expects the racy count to fall short where bins are shared, and reports by how much; adds the same single-precision numbers atomically twenty times and reports how many different totals result; and reports, at each number of bins, the time of three kernels that read the same index and go to the same word — a plain store, the racy increment and the atomic one — so that the atomic's own cost can be read apart from the scatter's.
+
+### 6.4 Part Four — The Running Total
+
+> **Definition 6.5 (Scan).** "The all-prefix-sums operation takes a binary associative operator $\oplus$ with identity $I$, and an array of $n$ elements $[a_0, a_1, \dots, a_{n-1}]$ and returns the array $[I, a_0, (a_0 \oplus a_1), \dots, (a_0 \oplus a_1 \oplus \dots \oplus a_{n-2})]$" (M. Harris, S. Sengupta and J. D. Owens, *GPU Gems 3*, ch. 39). This is the *exclusive scan*; "In an inclusive scan, all elements including $j$ are summed." With addition it is the *prefix sum*: $[3\ 1\ 7\ 0\ 4\ 1\ 6\ 3]$ gives $[0\ 3\ 4\ 11\ 11\ 15\ 16\ 22]$.
+
+A scan of ones and zeros counts, for each position, how many ones came before it, and a count is an address. "Stream compaction requires two steps, a scan and a scatter": mark each element that passes a test with a 1, scan the marks, and let each survivor write itself at the address the scan gives. To keep the elements of the array above that exceed 2: marks $[1\ 0\ 1\ 0\ 1\ 0\ 1\ 1]$, scan $[0\ 1\ 1\ 2\ 2\ 3\ 3\ 4]$, output $[3\ 7\ 4\ 6\ 3]$ (lab 6c). No two survivors have the same address: a scatter without collisions, without atomics, and the same on every run.
+
+> **Trace — Box 6.4: a scan by two sweeps of the tree**
+> The cast: the array $[3\ 1\ 7\ 0\ 4\ 1\ 6\ 3]$, scanned in place by the method the chapter cited gives "after Blelloch 1990". Computed by lab 6c.
+>
+> 1. *Up, pairs.* Each pair's sum replaces its right member: $[3\ \mathbf{4}\ 7\ \mathbf{7}\ 4\ \mathbf{5}\ 6\ \mathbf{9}]$.
+> 1. *Up, fours.* $[3\ 4\ 7\ \mathbf{11}\ 4\ 5\ 6\ \mathbf{14}]$.
+> 1. *Up, the whole.* $[3\ 4\ 7\ 11\ 4\ 5\ 6\ \mathbf{25}]$. This is the reduction of Exhibit 6.1, with its partial sums kept. Seven additions.
+> 1. *The root is set to the identity.* $[3\ 4\ 7\ 11\ 4\ 5\ 6\ \mathbf{0}]$.
+> 1. *Down, the whole.* A node holds the sum of all that precedes its subtree. It gives that to its left child, and that plus the left child's old value to its right: $[3\ 4\ 7\ \mathbf{0}\ 4\ 5\ 6\ \mathbf{11}]$.
+> 1. *Down, fours.* $[3\ \mathbf{0}\ 7\ \mathbf{4}\ 4\ \mathbf{11}\ 6\ \mathbf{16}]$.
+> 1. *Down, pairs.* $[\mathbf{0}\ \mathbf{3}\ \mathbf{4}\ \mathbf{11}\ \mathbf{11}\ \mathbf{15}\ \mathbf{16}\ \mathbf{22}]$: the exclusive scan. Seven additions and seven exchanges.
+
+> **Proposition 6.6 (The work of a scan).** For $n$ a power of two the scan of Box 6.4 "performs $2 \times (n - 1)$ adds and $n - 1$ swaps", in $2 \log_2 n$ steps; a scan that adds, at step $d$, to every element the element $2^{d-1}$ places before it takes $\log_2 n$ steps and $n \log_2 n - (n - 1)$ additions.
+
+*Proof.* Each sweep visits each of the $n - 1$ internal nodes of the tree once, adding once; the down-sweep exchanges once at each. The second count is $\sum_{d=1}^{\log_2 n} (n - 2^{d-1})$. For $n = 1024$: 2046 additions against 9217 (lab 6c). ∎
+
+The scan needs an associative operator and, unlike NVIDIA's reduction, not a commutative one: CUB's scan "supports non-commutative sum operators". Of its own method, a different one from Box 6.4, CUB's documentation says that it "requires only $\sim$2$n$ data movement ($n$ inputs are read, $n$ outputs are written), and typically proceeds at 'memcpy' speeds": a scan, like a reduction, is memory bound.
+
+### 6.5 Part Five — Softmax in One Pass
+
+> **Definition 6.7 (Softmax; its safe form).** For $x \in \mathbb{R}^{V}$, $y = \mathrm{Softmax}(x)$ is $y_i = e^{x_i} / \sum_{j=1}^{V} e^{x_j}$. Since $e^{x_j}$ may overflow, it is computed in the *safe* form
+>
+> $$y_i = \frac{e^{x_i - m}}{\sum_{j=1}^{V} e^{x_j - m}}, \qquad m = \max_{k} x_k ,$$
+>
+> in which the largest term is 1 (M. Milakov and N. Gimelshein, NVIDIA, 2018, their equations (1) and (2)).
+
+The safe form, as the authors found it in the frameworks of 2018, makes three passes: one for $m$, one for the normalizer $d = \sum_j e^{x_j - m}$, one to write the $y_i$; "This results in 4 memory access per vector element overall." And "The softmax function has a very low flops per byte ratio; that means the memory bandwidth should be limiting the performance". Their Algorithm 3 computes $m$ and $d$ together, in one pass:
+
+$$m_0 = -\infty,\quad d_0 = 0; \qquad m_j = \max(m_{j-1}, x_j), \qquad d_j = d_{j-1}\, e^{m_{j-1} - m_j} + e^{x_j - m_j} \qquad (j = 1, \dots, V).$$
+
+"At each iteration it needs to adjust the normalizer $d$ to the new maximum $m_j$ and only then add new value to the normalizer."
+
+> **Theorem 6.8 (Milakov and Gimelshein, Theorem 1).** The recurrence computes $m_V = \max_{k=1}^{V} x_k$ and $d_V = \sum_{j=1}^{V} e^{x_j - m_V}$.
+
+*Proof.* By induction on $V$, after the paper. For $V = 1$: $m_1 = x_1$, and $d_1 = 0 \cdot e^{-\infty} + e^{x_1 - m_1} = 1 = \sum_{j=1}^{1} e^{x_j - m_1}$. Suppose the statement for $S - 1$. Then $m_S = \max(m_{S-1}, x_S) = \max_{k \le S} x_k$, and
+
+$$d_S = \Bigl(\sum_{j=1}^{S-1} e^{x_j - m_{S-1}}\Bigr) e^{m_{S-1} - m_S} + e^{x_S - m_S} = \sum_{j=1}^{S-1} e^{x_j - m_S} + e^{x_S - m_S} = \sum_{j=1}^{S} e^{x_j - m_S}.$$ ∎
+
+That makes one pass of two. To make it a tree the paper defines an operation on pairs:
+
+$$\begin{bmatrix} m_1 \\ d_1 \end{bmatrix} \oplus \begin{bmatrix} m_2 \\ d_2 \end{bmatrix} = \begin{bmatrix} \max(m_1, m_2) \\ d_1\, e^{m_1 - \max(m_1, m_2)} + d_2\, e^{m_2 - \max(m_1, m_2)} \end{bmatrix},$$
+
+so that $[m_V; d_V] = [x_1; 1] \oplus [x_2; 1] \oplus \dots \oplus [x_V; 1]$, and says: "The operation $\oplus$ is associative, which enables parallel evaluation […]. It is also commutative […]. We omit the proofs for these two statements for brevity." They are these.
+
+> **Proposition 6.9 (The operation is a maximum and a sum, side by side).** Consider pairs $p = [m; d]$ with $m$ real and $d > 0$: a set that contains every $[x; 1]$ and is closed under $\oplus$. Put $\sigma(p) = d\, e^{m}$. Then $p \oplus q$ has first component $\max(m_p, m_q)$ and $\sigma(p \oplus q) = \sigma(p) + \sigma(q)$. Consequently $\oplus$ is associative and commutative on such pairs, and for any grouping and any order of its operands
+>
+> $$[x_1; 1] \oplus \dots \oplus [x_V; 1] = \Bigl[\ \max_k x_k\ ;\ \sum_{j} e^{x_j - \max_k x_k}\ \Bigr].$$
+
+*Proof.* Write $M = \max(m_p, m_q)$. The second component of $p \oplus q$ is $d_p e^{m_p - M} + d_q e^{m_q - M}$, and multiplying by $e^{M}$ gives $d_p e^{m_p} + d_q e^{m_q} = \sigma(p) + \sigma(q)$. A pair is determined by $(m, \sigma)$, since $d = \sigma e^{-m}$; so the map $p \mapsto (m_p, \sigma(p))$ is one-to-one, and it carries $\oplus$ to the operation $(m, \sigma), (m', \sigma') \mapsto (\max(m, m'), \sigma + \sigma')$, which is associative and commutative because $\max$ and $+$ are. Hence $\oplus$ is. For the last statement, $\sigma([x_j; 1]) = e^{x_j}$, so any product of the $V$ pairs has first component $\max_k x_k$ and $\sigma = \sum_j e^{x_j}$, whence $d = e^{-\max_k x_k} \sum_j e^{x_j}$. (Closure: the second component of $p \oplus q$ is a sum of positive terms.) The pair $[-\infty; 0]$ with which the recurrence starts lies outside the set. It acts as an identity against any pair of the set if $e^{-\infty}$ is read as 0; combined with itself the formula as printed gives $\infty - \infty$ in an exponent and defines nothing (lab 6c), so a kernel does well to start, as Box 6.5 does, from the first element. ∎
+
+So the pair is a value a tree can reduce: the normalizer is a reduction, by an operator made for the purpose. *Two cautions.* The equality is of exact arithmetic; in floating point the groupings differ in their rounding, as every reduction's do (Part Two). And $\sigma$ serves the proof only: to compute $d\, e^{m}$ would be to overflow again. The pair is safe where $\sigma$ is not: by the display, applied to any sub-product of $n$ of the pairs, its $d$ is a sum of $n$ terms each at most 1 and one of them equal to 1, so $1 \le d \le n \le V$ (the paper asserts "$1 \le d_j \le j$" of the recurrence, as "easily proven by induction").
+
+| Milakov and Gimelshein, Tesla V100 | Accesses an element | Measured |
+| --- | --- | --- |
+| naive softmax (may overflow) | 3 |  |
+| safe softmax | 4 | the baseline |
+| online softmax | 3 | $\sim$1.3x, large batch; $\sim$1.15x, small |
+| safe softmax, then top-$K$ | 5 | the baseline |
+| online softmax, then top-$K$ | 4 |  |
+| online softmax fused with top-$K$, $K = 5$ | 1 | approaching 5x, large batch |
+| the same, $K = 10$, 15, 30 | 1 | 3.5x, 2x, 1.4x |
+
+**Exhibit 6.6.** The published counts and measurements (arXiv:1805.02867; single precision; CUDA Toolkit 9.1; "one threadblock per vector", the reductions by CUB; batches of 4,000 vectors and of 10; neither the timing method nor the inputs are stated). The accesses are counted by the authors, the speedups measured. "This is quite close to 1.33x reduction in memory accesses"; of the 5x, "2.5x due to function fusion and 2x due to Online Softmax itself."
+
+> **Kernel — Box 6.5: the online normalizer as a kernel**
+> The kernel of lab 6a that follows Algorithm 3. The batch is stored interleaved, element $j$ of vector $i$ at `x[j * b + i]`, and thread $i$ computes vector $i$, so that at every turn of the loop a warp reads 32 neighbouring words (Chapter 5).
+>
+> ```cuda
+> extern "C" __global__
+> void softmax_online(const float* x, float* y, const int b, const int v)
+> {
+>     int i = blockIdx.x * blockDim.x + threadIdx.x;
+>     if (i < b) {
+>         float m = x[i];
+>         float d = 1.0f;
+>         for (int j = 1; j < v; ++j) {
+>             const float xj = x[(long long)j * b + i];
+>             const float e = expf(-fabsf(xj - m));
+>             d = (xj > m) ? d * e + 1.0f : d + e;
+>             m = fmaxf(m, xj);
+>         }
+>         for (int j = 0; j < v; ++j) {
+>             y[(long long)j * b + i] = expf(x[(long long)j * b + i] - m) / d;
+>         }
+>     }
+> }
+> ```
+>
+> Two reads and a write for each element, where the safe form, with a loop for the maximum before a loop for the sum, makes three reads and a write. The two cases of the recurrence need the same exponential, $e^{-|x_j - m|}$, and differ only in what is done with it; so the kernel takes it once and is written so that the compiler may select between the two and need not branch: the threads of a warp, some of which meet a new maximum where others do not, then need not diverge (Chapter 3). Whether the compiler does select is its own affair. The kernel is this course's, authored and not yet run on a device.
+
+**Exhibit 6.7.** *Awaiting the device run.* Lab 6a computes the softmax of a batch three ways — naive, safe and online — as kernels of the pattern of Box 6.5; asserts that each agrees with the host, that the safe and online forms agree with one another, and that the naive form overflows where they do not; expects the online form to be no slower than the safe; and reports the ratio beside the count's $4/3$, with the time of the safe form's first loop run alone, which is what the pass that the online form saves costs in this arrangement. Its arrangement is not the paper's — one thread a vector, 65,536 threads in all — and the count is no prediction for it: the ratio should near $4/3$ only where the memory's bandwidth binds, and near 1 where the exponentials do.
+
+### 6.6 Part Six — The Few Largest
+
+> **Definition 6.10 (Top-$K$; $k$-selection).** "The TopK function is producing the vector of $K$ integer indices referencing the largest values in the input vector, along with those values" (Milakov and Gimelshein). To find the $K$ largest or smallest of $\ell$ values without ordering the rest is *$k$-selection*.
+
+"For input from global memory, k-selection cannot run faster than the time required to scan the input once at peak memory bandwidth. We aim to get as close to this limit as possible. Thus, we wish to perform a single pass over the input data […]. We want to keep intermediate state in the fastest memory: the register file" (Johnson, Douze and Jégou, 2017). Their method, WarpSelect, gives one warp to one array: lane $j$ takes elements $j, 32 + j, \dots$, so that "the reads are contiguous and coalesced into a minimal number of memory transactions"; each lane keeps a short sorted queue in registers as a first filter; the warp keeps a larger queue in registers across its lanes; and when a warp ballot shows that some lane's queue has come to hold a value better than the worst of the warp's, the queues are merged and sorted by warp shuffles, the $k$ best lying meanwhile in the queues together. It "maintains state entirely in registers, requires only a single pass over data and avoids cross-warp synchronization."
+
+| Johnson, Douze and Jégou, one Titan X |  |
+| --- | --- |
+| WarpSelect, $k = 100$, of the memory's bandwidth limit | 55% |
+| WarpSelect, $k = 1000$ | 16% |
+| a full sort of each row (their §6.3, another experiment) | more than 10 times slower |
+
+**Exhibit 6.8.** Published figures for selection (arXiv:1702.08734; CUDA 8.0; 10,000 rows of random single-precision values, rows of 1000 to 128,000). "Performance against peak possible drops off for all implementations at larger k", the price of "bigger thread queues and merge/sort networks".
+
+To join softmax and selection in one kernel is *fusion*: Milakov and Gimelshein's Algorithm 4 carries $m$, $d$ and the $K$ best through one pass, writes $K$ probabilities, and makes "just one memory access per element of the input vector" (Exhibit 6.6). The libraries' own words on selection are few. `torch.topk`: "the indices of tied elements are not guaranteed to be stable and may vary across different invocations". NVIDIA's `cub::DeviceTopK` "will return K items in an unspecified order". CuPy's `argpartition` "fully sorts the given array".
+
+### 6.7 The Bill
+
+> **The Bill — Box 6.6: what each operation costs**
+> A reduction of $N$ values: $N - 1$ applications of the operator, in $\log_2 N$ steps, and one read of each value. A scan by two sweeps: $2(N - 1)$, in $2 \log_2 N$ steps; by CUB's account of its own single-pass method, each value read once and written once. An atomic update: one turn at its address, in no promised order. Softmax: 4 accesses to memory an element in its safe form, 3 with the online normalizer, and 1 when fused with the selection of the $K$ largest (the authors' counts). Selection: one pass, at 55% of the roof for $k = 100$ on the card its authors used.
+
+Threads add by a tree: in a warp by the shuffle, in a block through shared memory and the barrier, across blocks through global memory and a further launch. The tree needs an associative operator and adds in its own order, so that a floating-point sum depends, in its last places, on how the work was divided. Where destinations are computed, threads scatter and add atomically: every addition occurs, in no promised order, so that an atomic sum is not a deterministic one. Where destinations can be agreed beforehand they are agreed by a scan, two sweeps of the tree. The softmax's two reductions travel through one tree as a pair; fused with selection, one pass serves for all. None of these operations wants for arithmetic: each is bounded by its passes over memory.
+
+**The register.** *Debts paid*: how threads add (Chapter 5's closing question). *Debts issued*: the online normalizer's larger use, in attention (payable in Chapter 8). *The audio chapter*: 5,672 spoken words. *The Bench*: lab 6a (softmax three ways) and lab 6b (a race seeded and caught) are device labs, authored and unverified — Exhibits 6.7 and 6.5 await them; lab 6c (trees by hand) is a pencil lab, run.
+
+### 6.8 Problems
+
+#### Tier I
+
+> **Problem 6.1 (Steps and turns).** A block of 1024 threads holds 1024 numbers. (a) How many steps and how many additions does a tree need to sum them? (b) How many of the steps can be taken within warps, by shuffles alone? (c) If every thread instead adds its number atomically to one word, how many updates are serialized at that word?
+
+> **Problem 6.2 (A scan by hand).** For the array $[2\ 0\ 5\ 1]$: (a) give the exclusive and the inclusive prefix sums; (b) carry out the two sweeps of Box 6.4, writing the array after each level; (c) compact the elements that are not zero, giving the marks, their scan and the output.
+
+> **Problem 6.3 (The normalizer by hand).** For the logits $x = [0, \ln 2, \ln 4]$ follow the recurrence of Theorem 6.8 element by element, and give $m_3$, $d_3$ and the three probabilities. Check $d_3$ against its definition.
+
+#### Tier II
+
+> **Problem 6.4 (Sabotage: the histogram without atomics).** The first kernel of Box 6.3 is launched on 4096 items whose indices fall in 16 bins. It compiles, it runs without error, and on the host's rehearsal it counts exactly. (a) What is wrong with it, in the guide's words? (b) Two threads increment one bin. In how many of the possible interleavings is an increment lost? (c) Repair it. (d) The repaired kernel is changed to add a single-precision weight for each item. Is its result now the same on every run? On every device?
+
+> **Problem 6.5 (Why every lane holds the total).** In Box 6.1: (a) show that after the step with $i = 2^{t}$ lane $L$ holds the sum of the starting values of all lanes that agree with $L$ in their bits below bit $t$; (b) conclude that after $i = 1$ every lane holds the total; (c) for single-precision values, write out the grouping of the additions that lane 0 has performed for a warp of 8, and say whether lane 1's sum is certain to have the same bits.
+
+> **Problem 6.6 (The fold is the algorithm).** Show that applying the operation $\oplus$ of Part Five from the left, beginning from the pair $[-\infty; 0]$, reproduces the recurrence of Theorem 6.8; and that $[-\infty; 0]$ is an identity for $\oplus$ when $e^{-\infty}$ is read as 0.
+
+#### Tier III
+
+> **Problem 6.7 (What fusion buys, and when it stops ($\ast$)).** Count the accesses to memory, for each element of the input, of (a) safe softmax followed by a separate top-$K$; (b) online softmax followed by a separate top-$K$; (c) Algorithm 4, which carries $m$, $d$ and the $K$ best in one pass and writes only $K$ outputs. (d) Algorithm 4 keeps its $K$ best sorted by insertion. What does an element cost it in the worst case, and why did the authors' gain fall from 5x at $K = 5$ to 1.4x at $K = 30$ though the count of accesses did not change? (e) What would you keep in registers, and what in shared memory, for $K = 50$ over a vocabulary of 100,000, and which of Part Six's two methods does the question lead to?
+
+### 6.9 Hints
+
+> **Hint (Problem 6.1).** A warp is 32 threads, and $32 = 2^5$.
+
+> **Hint (Problem 6.2).** On the way down a node gives one thing to its left child and another to its right.
+
+> **Hint (Problem 6.3).** $e^{\ln a - \ln b} = a/b$.
+
+> **Hint (Problem 6.4).** Only the read and the write touch memory; the addition is private. List the orders of those four events.
+
+> **Hint (Problem 6.5).** Induction on $t$, downward from 4; the lane that $L$ reads at step $i$ differs from $L$ in exactly one bit.
+
+> **Hint (Problem 6.6).** What does one step of the recurrence combine?
+
+> **Hint (Problem 6.7).** An access is a read or a write of an element of the input or of the output; registers are not memory in this count.
+
+### 6.10 Solutions
+
+> **Solution (Problem 6.1).** (a) $\log_2 1024 = 10$ steps and 1023 additions (Proposition 6.2). (b) All ten: each warp reduces its 32 numbers in 5 shuffle steps; the 32 totals are then deposited in shared memory, the block synchronizes, and one warp takes them up and reduces them in 5 more. Shared memory and the barrier are used once, between the two. (c) 1024, each waiting its turn.
+
+> **Solution (Problem 6.2).** (a) Exclusive $[0\ 2\ 2\ 7]$; inclusive $[2\ 2\ 7\ 8]$. (b) Up: $[2\ 2\ 5\ 6]$, then $[2\ 2\ 5\ 8]$. Root to the identity: $[2\ 2\ 5\ 0]$. Down: $[2\ 0\ 5\ 2]$, then $[0\ 2\ 2\ 7]$. (c) Marks $[1\ 0\ 1\ 1]$; their exclusive scan $[0\ 1\ 1\ 2]$; output $[2\ 5\ 1]$, three elements.
+
+> **Solution (Problem 6.3).** $m_1 = 0$, $d_1 = 1$. Then $\ln 2 > 0$: $m_2 = \ln 2$, $d_2 = 1 \cdot e^{0 - \ln 2} + 1 = 1.5$. Then $\ln 4 > \ln 2$: $m_3 = \ln 4$, $d_3 = 1.5 \cdot e^{\ln 2 - \ln 4} + 1 = 1.75$. By definition $d_3 = (1 + 2 + 4)/4 = 1.75$. The probabilities are $e^{x_i - m_3}/d_3 = (1/4, 1/2, 1)/1.75 = 1/7, 2/7, 4/7$.
+
+> **Solution (Problem 6.4).** (a) Two threads may read and write one location without synchronization: "Any data-race is undefined behavior". The rehearsal cannot show it, because there no thread runs until the one before has finished. (b) Four of six (Exhibit 6.4): every order in which both threads read before either writes. (c) Replace the statement by `atomicAdd(&hist[idx[i]], 1)`, as in `count_atomic`. (d) Not certainly either: every addition now occurs, but "the order in which they occur is undefined", and single-precision addition is not associative; for the integer count the order was immaterial. *Demonstrated* by a model (lab 6c): 4096 items, 16 bins, each warp's 32 increments made in step so that one write to each bin survives; the model's histogram totals 1766 of 4096, more than half being lost (it could not exceed 2048, sixteen a warp), and the atomic one totals 4096. Lab 6b seeds the same fault on a device, and awaits its run.
+
+> **Solution (Problem 6.5).** (a) Before any step lane $L$ holds its own value, the sum over lanes agreeing with $L$ in all five bits. At the step $i = 2^{t}$ it adds the value of the lane whose number is $L$ with bit $t$ reversed, which by the hypothesis holds the sum over the lanes agreeing with *it* in bits $t$ and below; the two sets differ in bit $t$ and agree below it, so together they are the lanes agreeing with $L$ below bit $t$. (b) After $t = 0$ the condition is empty. (c) With values $v_0, \dots, v_7$ and steps $i = 4, 2, 1$, lane 0 computes $((v_0 + v_4) + (v_2 + v_6)) + ((v_1 + v_5) + (v_3 + v_7))$ and lane 1 computes $((v_1 + v_5) + (v_3 + v_7)) + ((v_0 + v_4) + (v_2 + v_6))$: the same two sums added in the other order, and addition of two floating-point numbers is commutative, so the bits agree. Lanes agree here because the tree is the same tree; a different tree would not.
+
+> **Solution (Problem 6.6).** $[m_{j-1}; d_{j-1}] \oplus [x_j; 1]$ has first component $\max(m_{j-1}, x_j) = m_j$ and second $d_{j-1} e^{m_{j-1} - m_j} + 1 \cdot e^{x_j - m_j}$, which is $d_j$. For the identity: $[-\infty; 0] \oplus [m; d] = [m;\ 0 \cdot e^{-\infty - m} + d\, e^{0}] = [m; d]$, and likewise on the right, for $m$ finite; it is the pair with $\sigma = 0$, which the Proposition's set excludes, and combined with itself the formula defines nothing.
+
+> **Solution (Problem 6.7).** (a) Three reads and a write for the softmax, and a read of each probability for the selection: 5. (b) Two reads and a write, and a read: 4. (c) One read: 1. (d) Up to $K$ comparisons and exchanges to place it; the accesses to memory stay at one, but the kernel ceases to be memory bound: "The cost of keeping partial TopK results […] increases quickly as K gets bigger", and "For these cases the TopK is dominating (in terms of runtime) over the Softmax." A count of accesses prices a kernel only while it is waiting for memory (Chapter 2). (e) $m$ and $d$ are two registers. Fifty values with their indices are a hundred words: too many to keep sorted by insertion in one thread's registers at every element, and few enough for a warp to hold across its lanes — which is WarpSelect's arrangement, a short queue in each lane as a filter and the $K$ best spread over the warp, merged by shuffles; and its state need never go to shared memory at all.
+
+### 6.11 The Reading
+
+Each entry was read at the page; the entry says in what.
+
+- M. Milakov and N. Gimelshein, ["Online normalizer calculation for softmax"](https://arxiv.org/abs/1805.02867), 2018 (arXiv, 1805.02867). Nine pages, read whole in the PDF. Algorithm 3, its theorem, the operation on pairs, and Exhibit 6.6.
+- M. Harris, ["Optimizing Parallel Reduction in CUDA"](https://developer.download.nvidia.com/assets/cuda/files/reduction.pdf), NVIDIA Developer Technology, undated slides. Read whole in the PDF. Exhibit 6.2; to be read with Remark 6.3.
+- N. Whitehead and A. Fit-Florea, ["Precision & Performance: Floating Point and IEEE 754 Compliance for NVIDIA GPUs"](https://docs.nvidia.com/cuda/floating-point/), NVIDIA, 2011. The prose at NVIDIA's documentation pages and in the PDF of 2011; Exhibit 6.3 from the PDF, which NVIDIA's own server delivers from its content network.
+- M. Harris, S. Sengupta and J. D. Owens, ["Parallel Prefix Sum (Scan) with CUDA"](https://developer.nvidia.com/gpugems/gpugems3/part-vi-gpu-computing/chapter-39-parallel-prefix-sum-scan-cuda), *GPU Gems 3*, ch. 39, 2007. Read at NVIDIA's developer pages; its figures, which are images, were not.
+- NVIDIA, [*CUDA C++ Programming Guide*, Release 12.9](https://docs.nvidia.com/cuda/archive/12.9.1/pdf/CUDA_C_Programming_Guide.pdf): §7.1, §10.5, §10.14 (atomic functions), §10.22 (warp shuffle). Read in its PDF. The [current guide](https://docs.nvidia.com/cuda/cuda-programming-guide/), in part, at its web pages.
+- Johnson, Douze and Jégou, "Billion-scale similarity search with GPUs", 2017, at [arXiv](https://arxiv.org/abs/1702.08734) as 1702.08734. Pages 3 to 8 read in the PDF: WarpSelect and Exhibit 6.8.
+- The documentation of [NVIDIA's CUB and Thrust](https://nvidia.github.io/cccl/) (reduce, scan, top-K), of [PyTorch](https://docs.pytorch.org/docs/stable/notes/randomness.html) ("Reproducibility", `scatter_add_`, `topk`) and of CuPy (`argpartition`). Read at their pages.
