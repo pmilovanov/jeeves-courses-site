@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 5. Where the Bytes Live · Warp and Weft</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&display=swap');
+:root{--fg:#1c1a17;--bg:#faf8f4;--rule:#8a8378;--boxbg:#f0ece4;--protbg:#e8edf2;--accent:#4a4640;--link:#1f6b73;}
+@media(prefers-color-scheme:dark){:root{--fg:#d8d3ca;--bg:#191817;--rule:#6a655c;--boxbg:#211f1d;--protbg:#1d2126;--accent:#a8a196;--link:#7ab8c0;}
+ .exhibit svg{filter:invert(.92) hue-rotate(180deg);}}
+html{-webkit-text-size-adjust:100%;}
+body{font-family:'Crimson Pro',Georgia,'Times New Roman',serif;color:var(--fg);
+ background:var(--bg);max-width:43rem;margin:0 auto;padding:1.2rem 1.05rem 4rem;
+ font-size:19px;line-height:1.58;}
+h1,h2,h3{line-height:1.2;font-weight:600;}
+h1{font-size:1.75em;margin:2.2em 0 .7em;}
+h1 .chnum{display:block;font-size:.55em;letter-spacing:.14em;
+ text-transform:uppercase;color:var(--accent);margin-bottom:.35em;}
+h2{font-size:1.28em;margin:1.9em 0 .5em;}
+h3{font-size:1.05em;margin:1.6em 0 .4em;font-style:italic;}
+p{margin:.55em 0;text-align:left;}
+.titleblock{text-align:center;margin:3.5rem 0 2.5rem;}
+.titleblock .t1{font-size:2.1em;font-weight:700;line-height:1.15;}
+.titleblock .t2{font-size:1.4em;margin-top:.4em;}
+.titleblock .t3{margin-top:1.2em;color:var(--accent);}
+.box{border:1.5px solid var(--rule);padding:.75em .9em;margin:1.3em 0;
+ border-radius:2px;}
+.minutes{background:var(--bg);}
+.modelbox{background:var(--boxbg);}
+.protocolbox{background:var(--protbg);}
+.tracebox{background:var(--protbg);}
+.billbox{background:var(--boxbg);}
+.boxtitle{font-weight:700;font-size:1.05em;margin-bottom:.45em;}
+.thm{margin:1.1em 0;}
+.thmhead{font-weight:700;}
+.thm.plain{font-style:italic;}
+.thm.plain .thmhead{font-style:normal;}
+.thm.plain em{font-style:normal;}
+li>p:first-of-type{display:inline;}
+.thm>p:first-of-type,.proof>p:first-of-type{display:inline;}
+.proof{margin:1em 0;}
+.proofhead{font-style:italic;}
+.qed{float:right;}
+ul,ol{padding-left:1.35em;margin:.6em 0;}
+li{margin:.4em 0;}
+.optlbl{font-weight:700;margin-right:.25em;}
+table{border-collapse:collapse;margin:1.2em 0;width:100%;
+ border-top:2px solid var(--fg);border-bottom:2px solid var(--fg);}
+.tblwrap{overflow-x:auto;}
+table.wide{min-width:38em;font-size:.94em;}
+table.wide td{padding-right:.9em;}
+th{text-align:left;border-bottom:1px solid var(--fg);padding:.35em .5em .35em 0;}
+td{padding:.35em .5em .35em 0;vertical-align:top;border-bottom:1px solid var(--boxbg);}
+.alg{margin:.7em 0;padding:.5em .2em;}
+.algline{display:flex;gap:.6em;margin:.12em 0;}
+.algline .ln{min-width:1.4em;text-align:right;color:var(--accent);
+ font-size:.8em;padding-top:.25em;}
+.algline.d1 .alc{padding-left:1.4em;}
+.algline.d2 .alc{padding-left:2.8em;}
+.alggap{height:.5em;}
+figure.exhibit{margin:1.4em 0;text-align:center;}
+figure.exhibit svg{max-width:100%;height:auto;display:block;margin:.35em auto;}
+.excap{font-size:.94em;margin-top:.2em;}
+.dmath{overflow-x:auto;margin:.6em 0;}
+.sc{font-variant:small-caps;}
+.sf{font-family:system-ui,sans-serif;font-size:.92em;}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.85em;}
+pre.listing{overflow-x:auto;margin:.7em 0;padding:.6em .75em;line-height:1.38;
+ background:var(--boxbg);border-left:3px solid var(--rule);
+ -moz-tab-size:4;tab-size:4;}
+pre.listing code{font-size:.78em;white-space:pre;}
+.box pre.listing{background:var(--bg);}
+nav.toc{border:1.5px solid var(--rule);padding:.8em 1em;margin:2em 0;}
+nav.toc a{color:inherit;text-decoration:none;}
+nav.toc .l1{font-weight:700;margin-top:.5em;}
+nav.toc .l2{padding-left:1.2em;font-size:.95em;}
+.colophon{margin-top:3.5rem;font-size:.9em;color:var(--accent);
+ border-top:1px solid var(--rule);padding-top:1em;}
+a{color:inherit;}
+a[href^="http"]{color:var(--link);text-decoration:underline;
+ text-decoration-thickness:.5px;text-underline-offset:2px;}
+/* Cross-references: the number is the link. Coloured but not underlined
+   --- there are a thousand of them, and the page must not read as speckled;
+   the rule appears on hover, where the pointer has already asked. */
+a.xref{color:var(--link);text-decoration:none;}
+a.xref:hover{text-decoration:underline;text-decoration-thickness:.5px;
+ text-underline-offset:2px;}
+:target{scroll-margin-top:1.2rem;}
+</style>
+<script>
+window.MathJax={tex:{inlineMath:[['$','$']],displayMath:[['\\[','\\]']],
+ macros:{textsc:['\\class{sc}{\\text{#1}}',1],pounds:'\\unicode{x00A3}'}},
+ chtml:{scale:0.96}};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<script>
+(function(){try{var t=localStorage.getItem('jeeves-theme');
+if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}
+catch(e){}})();
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-9RVGRR66XM"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-9RVGRR66XM');
+</script>
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../../assets/jeeves-mark.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<style>
+nav.bar{font-size:.9em;color:var(--accent);margin:0 0 1.4rem;
+ padding-bottom:.45em;border-bottom:1px solid var(--rule);}
+/* The bar is at most two lines: what this page is, and where one may go
+   from it. Items are set apart by the gap alone — a wrapped separator
+   character is left stranded at the end of a line, which is how the bar
+   used to look on a telephone. */
+nav.bar .brow{display:flex;gap:.35em .8em;flex-wrap:wrap;align-items:baseline;
+ min-height:1.6em;}
+nav.bar .brow + .brow{margin-top:.15em;}
+/* Room for the handle where the column runs to the edge of the screen; on a
+   wide one it sits out in the margin and the bar starts flush. */
+nav.bar.top{padding-left:2.9rem;}
+@media(min-width:49rem){nav.bar.top{padding-left:0;}}
+nav.bar .mark{flex:none;align-self:center;line-height:0;margin:0 .2em 0 0;}
+nav.bar .mark img{display:block;width:1.6em;height:1.6em;
+ border:1px solid var(--rule);border-radius:2px;}
+nav.bar .mark:hover img{border-color:var(--link);}
+nav.bar.bottom{border-bottom:none;border-top:1px solid var(--rule);
+ margin:3rem 0 0;padding-top:.55em;}
+nav.bar a{text-decoration:none;}
+nav.bar a:hover{text-decoration:underline;}
+nav.bar .grow{flex:1;}
+/* The crossing to the other register. It names the register and nothing
+   else — the chapter's own title is a click away, and was taking two lines
+   to say what the destination says for itself — and it wears the mark the
+   Desk Volume puts on its links, so that it reads as one. */
+a.xlink{color:var(--link);text-decoration:underline;
+ text-decoration-thickness:.5px;text-underline-offset:2px;}
+a.xlink::before{content:"";display:inline-block;
+ width:.72em;height:.72em;margin-right:.28em;vertical-align:-.04em;
+ background-color:currentColor;
+ -webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Cpath%20d='M432%20320h-32c-8.8%200-16%207.2-16%2016v112H64V128h144c8.8%200%2016-7.2%2016-16V80c0-8.8-7.2-16-16-16H48C21.5%2064%200%2085.5%200%20112v352c0%2026.5%2021.5%2048%2048%2048h352c26.5%200%2048-21.5%2048-48V336c0-8.8-7.2-16-16-16zM488%200H360c-21.4%200-32.1%2025.9-17%2041l35.7%2035.7L135%20320.4c-4.7%204.7-4.7%2012.3%200%2017l22.6%2022.6c4.7%204.7%2012.3%204.7%2017%200L418.3%20133.3%20454%20169c15.1%2015.1%2041%204.4%2041-17V24c0-13.3-10.7-24-23-24z'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Cpath%20d='M432%20320h-32c-8.8%200-16%207.2-16%2016v112H64V128h144c8.8%200%2016-7.2%2016-16V80c0-8.8-7.2-16-16-16H48C21.5%2064%200%2085.5%200%20112v352c0%2026.5%2021.5%2048%2048%2048h352c26.5%200%2048-21.5%2048-48V336c0-8.8-7.2-16-16-16zM488%200H360c-21.4%200-32.1%2025.9-17%2041l35.7%2035.7L135%20320.4c-4.7%204.7-4.7%2012.3%200%2017l22.6%2022.6c4.7%204.7%2012.3%204.7%2017%200L418.3%20133.3%20454%20169c15.1%2015.1%2041%204.4%2041-17V24c0-13.3-10.7-24-23-24z'/%3E%3C/svg%3E") center/contain no-repeat;}
+/* Three voices in the bar, and they should not sound alike: what one is
+   reading is stated in the page's own ink, the crossing to the other
+   register is a link and coloured as one, and the neighbours murmur. */
+nav.bar .crs{color:var(--fg);font-weight:600;}
+/* The neighbours, hard left and hard right of a line of their own. Their
+   titles are a courtesy of the wide screen; on a narrow one the direction
+   is all there is room for, and all that is wanted. */
+nav.bar .turn{display:flex;align-items:baseline;gap:.45em;max-width:47%;
+ font-size:.94em;}
+nav.bar .turn .ang{opacity:.65;}
+nav.bar .turn .t{min-width:0;overflow:hidden;text-overflow:ellipsis;
+ white-space:nowrap;}
+nav.bar .turn .ang{flex:none;}
+nav.bar .turn .l{display:none;}
+@media(min-width:38rem){nav.bar .turn .s{display:none;}
+ nav.bar .turn .l{display:inline;}}
+/* The course's name: on a telephone it is furniture, and the drawer names
+   the course at its head in any case. */
+@media(max-width:37.99rem){nav.bar .crs{display:none;}}
+/* The drawer's handle: the bare hamburger, so that it takes only the margin
+   the top bar already yields it. */
+.navbtn{position:fixed;top:.5rem;left:.5rem;z-index:60;cursor:pointer;
+ font-family:inherit;font-size:1rem;line-height:1;padding:.42em .55em;
+ color:var(--accent);background:var(--bg);border:1.5px solid var(--rule);
+ border-radius:3px;}
+.navbtn:hover{color:var(--link);border-color:var(--link);}
+.navscrim{position:fixed;inset:0;z-index:65;background:rgba(0,0,0,.45);
+ opacity:0;pointer-events:none;transition:opacity .18s;}
+.drawer{position:fixed;top:0;left:0;bottom:0;z-index:70;width:21rem;
+ max-width:86vw;overflow-y:auto;background:var(--bg);
+ border-right:1.5px solid var(--rule);padding:1rem 1.15rem .25rem;
+ transform:translateX(-102%);transition:transform .2s ease;
+ font-size:.93em;line-height:1.4;}
+body.navopen .drawer{transform:none;}
+body.navopen .navscrim{opacity:1;pointer-events:auto;}
+.drawer .dhead{font-weight:700;font-size:1.05em;margin-bottom:.1em;}
+.drawer .dhead a{text-decoration:none;}
+.drawer .dsub{color:var(--accent);font-size:.85em;margin-bottom:1.1em;}
+.drawer .dsec{font-size:.75em;letter-spacing:.14em;text-transform:uppercase;
+ color:var(--accent);font-weight:700;margin:1.4em 0 .4em;
+ padding-bottom:.25em;border-bottom:1px solid var(--rule);}
+.drawer .dsec:first-of-type{margin-top:.6em;}
+.drawer .dgrp{font-style:italic;color:var(--accent);font-size:.9em;
+ margin:.7em 0 .25em;}
+.drawer ol{list-style:none;padding:0;margin:0;}
+.drawer li{display:flex;align-items:baseline;gap:.3em;margin:.15em 0;
+ border-left:2px solid transparent;}
+.drawer li:hover{background:var(--boxbg);}
+.drawer li.cur{border-left-color:var(--link);background:var(--boxbg);flex-wrap:wrap;}
+.drawer li.cur .u{font-weight:700;}
+/* the parts of whatever you are reading, opened out beneath its row */
+.drawer ol.subs{flex-basis:100%;width:100%;margin:.1em 0 .4em .55em;
+ padding-left:.5em;border-left:1px solid var(--rule);}
+.drawer ol.subs li{display:block;border-left:none;margin:0;}
+.drawer ol.subs li:hover{background:none;}
+.drawer ol.subs a{display:block;text-decoration:none;font-weight:400;
+ color:var(--accent);font-size:.92em;line-height:1.3;padding:.18em .1em .18em .4em;}
+.drawer ol.subs a:hover{color:var(--link);}
+.drawer ol.subs a.here{color:var(--fg);font-weight:700;}
+.drawer .u{flex:1;text-decoration:none;padding:.2em .1em .2em .5em;}
+.drawer .n{color:var(--accent);font-size:.85em;margin-right:.4em;}
+/* All that remains of the old per-row crossings: the note on a unit that
+   exists in one register only. */
+.drawer .alt.off{flex:none;color:var(--accent);padding:.2em .5em;
+ white-space:nowrap;opacity:.55;font-style:italic;font-size:.78em;}
+.drawer .dfront{margin:.4em 0 0 .5em;font-size:.85em;font-style:italic;}
+.drawer .dl a{display:inline-block;margin:.15em .9em .15em 0;}
+/* The drawer's own foot, pinned to the bottom of it: whatever the contents
+   list has been scrolled to, the reader's own settings stay to hand. */
+.drawer .dfoot{position:sticky;bottom:0;display:flex;align-items:center;
+ gap:.4em .7em;flex-wrap:wrap;margin:1.3em -1.15rem 0;
+ padding:.5em 1.15rem .55em;background:var(--bg);
+ border-top:1px solid var(--rule);}
+.drawer .dfoot .lbl{font-size:.75em;letter-spacing:.14em;text-transform:uppercase;
+ color:var(--accent);font-weight:700;}
+@media print{.navbtn,.navscrim,.drawer,nav.bar{display:none;}}
+:root{color-scheme:light dark;}
+
+/* Which of the two registers you are reading, told in a figure: the
+   headphones for the spoken hand, the open book for the read one. Drawn as
+   masks over the current colour, so they take the page's ink and follow the
+   palette without a second thought. The bar carries the figure alone — the
+   drawer says it in words beside it, for anyone the figure does not reach. */
+.reg{flex:none;display:inline-block;width:1.35em;height:1.35em;
+ vertical-align:-.28em;background-color:currentColor;}
+.reg.listen{-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M3.6%2015.6v-3.4a8.4%208.4%200%200%201%2016.8%200v3.4'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'/%3E%3Crect%20x='1.7'%20y='13.4'%20width='4.8'%20height='7.6'%20rx='2.4'/%3E%3Crect%20x='17.5'%20y='13.4'%20width='4.8'%20height='7.6'%20rx='2.4'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M3.6%2015.6v-3.4a8.4%208.4%200%200%201%2016.8%200v3.4'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'/%3E%3Crect%20x='1.7'%20y='13.4'%20width='4.8'%20height='7.6'%20rx='2.4'/%3E%3Crect%20x='17.5'%20y='13.4'%20width='4.8'%20height='7.6'%20rx='2.4'/%3E%3C/svg%3E") center/contain no-repeat;}
+.reg.desk{-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M2.6%205.3c3.3-.7%206.8-.2%209.4%201.7%202.6-1.9%206.1-2.4%209.4-1.7v13.3c-3.3-.7-6.8-.2-9.4%201.7-2.6-1.9-6.1-2.4-9.4-1.7z'%20fill='none'%20stroke='black'%20stroke-width='1.9'%20stroke-linejoin='round'/%3E%3Cpath%20d='M12%207v13.3'%20fill='none'%20stroke='black'%20stroke-width='1.9'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M2.6%205.3c3.3-.7%206.8-.2%209.4%201.7%202.6-1.9%206.1-2.4%209.4-1.7v13.3c-3.3-.7-6.8-.2-9.4%201.7-2.6-1.9-6.1-2.4-9.4-1.7z'%20fill='none'%20stroke='black'%20stroke-width='1.9'%20stroke-linejoin='round'/%3E%3Cpath%20d='M12%207v13.3'%20fill='none'%20stroke='black'%20stroke-width='1.9'/%3E%3C/svg%3E") center/contain no-repeat;}
+nav.bar .reg{align-self:center;color:var(--fg);}
+/* The evening's two registers at the head of the drawer: the one in hand,
+   and the crossing to the other — which the bar also offers, but the bar
+   scrolls away and this does not. */
+.drawer .dnow{margin:0 0 1.1em;display:flex;flex-wrap:wrap;align-items:center;
+ justify-content:space-between;gap:.3em .9em;}
+.drawer .dsub + .dnow{margin-top:-.85em;}
+.drawer .dnow .now{display:flex;align-items:center;gap:.4em;color:var(--fg);
+ font-weight:600;}
+.drawer .dnow .reg{color:var(--fg);}
+
+/* Light, dark, or as the machine wishes — remembered between visits. */
+.themeset{display:inline-flex;border:1px solid var(--rule);border-radius:3px;
+ overflow:hidden;margin:.15em 0;}
+.themeset button{font-family:inherit;font-size:.75em;letter-spacing:.11em;
+ text-transform:uppercase;padding:.34em .62em;line-height:1.2;cursor:pointer;
+ color:var(--accent);background:transparent;border:0;
+ border-left:1px solid var(--rule);}
+.themeset button:first-child{border-left:0;}
+.themeset button:hover{color:var(--link);}
+.themeset button[aria-pressed="true"]{background:var(--boxbg);color:var(--fg);
+ font-weight:700;}
+.themebar{display:flex;justify-content:flex-end;margin:0 0 -1rem;}
+@media print{.themeset,.themebar{display:none;}}
+html[data-theme="light"]{color-scheme:light;--fg:#1c1a17;--bg:#faf8f4;--rule:#8a8378;--boxbg:#f0ece4;--protbg:#e8edf2;--accent:#4a4640;--link:#1f6b73;}
+html[data-theme="dark"]{color-scheme:dark;--fg:#d8d3ca;--bg:#191817;--rule:#6a655c;--boxbg:#211f1d;--protbg:#1d2126;--accent:#a8a196;--link:#7ab8c0;}
+html[data-theme="dark"] .exhibit svg{filter:invert(.92) hue-rotate(180deg);}
+html[data-theme="light"] .exhibit svg{filter:initial;}
+</style>
+</head><body>
+<button class="navbtn" aria-label="Contents" title="Contents" aria-expanded="false">&#9776;</button>
+<div class="navscrim"></div>
+<nav class="drawer" aria-label="Course contents">
+<div class="dhead"><a href="../index.html">Warp and Weft</a></div>
+<div class="dsub">An Audio Course in GPU Programming</div>
+<div class="dnow"><span class="now"><span class="reg desk" role="img" aria-label="Desk chapter" title="Desk chapter"></span><span>Desk chapter</span></span><a class="xlink" href="../episodes/chapter-05-where-the-bytes-live.html">Episode script</a></div>
+<div class="dsec">The course, evening by evening</div>
+<ol><li><a class="u" href="../desk-volume/ch01.html"><span class="n">1</span>Two Kinds of Machine</a></li><li><a class="u" href="../desk-volume/ch02.html"><span class="n">2</span>The Roof</a></li><li><a class="u" href="../desk-volume/ch03.html"><span class="n">3</span>Threads, Blocks and Warps</a></li><li><a class="u" href="../desk-volume/ch04.html"><span class="n">4</span>The Launch</a></li><li class="cur"><a class="u" href="../desk-volume/ch05.html"><span class="n">5</span>Where the Bytes Live</a><ol class="subs"><li><a href="#s5.1"><span class="n">5.1</span>Part One &mdash; The Shelves</a></li><li><a href="#s5.2"><span class="n">5.2</span>Part Two &mdash; Thirty-Two Bytes at a Time</a></li><li><a href="#s5.3"><span class="n">5.3</span>Part Three &mdash; A Cache You Run Yourself</a></li><li><a href="#s5.4"><span class="n">5.4</span>Part Four &mdash; Memory Apparently Free</a></li><li><a href="#s5.5"><span class="n">5.5</span>Part Five &mdash; Pages</a></li><li><a href="#s5.6"><span class="n">5.6</span>Part Six &mdash; Across the Bus</a></li><li><a href="#s5.7"><span class="n">5.7</span>The Bill</a></li><li><a href="#s5.8"><span class="n">5.8</span>Problems</a></li><li><a href="#s5.9"><span class="n">5.9</span>Hints</a></li><li><a href="#s5.10"><span class="n">5.10</span>Solutions</a></li><li><a href="#s5.11"><span class="n">5.11</span>The Reading</a></li></ol></li></ol>
+<div class="dfront"><a href="../desk-volume/index.html">Desk Volume: contents &amp; front matter &rsaquo;</a></div>
+<div class="dsec">Take it away</div><div class="dl">
+<a href="../dl/warp-and-weft-v0.6.0.epub">EPUB (listen)</a>
+<a href="../dl/warp-and-weft-desk-volume-v0.6.0.pdf">Desk PDF</a>
+<a href="../dl/warp-and-weft-context-for-ai-v0.6.0.md">Context for AI</a>
+<a href="../index.html">All resources &rsaquo;</a>
+</div>
+<div class="dfoot"><span class="lbl">Appearance</span><div class="themeset" role="group" aria-label="Colour scheme"><button type="button" data-theme-set="light" aria-pressed="false">Light</button><button type="button" data-theme-set="dark" aria-pressed="false">Dark</button><button type="button" data-theme-set="system" aria-pressed="true">System</button></div></div>
+</nav><nav class="bar top"><div class="brow"><a class="mark" href="../../index.html" title="The Jeeves Courses"><img src="../../assets/jeeves-mark.png" width="144" height="144" alt="The Jeeves Courses"></a><a class="crs" href="../index.html">Warp and Weft</a><span class="reg desk" role="img" aria-label="Desk chapter" title="Desk chapter"></span><span class="grow"></span><a class="xlink" href="../episodes/chapter-05-where-the-bytes-live.html" title="Chapter Five: Where the Bytes Live">To the episode</a></div><div class="brow"><a class="turn prev" href="ch04.html"><span class="ang">&lsaquo;</span><span class="t">Chapter 4</span></a><span class="grow"></span></div></nav><h1 id="ch5"><span class="chnum">Chapter 5</span>Where the Bytes Live</h1>
+<p><em>Companion to Chapter Five. The device&rsquo;s memory, shelf by shelf; the 32-byte transaction, and the coalescing of a warp&rsquo;s accesses into as few transactions as their addresses allow; shared memory, the barrier and the banks; a framework&rsquo;s caching allocator and the fragmentation that kills a run with memory reserved and unallocated; a KV cache kept in pages, and the price of the indirection; and the bus to the host, with the two copies a transfer from pageable memory makes. An allocator&rsquo;s pool and a block table are each followed to memory.</em></p>
+<h2 id="s5.1">5.1&ensp;Part One &mdash; The Shelves</h2>
+<p></p>
+<p><strong class="parahead">Twelve point eight.</strong>&ensp; NVIDIA&rsquo;s <em>CUDA C++ Best Practices Guide</em> measures one kernel, the product of a matrix and its own transpose, three times on a Tesla V100, by its <em>effective bandwidth</em>: &ldquo;$((B_r + B_w) \div 10^9) \div \text{time}$&rdquo;, the bytes the program read and wrote, in GB/s. Written innocently: 12.8&nbsp;GB/s, on a card whose memory has a &ldquo;peak theoretical bandwidth&rdquo; of 898&nbsp;GB/s. With its reads rearranged through shared memory: 140.2. With one column of padding added to an array: 199.4. The arithmetic was the same in all three. The chapter accounts for both changes.</p>
+<figure class="exhibit"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="388.951" height="190.509" viewBox="0 0 388.951 190.509">
+<defs>
+<g>
+<g id="e8-glyph-0-0">
+<path d="M 2.328125 -0.71875 C 2.125 -0.5 2.03125 -0.390625 1.78125 -0.390625 C 1.46875 -0.390625 1.390625 -0.578125 1.390625 -1.140625 L 1.390625 -3.421875 L 2.296875 -3.421875 L 2.296875 -3.765625 L 1.390625 -3.765625 L 1.40625 -4.84375 L 1.1875 -4.84375 C 0.90625 -4.171875 0.671875 -3.84375 0.296875 -3.609375 L 0.296875 -3.421875 L 0.734375 -3.421875 L 0.734375 -0.921875 C 0.734375 -0.203125 0.96875 0.078125 1.5 0.078125 C 2 0.078125 2.171875 -0.15625 2.484375 -0.59375 Z M 2.328125 -0.71875 "/>
+</g>
+<g id="e8-glyph-0-1">
+<path d="M 1.453125 -2.859375 C 1.84375 -3.21875 2.125 -3.34375 2.4375 -3.34375 C 3.078125 -3.34375 3.171875 -2.796875 3.171875 -2.140625 L 3.171875 -0.765625 C 3.171875 -0.390625 3.140625 -0.234375 2.59375 -0.234375 L 2.59375 0 L 4.421875 0 L 4.421875 -0.234375 C 3.921875 -0.234375 3.828125 -0.375 3.828125 -0.796875 L 3.828125 -2.390625 C 3.828125 -3.03125 3.6875 -3.859375 2.765625 -3.859375 C 2.34375 -3.859375 1.984375 -3.671875 1.484375 -3.203125 L 1.453125 -3.203125 L 1.453125 -5.609375 L 1.234375 -5.609375 L 0.171875 -5.34375 L 0.171875 -5.109375 C 0.171875 -5.109375 0.28125 -5.125 0.40625 -5.125 C 0.625 -5.125 0.796875 -5.09375 0.796875 -4.8125 L 0.796875 -0.734375 C 0.796875 -0.296875 0.65625 -0.234375 0.234375 -0.234375 L 0.234375 0 L 2.046875 0 L 2.046875 -0.234375 C 1.5 -0.234375 1.453125 -0.359375 1.453125 -0.765625 Z M 1.453125 -2.859375 "/>
+</g>
+<g id="e8-glyph-0-2">
+<path d="M 3.296875 -1.140625 C 3.046875 -0.796875 2.796875 -0.515625 2.15625 -0.515625 C 1.515625 -0.515625 0.921875 -1.015625 0.921875 -2.109375 L 3.421875 -2.109375 C 3.390625 -3.234375 2.8125 -3.859375 1.953125 -3.859375 C 1.015625 -3.859375 0.265625 -3.21875 0.265625 -1.890625 C 0.265625 -0.609375 1.015625 0.078125 1.96875 0.078125 C 2.78125 0.078125 3.171875 -0.421875 3.453125 -1.03125 Z M 0.90625 -2.40625 C 0.96875 -3.15625 1.28125 -3.546875 1.828125 -3.546875 C 2.390625 -3.546875 2.65625 -3 2.6875 -2.40625 Z M 0.90625 -2.40625 "/>
+</g>
+<g id="e8-glyph-0-3">
+<path d="M 3.25 -1.171875 C 2.890625 -0.71875 2.609375 -0.515625 2.09375 -0.515625 C 1.28125 -0.515625 0.890625 -1.203125 0.890625 -2.171875 C 0.890625 -3.078125 1.28125 -3.5625 1.921875 -3.5625 C 2.609375 -3.5625 2.34375 -2.65625 2.9375 -2.65625 C 3.15625 -2.65625 3.265625 -2.78125 3.265625 -3.015625 C 3.265625 -3.46875 2.8125 -3.859375 2.0625 -3.859375 C 0.921875 -3.859375 0.265625 -3.046875 0.265625 -1.796875 C 0.265625 -0.6875 0.859375 0.078125 1.859375 0.078125 C 2.703125 0.078125 3.09375 -0.421875 3.390625 -1.0625 Z M 3.25 -1.171875 "/>
+</g>
+<g id="e8-glyph-0-4">
+<path d="M 1.15625 -5.515625 C 0.875 -5.515625 0.703125 -5.3125 0.703125 -5.0625 C 0.703125 -4.8125 0.875 -4.609375 1.15625 -4.609375 C 1.4375 -4.609375 1.609375 -4.8125 1.609375 -5.0625 C 1.609375 -5.3125 1.4375 -5.515625 1.15625 -5.515625 Z M 2.046875 -0.21875 C 1.515625 -0.21875 1.46875 -0.34375 1.46875 -0.796875 L 1.46875 -3.828125 L 1.265625 -3.828125 L 0.265625 -3.609375 L 0.265625 -3.375 C 0.265625 -3.375 0.34375 -3.390625 0.46875 -3.390625 C 0.6875 -3.390625 0.8125 -3.359375 0.8125 -3.015625 L 0.8125 -0.796875 C 0.8125 -0.34375 0.78125 -0.21875 0.25 -0.21875 L 0.25 0 L 2.046875 0 Z M 2.046875 -0.21875 "/>
+</g>
+<g id="e8-glyph-0-5">
+<path d="M 1.40625 -3.828125 L 1.203125 -3.828125 L 0.203125 -3.609375 L 0.203125 -3.375 C 0.203125 -3.375 0.34375 -3.390625 0.453125 -3.390625 C 0.71875 -3.390625 0.75 -3.296875 0.75 -2.984375 L 0.75 0.953125 C 0.75 1.390625 0.671875 1.53125 0.171875 1.53125 L 0.171875 1.75 L 2.1875 1.75 L 2.1875 1.515625 C 1.5625 1.515625 1.421875 1.421875 1.421875 0.90625 L 1.421875 -0.140625 L 1.453125 -0.140625 C 1.671875 0.015625 1.953125 0.078125 2.25 0.078125 C 3.203125 0.078125 4 -0.71875 4 -2.078125 C 4 -3.125 3.4375 -3.859375 2.65625 -3.859375 C 2.1875 -3.859375 1.8125 -3.609375 1.421875 -3.171875 L 1.40625 -3.171875 Z M 1.421875 -2.828125 C 1.5625 -3.03125 1.90625 -3.3125 2.328125 -3.3125 C 2.921875 -3.3125 3.265625 -2.859375 3.265625 -1.859375 C 3.265625 -0.75 2.84375 -0.234375 2.296875 -0.234375 C 1.84375 -0.234375 1.5625 -0.59375 1.421875 -0.75 Z M 1.421875 -2.828125 "/>
+</g>
+<g id="e8-glyph-0-6">
+<path d="M 1.453125 -0.390625 C 1.453125 -0.65625 1.28125 -0.875 0.984375 -0.875 C 0.6875 -0.875 0.515625 -0.65625 0.515625 -0.390625 C 0.515625 -0.125 0.65625 0.0625 0.96875 0.0625 C 1.28125 0.0625 1.453125 -0.140625 1.453125 -0.390625 Z M 1.453125 -0.390625 "/>
+</g>
+<g id="e8-glyph-0-7">
+<path d="M 2.046875 -3.859375 C 0.984375 -3.859375 0.265625 -3.078125 0.265625 -1.921875 C 0.265625 -0.640625 0.9375 0.078125 2.046875 0.078125 C 3.078125 0.078125 3.8125 -0.625 3.8125 -1.953125 C 3.8125 -3.140625 3.140625 -3.859375 2.046875 -3.859375 Z M 2.015625 -3.5625 C 2.734375 -3.5625 3.078125 -2.890625 3.078125 -1.921875 C 3.078125 -0.625 2.734375 -0.234375 2.078125 -0.234375 C 1.40625 -0.234375 1.015625 -0.765625 1.015625 -2.03125 C 1.015625 -3.046875 1.421875 -3.5625 2.015625 -3.5625 Z M 2.015625 -3.5625 "/>
+</g>
+<g id="e8-glyph-0-8">
+<path d="M 3.828125 -2.4375 C 3.828125 -3.359375 3.484375 -3.859375 2.765625 -3.859375 C 2.265625 -3.859375 1.90625 -3.578125 1.484375 -3.1875 L 1.453125 -3.1875 L 1.453125 -3.828125 L 1.265625 -3.828125 L 0.265625 -3.609375 L 0.265625 -3.375 C 0.265625 -3.375 0.34375 -3.390625 0.484375 -3.390625 C 0.6875 -3.390625 0.8125 -3.328125 0.8125 -3.03125 L 0.8125 -0.796875 C 0.8125 -0.359375 0.78125 -0.21875 0.25 -0.21875 L 0.25 0 L 2.078125 0 L 2.078125 -0.21875 C 1.5 -0.21875 1.46875 -0.359375 1.46875 -0.796875 L 1.46875 -2.84375 C 1.703125 -3.0625 2 -3.34375 2.4375 -3.34375 C 2.796875 -3.34375 3.171875 -3.203125 3.171875 -2.25 L 3.171875 -0.796875 C 3.171875 -0.359375 3.140625 -0.21875 2.578125 -0.21875 L 2.578125 0 L 4.40625 0 L 4.40625 -0.21875 C 3.875 -0.21875 3.828125 -0.359375 3.828125 -0.796875 Z M 3.828125 -2.4375 "/>
+</g>
+<g id="e8-glyph-0-9">
+<path d="M 1.453125 -3.828125 L 1.265625 -3.828125 L 0.28125 -3.59375 L 0.28125 -3.375 C 0.28125 -3.375 0.359375 -3.390625 0.53125 -3.390625 C 0.8125 -3.390625 0.8125 -3.25 0.8125 -2.953125 L 0.8125 -0.765625 C 0.8125 -0.328125 0.75 -0.234375 0.234375 -0.234375 L 0.234375 0 L 2.21875 0 L 2.21875 -0.234375 C 1.625 -0.234375 1.46875 -0.3125 1.46875 -0.8125 L 1.46875 -2.625 C 1.65625 -2.9375 1.921875 -3.28125 2.09375 -3.28125 C 2.1875 -3.28125 2.359375 -3 2.609375 -3 C 2.796875 -3 2.96875 -3.140625 2.96875 -3.4375 C 2.96875 -3.703125 2.8125 -3.875 2.5 -3.875 C 2.125 -3.875 1.890625 -3.609375 1.484375 -3.015625 L 1.453125 -3.015625 Z M 1.453125 -3.828125 "/>
+</g>
+<g id="e8-glyph-0-10">
+<path d="M 1.46875 -2.84375 C 1.703125 -3.046875 2.046875 -3.34375 2.46875 -3.34375 C 2.828125 -3.34375 3.109375 -3.171875 3.109375 -2.5 L 3.109375 -0.921875 C 3.109375 -0.359375 3.046875 -0.234375 2.484375 -0.234375 L 2.484375 0 L 4.375 0 L 4.375 -0.234375 C 3.796875 -0.234375 3.765625 -0.375 3.765625 -0.921875 L 3.765625 -2.859375 C 4.03125 -3.078125 4.34375 -3.34375 4.671875 -3.34375 C 5.046875 -3.34375 5.359375 -3.171875 5.359375 -2.453125 L 5.359375 -0.921875 C 5.359375 -0.4375 5.34375 -0.234375 4.796875 -0.234375 L 4.796875 0 L 6.59375 0 L 6.59375 -0.234375 C 6.046875 -0.234375 6.015625 -0.421875 6.015625 -0.921875 L 6.015625 -2.546875 C 6.015625 -3.5 5.609375 -3.859375 5 -3.859375 C 4.578125 -3.859375 4.171875 -3.625 3.734375 -3.203125 L 3.703125 -3.203125 C 3.546875 -3.578125 3.265625 -3.859375 2.8125 -3.859375 C 2.28125 -3.859375 1.90625 -3.5625 1.484375 -3.1875 L 1.453125 -3.1875 L 1.453125 -3.828125 L 1.25 -3.828125 L 0.265625 -3.609375 L 0.265625 -3.375 C 0.265625 -3.375 0.359375 -3.390625 0.484375 -3.390625 C 0.703125 -3.390625 0.8125 -3.3125 0.8125 -3.03125 L 0.8125 -0.796875 C 0.8125 -0.328125 0.75 -0.234375 0.25 -0.234375 L 0.25 0 L 2.0625 0 L 2.0625 -0.234375 C 1.578125 -0.234375 1.46875 -0.328125 1.46875 -0.765625 Z M 1.46875 -2.84375 "/>
+</g>
+<g id="e8-glyph-0-11">
+<path d="M 4.296875 -0.359375 L 4.21875 -0.359375 C 3.828125 -0.359375 3.734375 -0.40625 3.734375 -0.875 L 3.734375 -3.796875 L 3.546875 -3.796875 L 2.4375 -3.6875 L 2.4375 -3.453125 C 2.9375 -3.453125 3.078125 -3.421875 3.078125 -3 L 3.078125 -0.90625 C 2.765625 -0.625 2.5 -0.421875 2.09375 -0.421875 C 1.6875 -0.421875 1.390625 -0.671875 1.390625 -1.484375 L 1.390625 -3.796875 L 1.203125 -3.796875 L 0.1875 -3.6875 L 0.1875 -3.453125 C 0.609375 -3.453125 0.71875 -3.421875 0.71875 -2.984375 L 0.71875 -1.375 C 0.71875 -0.296875 1.109375 0.078125 1.765625 0.078125 C 2.28125 0.078125 2.640625 -0.15625 3.0625 -0.578125 L 3.109375 -0.578125 L 3.109375 0.046875 L 3.28125 0.046875 L 4.296875 -0.140625 Z M 4.296875 -0.359375 "/>
+</g>
+<g id="e8-glyph-0-12">
+<path d="M 2.0625 -0.234375 C 1.5 -0.234375 1.453125 -0.34375 1.453125 -0.796875 L 1.453125 -5.609375 L 1.25 -5.609375 L 0.203125 -5.34375 L 0.203125 -5.125 C 0.203125 -5.125 0.328125 -5.140625 0.46875 -5.140625 C 0.65625 -5.140625 0.796875 -5.125 0.796875 -4.796875 L 0.796875 -0.796875 C 0.796875 -0.359375 0.765625 -0.234375 0.234375 -0.234375 L 0.234375 0 L 2.0625 0 Z M 2.0625 -0.234375 "/>
+</g>
+<g id="e8-glyph-0-13">
+<path d="M 0.3125 -1.296875 L 0.328125 0.0625 L 0.5 0.0625 L 0.671875 -0.125 L 0.6875 -0.125 C 0.890625 -0.03125 1.125 0.09375 1.59375 0.09375 C 2.3125 0.09375 2.921875 -0.203125 2.921875 -0.953125 C 2.921875 -1.53125 2.53125 -1.828125 1.8125 -2.21875 C 1.140625 -2.546875 0.875 -2.75 0.875 -3.0625 C 0.875 -3.421875 1.15625 -3.59375 1.53125 -3.59375 C 2.015625 -3.59375 2.3125 -3.359375 2.484375 -2.59375 L 2.703125 -2.59375 L 2.671875 -3.8125 L 2.515625 -3.8125 L 2.375 -3.65625 C 2.171875 -3.75 1.9375 -3.859375 1.53125 -3.859375 C 0.84375 -3.859375 0.3125 -3.5 0.3125 -2.859375 C 0.3125 -2.265625 0.640625 -1.984375 1.375 -1.625 C 2.109375 -1.25 2.265625 -1.109375 2.265625 -0.734375 C 2.265625 -0.359375 1.96875 -0.203125 1.578125 -0.203125 C 0.984375 -0.203125 0.6875 -0.484375 0.515625 -1.296875 Z M 0.3125 -1.296875 "/>
+</g>
+<g id="e8-glyph-0-14">
+<path d="M 0.203125 -3.765625 L 0.203125 -3.421875 L 0.8125 -3.421875 L 0.8125 -0.953125 C 0.8125 -0.328125 0.71875 -0.234375 0.140625 -0.234375 L 0.140625 0 L 2.28125 0 L 2.28125 -0.234375 C 1.625 -0.234375 1.46875 -0.328125 1.46875 -0.953125 L 1.46875 -3.421875 L 2.4375 -3.421875 L 2.4375 -3.765625 L 1.46875 -3.765625 L 1.46875 -4.46875 C 1.46875 -5.140625 1.5625 -5.375 1.859375 -5.375 C 2.25 -5.375 2.296875 -4.765625 2.6875 -4.765625 C 2.875 -4.765625 3.015625 -4.890625 3.015625 -5.109375 C 3.015625 -5.46875 2.640625 -5.671875 2.125 -5.671875 C 1.5625 -5.671875 1.28125 -5.453125 1.0625 -5.09375 C 0.859375 -4.71875 0.8125 -4.359375 0.8125 -3.765625 Z M 0.203125 -3.765625 "/>
+</g>
+<g id="e8-glyph-0-15">
+<path d="M 1.296875 -5.609375 L 1.09375 -5.609375 L 0.0625 -5.34375 L 0.0625 -5.109375 C 0.0625 -5.109375 0.15625 -5.125 0.28125 -5.125 C 0.59375 -5.125 0.640625 -5.0625 0.640625 -4.703125 L 0.640625 -0.234375 C 0.828125 -0.140625 1.28125 0.078125 1.96875 0.078125 C 3.0625 0.078125 3.875 -0.671875 3.875 -2.09375 C 3.875 -3.125 3.328125 -3.859375 2.546875 -3.859375 C 2.015625 -3.859375 1.59375 -3.515625 1.3125 -3.1875 L 1.296875 -3.1875 Z M 1.296875 -2.828125 C 1.4375 -3.015625 1.796875 -3.3125 2.1875 -3.3125 C 2.953125 -3.3125 3.15625 -2.59375 3.15625 -1.84375 C 3.15625 -0.953125 2.859375 -0.25 2.109375 -0.25 C 1.6875 -0.25 1.453125 -0.4375 1.296875 -0.625 Z M 1.296875 -2.828125 "/>
+</g>
+<g id="e8-glyph-0-16">
+<path d="M 0.234375 -2.171875 C 0.234375 -0.421875 1.078125 0.8125 2.359375 1.484375 L 2.484375 1.25 C 1.3125 0.5 0.890625 -0.578125 0.890625 -2.171875 C 0.890625 -3.765625 1.3125 -4.828125 2.484375 -5.59375 L 2.359375 -5.8125 C 1.078125 -5.15625 0.234375 -3.90625 0.234375 -2.171875 Z M 0.234375 -2.171875 "/>
+</g>
+<g id="e8-glyph-0-17">
+<path d="M 0.375 -5.21875 L 0.375 -4.984375 C 0.890625 -4.984375 1.0625 -4.90625 1.0625 -4.4375 L 1.0625 -1.015625 C 1.0625 -0.34375 0.96875 -0.234375 0.34375 -0.234375 L 0.34375 0 L 2.59375 0 L 2.59375 -0.234375 C 1.953125 -0.234375 1.796875 -0.328125 1.796875 -0.984375 L 1.796875 -2.34375 C 1.875 -2.296875 2.078125 -2.28125 2.25 -2.28125 C 3.28125 -2.28125 4.328125 -2.671875 4.328125 -3.90625 C 4.328125 -4.96875 3.375 -5.21875 2.359375 -5.21875 Z M 1.796875 -4.890625 C 1.953125 -4.90625 2.109375 -4.921875 2.265625 -4.921875 C 3.125 -4.921875 3.546875 -4.515625 3.546875 -3.796875 C 3.546875 -2.875 3.078125 -2.59375 2.21875 -2.59375 C 2.0625 -2.59375 1.875 -2.609375 1.796875 -2.625 Z M 1.796875 -4.890625 "/>
+</g>
+<g id="e8-glyph-0-18">
+<path d="M 4.828125 -1.1875 C 4.390625 -0.703125 3.859375 -0.40625 3.125 -0.40625 C 2 -0.40625 1.21875 -1.09375 1.21875 -2.6875 C 1.21875 -4.109375 1.875 -4.984375 3.015625 -4.984375 C 3.828125 -4.984375 4.390625 -4.546875 4.578125 -3.5 L 4.84375 -3.5 L 4.84375 -5.328125 L 4.609375 -5.328125 C 4.515625 -5.15625 4.46875 -5.03125 4.328125 -5.03125 C 4.140625 -5.03125 3.84375 -5.328125 3 -5.328125 C 1.484375 -5.328125 0.390625 -4.34375 0.390625 -2.609375 C 0.390625 -1.0625 1.25 0.09375 2.890625 0.09375 C 3.9375 0.09375 4.59375 -0.375 5.03125 -1.015625 Z M 4.828125 -1.1875 "/>
+</g>
+<g id="e8-glyph-0-19">
+<path d="M 1.0625 -1.046875 C 1.0625 -0.359375 0.984375 -0.234375 0.265625 -0.234375 L 0.265625 0 L 2.5625 0 L 2.5625 -0.234375 C 1.859375 -0.234375 1.78125 -0.359375 1.78125 -1.046875 L 1.78125 -4.171875 C 1.78125 -4.796875 1.8125 -4.984375 2.5625 -4.984375 L 2.5625 -5.21875 L 0.265625 -5.21875 L 0.265625 -4.984375 C 1.03125 -4.984375 1.0625 -4.796875 1.0625 -4.171875 Z M 1.0625 -1.046875 "/>
+</g>
+<g id="e8-glyph-0-20">
+<path d="M 4.75 -1.484375 L 4.5 -1.484375 C 4.1875 -0.53125 4.046875 -0.34375 2.8125 -0.34375 L 1.796875 -0.34375 L 1.796875 -2.53125 L 2.71875 -2.53125 C 3.453125 -2.53125 3.609375 -2.453125 3.609375 -1.796875 L 3.859375 -1.796875 L 3.859375 -3.640625 L 3.609375 -3.640625 C 3.609375 -3 3.453125 -2.84375 2.71875 -2.84375 L 1.796875 -2.84375 L 1.796875 -4.875 L 2.953125 -4.875 C 3.9375 -4.875 4.140625 -4.71875 4.25 -3.921875 L 4.515625 -3.921875 L 4.46875 -5.21875 L 0.28125 -5.21875 L 0.28125 -4.984375 C 0.9375 -4.984375 1.0625 -4.859375 1.0625 -4.25 L 1.0625 -0.9375 C 1.0625 -0.3125 0.9375 -0.234375 0.28125 -0.234375 L 0.28125 0 L 4.53125 0 Z M 4.75 -1.484375 "/>
+</g>
+<g id="e8-glyph-0-21">
+<path d="M 3.828125 0 L 3.828125 -0.234375 C 3.546875 -0.234375 3.421875 -0.375 3.203125 -0.6875 L 2.21875 -2.078125 L 3.0625 -3.15625 C 3.25 -3.390625 3.421875 -3.53125 3.703125 -3.53125 L 3.703125 -3.765625 L 2.390625 -3.765625 L 2.390625 -3.546875 C 2.640625 -3.546875 2.71875 -3.46875 2.71875 -3.34375 C 2.71875 -3.21875 2.640625 -3.109375 2.421875 -2.8125 L 2.046875 -2.265625 L 2.015625 -2.265625 L 1.828125 -2.609375 C 1.5625 -3.0625 1.421875 -3.234375 1.421875 -3.359375 C 1.421875 -3.46875 1.546875 -3.546875 1.796875 -3.546875 L 1.796875 -3.765625 L 0.09375 -3.765625 L 0.09375 -3.53125 C 0.40625 -3.53125 0.515625 -3.453125 0.78125 -3.046875 L 1.609375 -1.875 L 0.65625 -0.625 C 0.390625 -0.3125 0.25 -0.234375 -0.015625 -0.234375 L -0.015625 0 L 1.3125 0 L 1.3125 -0.234375 C 1.046875 -0.234375 0.953125 -0.265625 0.953125 -0.34375 C 0.953125 -0.40625 1.0625 -0.5625 1.140625 -0.6875 L 1.796875 -1.625 L 1.828125 -1.625 L 1.984375 -1.34375 L 2.484375 -0.578125 C 2.53125 -0.515625 2.546875 -0.46875 2.546875 -0.40625 C 2.546875 -0.265625 2.453125 -0.234375 2.171875 -0.234375 L 2.171875 0 Z M 3.828125 0 "/>
+</g>
+<g id="e8-glyph-0-22">
+<path d="M 2.484375 -2.171875 C 2.484375 -3.90625 1.65625 -5.15625 0.375 -5.8125 L 0.25 -5.59375 C 1.40625 -4.828125 1.84375 -3.765625 1.84375 -2.171875 C 1.84375 -0.578125 1.40625 0.5 0.25 1.25 L 0.375 1.484375 C 1.65625 0.8125 2.484375 -0.421875 2.484375 -2.171875 Z M 2.484375 -2.171875 "/>
+</g>
+<g id="e8-glyph-1-0">
+<path d="M 1.640625 -4.3125 L 1.421875 -4.3125 L 0.3125 -4.046875 L 0.3125 -3.796875 C 0.3125 -3.796875 0.40625 -3.8125 0.59375 -3.8125 C 0.90625 -3.8125 0.90625 -3.640625 0.90625 -3.328125 L 0.90625 -0.859375 C 0.90625 -0.359375 0.84375 -0.265625 0.265625 -0.265625 L 0.265625 0 L 2.5 0 L 2.5 -0.265625 C 1.828125 -0.265625 1.65625 -0.34375 1.65625 -0.90625 L 1.65625 -2.953125 C 1.875 -3.3125 2.15625 -3.6875 2.359375 -3.6875 C 2.46875 -3.6875 2.640625 -3.375 2.9375 -3.375 C 3.140625 -3.375 3.328125 -3.515625 3.328125 -3.859375 C 3.328125 -4.171875 3.15625 -4.359375 2.8125 -4.359375 C 2.390625 -4.359375 2.125 -4.046875 1.65625 -3.390625 L 1.640625 -3.390625 Z M 1.640625 -4.3125 "/>
+</g>
+<g id="e8-glyph-1-1">
+<path d="M 3.703125 -1.28125 C 3.421875 -0.90625 3.140625 -0.578125 2.421875 -0.578125 C 1.703125 -0.578125 1.03125 -1.140625 1.03125 -2.375 L 3.859375 -2.375 C 3.8125 -3.625 3.15625 -4.328125 2.1875 -4.328125 C 1.140625 -4.328125 0.296875 -3.625 0.296875 -2.125 C 0.296875 -0.6875 1.140625 0.09375 2.203125 0.09375 C 3.125 0.09375 3.5625 -0.46875 3.875 -1.15625 Z M 1.015625 -2.703125 C 1.09375 -3.546875 1.453125 -3.984375 2.0625 -3.984375 C 2.6875 -3.984375 2.984375 -3.375 3.015625 -2.703125 Z M 1.015625 -2.703125 "/>
+</g>
+<g id="e8-glyph-1-2">
+<path d="M 1.140625 -1.640625 C 0.71875 -1.328125 0.40625 -0.953125 0.40625 -0.625 C 0.40625 -0.375 0.609375 -0.140625 0.90625 0.015625 L 0.90625 0.046875 C 0.421875 0.515625 0.1875 0.828125 0.1875 1.125 C 0.1875 1.609375 0.53125 2.09375 1.703125 2.09375 C 2.828125 2.09375 4.15625 1.6875 4.15625 0.484375 C 4.15625 -0.53125 3.296875 -0.578125 2.171875 -0.578125 C 1.34375 -0.578125 1.125 -0.65625 1.125 -0.921875 C 1.125 -1.078125 1.265625 -1.40625 1.34375 -1.53125 C 1.578125 -1.453125 1.828125 -1.390625 2.125 -1.390625 C 3.0625 -1.390625 3.703125 -1.921875 3.703125 -2.75 C 3.703125 -3.203125 3.5 -3.5 3.375 -3.671875 L 3.375 -3.71875 L 4.21875 -3.6875 L 4.21875 -4.171875 L 3.0625 -4.109375 C 3.0625 -4.109375 2.65625 -4.328125 2.078125 -4.328125 C 1.125 -4.328125 0.453125 -3.765625 0.453125 -2.875 C 0.453125 -2.296875 0.71875 -1.90625 1.140625 -1.65625 Z M 2.015625 -4.015625 C 2.578125 -4.015625 2.90625 -3.53125 2.90625 -2.8125 C 2.90625 -1.953125 2.578125 -1.703125 2.125 -1.703125 C 1.546875 -1.703125 1.25 -2.140625 1.25 -2.90625 C 1.25 -3.671875 1.546875 -4.015625 2.015625 -4.015625 Z M 1.140625 0.09375 C 1.265625 0.09375 1.4375 0.09375 2.140625 0.109375 C 2.75 0.109375 3.703125 0.09375 3.703125 0.734375 C 3.703125 1.125 3.28125 1.59375 2.21875 1.59375 C 1.3125 1.59375 0.890625 1.328125 0.890625 0.8125 C 0.890625 0.625 0.953125 0.421875 1.140625 0.09375 Z M 1.140625 0.09375 "/>
+</g>
+<g id="e8-glyph-1-3">
+<path d="M 1.296875 -6.1875 C 0.984375 -6.1875 0.78125 -5.96875 0.78125 -5.6875 C 0.78125 -5.421875 0.984375 -5.1875 1.296875 -5.1875 C 1.609375 -5.1875 1.8125 -5.421875 1.8125 -5.6875 C 1.8125 -5.96875 1.609375 -6.1875 1.296875 -6.1875 Z M 2.296875 -0.25 C 1.703125 -0.25 1.65625 -0.390625 1.65625 -0.90625 L 1.65625 -4.3125 L 1.421875 -4.3125 L 0.296875 -4.0625 L 0.296875 -3.796875 C 0.296875 -3.796875 0.390625 -3.8125 0.515625 -3.8125 C 0.78125 -3.8125 0.90625 -3.78125 0.90625 -3.390625 L 0.90625 -0.90625 C 0.90625 -0.390625 0.890625 -0.25 0.28125 -0.25 L 0.28125 0 L 2.296875 0 Z M 2.296875 -0.25 "/>
+</g>
+<g id="e8-glyph-1-4">
+<path d="M 0.34375 -1.46875 L 0.375 0.078125 L 0.5625 0.078125 L 0.75 -0.140625 L 0.765625 -0.140625 C 1 -0.03125 1.265625 0.09375 1.78125 0.09375 C 2.59375 0.09375 3.28125 -0.21875 3.28125 -1.0625 C 3.28125 -1.71875 2.84375 -2.0625 2.03125 -2.484375 C 1.28125 -2.875 0.984375 -3.09375 0.984375 -3.4375 C 0.984375 -3.84375 1.3125 -4.03125 1.71875 -4.03125 C 2.265625 -4.03125 2.59375 -3.765625 2.78125 -2.921875 L 3.03125 -2.921875 L 3 -4.296875 L 2.828125 -4.296875 L 2.671875 -4.109375 L 2.65625 -4.109375 C 2.4375 -4.203125 2.171875 -4.328125 1.71875 -4.328125 C 0.953125 -4.328125 0.359375 -3.9375 0.359375 -3.203125 C 0.359375 -2.546875 0.71875 -2.234375 1.53125 -1.828125 C 2.375 -1.40625 2.53125 -1.25 2.53125 -0.828125 C 2.53125 -0.40625 2.21875 -0.234375 1.765625 -0.234375 C 1.109375 -0.234375 0.765625 -0.546875 0.578125 -1.46875 Z M 0.34375 -1.46875 "/>
+</g>
+<g id="e8-glyph-1-5">
+<path d="M 2.625 -0.796875 C 2.390625 -0.546875 2.28125 -0.4375 2 -0.4375 C 1.640625 -0.4375 1.5625 -0.65625 1.5625 -1.28125 L 1.5625 -3.859375 L 2.578125 -3.859375 L 2.578125 -4.234375 L 1.5625 -4.234375 L 1.578125 -5.453125 L 1.34375 -5.453125 C 1.015625 -4.6875 0.75 -4.3125 0.328125 -4.0625 L 0.328125 -3.859375 L 0.828125 -3.859375 L 0.828125 -1.03125 C 0.828125 -0.234375 1.078125 0.09375 1.6875 0.09375 C 2.25 0.09375 2.4375 -0.171875 2.78125 -0.65625 Z M 2.625 -0.796875 "/>
+</g>
+<g id="e8-glyph-1-6">
+<path d="M 1.640625 -3.203125 C 2.078125 -3.609375 2.390625 -3.765625 2.75 -3.765625 C 3.46875 -3.765625 3.5625 -3.140625 3.5625 -2.40625 L 3.5625 -0.859375 C 3.5625 -0.4375 3.53125 -0.265625 2.90625 -0.265625 L 2.90625 0 L 4.96875 0 L 4.96875 -0.265625 C 4.40625 -0.265625 4.3125 -0.421875 4.3125 -0.90625 L 4.3125 -2.6875 C 4.3125 -3.421875 4.140625 -4.328125 3.109375 -4.328125 C 2.640625 -4.328125 2.21875 -4.125 1.65625 -3.609375 L 1.640625 -3.609375 L 1.640625 -6.3125 L 1.390625 -6.3125 L 0.203125 -6 L 0.203125 -5.75 C 0.203125 -5.75 0.3125 -5.765625 0.453125 -5.765625 C 0.703125 -5.765625 0.890625 -5.71875 0.890625 -5.40625 L 0.890625 -0.828125 C 0.890625 -0.328125 0.734375 -0.265625 0.265625 -0.265625 L 0.265625 0 L 2.296875 0 L 2.296875 -0.265625 C 1.6875 -0.265625 1.640625 -0.40625 1.640625 -0.859375 Z M 1.640625 -3.203125 "/>
+</g>
+<g id="e8-glyph-1-7">
+<path d="M 2.75 -0.546875 C 2.8125 -0.15625 2.890625 0.046875 3.28125 0.046875 C 3.75 0.046875 3.953125 -0.140625 4.25 -0.578125 L 4.125 -0.71875 C 4 -0.578125 3.875 -0.484375 3.703125 -0.484375 C 3.515625 -0.484375 3.4375 -0.5625 3.4375 -0.921875 L 3.4375 -2.953125 C 3.4375 -3.890625 3.0625 -4.328125 2.09375 -4.328125 C 1.125 -4.328125 0.515625 -3.859375 0.515625 -3.359375 C 0.515625 -3.0625 0.71875 -2.921875 0.890625 -2.921875 C 1.140625 -2.921875 1.28125 -3.0625 1.28125 -3.328125 C 1.28125 -3.875 1.375 -4.0625 1.890625 -4.0625 C 2.421875 -4.0625 2.6875 -3.765625 2.6875 -2.984375 L 2.6875 -2.59375 C 1.921875 -2.34375 0.34375 -2.125 0.34375 -0.9375 C 0.34375 -0.359375 0.71875 0.0625 1.40625 0.0625 C 1.96875 0.0625 2.296875 -0.1875 2.71875 -0.546875 Z M 2.6875 -0.828125 C 2.390625 -0.578125 2.0625 -0.421875 1.765625 -0.421875 C 1.390625 -0.421875 1.125 -0.703125 1.125 -1.15625 C 1.125 -1.84375 1.875 -2.09375 2.6875 -2.296875 Z M 2.6875 -0.828125 "/>
+</g>
+<g id="e8-glyph-1-8">
+<path d="M 4.59375 -0.15625 L 4.59375 -0.40625 L 4.40625 -0.40625 C 4.078125 -0.40625 3.953125 -0.484375 3.953125 -0.953125 L 3.953125 -6.3125 L 3.71875 -6.3125 L 2.59375 -6 L 2.59375 -5.75 C 2.59375 -5.75 2.75 -5.765625 2.828125 -5.765625 C 3.171875 -5.765625 3.21875 -5.6875 3.21875 -5.296875 L 3.21875 -4.125 C 2.9375 -4.265625 2.640625 -4.328125 2.34375 -4.328125 C 1.21875 -4.328125 0.296875 -3.4375 0.296875 -1.953125 C 0.296875 -0.8125 0.8125 0.078125 1.828125 0.078125 C 2.40625 0.078125 2.875 -0.265625 3.203125 -0.578125 L 3.25 -0.578125 L 3.25 0.046875 L 3.453125 0.046875 Z M 3.21875 -0.90625 C 2.90625 -0.6875 2.65625 -0.578125 2.25 -0.578125 C 1.484375 -0.578125 1.078125 -1.078125 1.078125 -2.3125 C 1.078125 -3.4375 1.578125 -3.984375 2.328125 -3.984375 C 2.890625 -3.984375 3.140625 -3.625 3.21875 -3.265625 Z M 3.21875 -0.90625 "/>
+</g>
+<g id="e8-glyph-1-9">
+<path d="M 5.078125 -1.75 L 4.796875 -1.75 C 4.4375 -0.703125 4.296875 -0.375 3.09375 -0.375 L 2.6875 -0.375 C 2.15625 -0.375 2.015625 -0.453125 2.015625 -0.84375 L 2.015625 -4.734375 C 2.015625 -5.421875 2.15625 -5.609375 2.890625 -5.609375 L 2.890625 -5.875 L 0.375 -5.875 L 0.375 -5.609375 C 1.09375 -5.609375 1.1875 -5.421875 1.1875 -4.734375 L 1.1875 -1.09375 C 1.1875 -0.40625 1.09375 -0.265625 0.375 -0.265625 L 0.375 0 L 4.8125 0 Z M 5.078125 -1.75 "/>
+</g>
+<g id="e8-glyph-1-10">
+<path d="M 3.8125 0 L 3.8125 -0.25 C 2.984375 -0.25 2.65625 -0.40625 2.65625 -0.84375 L 2.65625 -5.71875 L 2.390625 -5.71875 L 0.65625 -5.21875 L 0.65625 -4.921875 C 0.9375 -5.015625 1.390625 -5.0625 1.578125 -5.0625 C 1.796875 -5.0625 1.875 -4.9375 1.875 -4.625 L 1.875 -0.84375 C 1.875 -0.40625 1.5625 -0.25 0.71875 -0.25 L 0.71875 0 Z M 3.8125 0 "/>
+</g>
+<g id="e8-glyph-1-11">
+<path d="M 4.140625 -1.4375 L 3.890625 -1.4375 C 3.6875 -0.890625 3.5625 -0.703125 3.09375 -0.703125 L 1.84375 -0.703125 L 1.21875 -0.671875 L 1.21875 -0.71875 L 2.40625 -1.84375 C 3.359375 -2.796875 3.859375 -3.421875 3.859375 -4.203125 C 3.859375 -5.140625 3.15625 -5.75 2.140625 -5.75 C 1.28125 -5.75 0.671875 -5.25 0.390625 -4.390625 L 0.609375 -4.296875 C 0.9375 -4.96875 1.328125 -5.171875 1.90625 -5.171875 C 2.59375 -5.171875 3.03125 -4.75 3.03125 -4.078125 C 3.03125 -3.140625 2.578125 -2.578125 1.703125 -1.65625 L 0.34375 -0.296875 L 0.34375 0 L 3.859375 0 Z M 4.140625 -1.4375 "/>
+</g>
+<g id="e8-glyph-1-12">
+<path d="M 3.640625 -1.328125 C 3.25 -0.796875 2.9375 -0.578125 2.359375 -0.578125 C 1.4375 -0.578125 1 -1.34375 1 -2.4375 C 1 -3.46875 1.4375 -4 2.15625 -4 C 2.9375 -4 2.640625 -2.984375 3.296875 -2.984375 C 3.546875 -2.984375 3.671875 -3.125 3.671875 -3.390625 C 3.671875 -3.90625 3.15625 -4.328125 2.3125 -4.328125 C 1.03125 -4.328125 0.296875 -3.421875 0.296875 -2.015625 C 0.296875 -0.78125 0.96875 0.09375 2.078125 0.09375 C 3.03125 0.09375 3.484375 -0.46875 3.8125 -1.203125 Z M 3.640625 -1.328125 "/>
+</g>
+<g id="e8-glyph-1-13">
+<path d="M 0.65625 1.265625 C 1.015625 1.109375 1.765625 0.796875 1.765625 -0.203125 C 1.765625 -0.703125 1.53125 -0.984375 1.078125 -0.984375 C 0.71875 -0.984375 0.53125 -0.75 0.53125 -0.46875 C 0.53125 -0.203125 0.671875 0.015625 1.015625 0.015625 C 1.125 0.015625 1.203125 0 1.296875 -0.03125 C 1.296875 0.6875 0.890625 0.90625 0.546875 1.046875 Z M 0.65625 1.265625 "/>
+</g>
+<g id="e8-glyph-1-14">
+<path d="M 1.453125 -6.3125 L 1.21875 -6.3125 L 0.078125 -6 L 0.078125 -5.75 C 0.078125 -5.75 0.171875 -5.765625 0.328125 -5.765625 C 0.65625 -5.765625 0.71875 -5.6875 0.71875 -5.296875 L 0.71875 -0.265625 C 0.921875 -0.15625 1.453125 0.09375 2.203125 0.09375 C 3.453125 0.09375 4.359375 -0.75 4.359375 -2.34375 C 4.359375 -3.515625 3.75 -4.328125 2.859375 -4.328125 C 2.265625 -4.328125 1.796875 -3.953125 1.484375 -3.578125 L 1.453125 -3.578125 Z M 1.453125 -3.1875 C 1.625 -3.390625 2.015625 -3.734375 2.46875 -3.734375 C 3.3125 -3.734375 3.546875 -2.921875 3.546875 -2.0625 C 3.546875 -1.078125 3.21875 -0.28125 2.375 -0.28125 C 1.890625 -0.28125 1.625 -0.484375 1.453125 -0.703125 Z M 1.453125 -3.1875 "/>
+</g>
+<g id="e8-glyph-1-15">
+<path d="M 4.40625 -4.234375 L 2.890625 -4.234375 L 2.890625 -3.96875 C 3.1875 -3.96875 3.390625 -3.921875 3.390625 -3.75 C 3.390625 -3.671875 3.359375 -3.59375 3.34375 -3.515625 L 2.484375 -0.90625 L 2.421875 -0.90625 L 2.296875 -1.375 L 1.421875 -3.328125 C 1.375 -3.453125 1.296875 -3.609375 1.296875 -3.71875 C 1.296875 -3.875 1.40625 -3.953125 1.8125 -3.953125 L 1.8125 -4.234375 L -0.109375 -4.234375 L -0.109375 -3.96875 C 0.21875 -3.96875 0.34375 -3.859375 0.421875 -3.640625 L 1.75 -0.78125 C 1.84375 -0.53125 2.015625 -0.15625 2.015625 -0.046875 C 2.015625 0.21875 1.5 1.328125 1.21875 1.328125 C 0.984375 1.328125 0.796875 1.125 0.484375 1.125 C 0.25 1.125 0.078125 1.25 0.078125 1.515625 C 0.078125 1.84375 0.328125 1.96875 0.734375 1.96875 C 1.453125 1.96875 1.890625 1.515625 2.390625 0.203125 L 3.796875 -3.46875 C 3.921875 -3.8125 4.046875 -3.96875 4.40625 -3.96875 Z M 4.40625 -4.234375 "/>
+</g>
+<g id="e8-glyph-1-16">
+<path d="M 2.328125 -0.265625 C 1.6875 -0.265625 1.640625 -0.390625 1.640625 -0.90625 L 1.640625 -6.3125 L 1.40625 -6.3125 L 0.234375 -6 L 0.234375 -5.75 C 0.234375 -5.75 0.359375 -5.78125 0.515625 -5.78125 C 0.734375 -5.78125 0.890625 -5.75 0.890625 -5.390625 L 0.890625 -0.90625 C 0.890625 -0.40625 0.859375 -0.265625 0.265625 -0.265625 L 0.265625 0 L 2.328125 0 Z M 2.328125 -0.265625 "/>
+</g>
+<g id="e8-glyph-1-17">
+<path d="M 1.65625 -3.1875 C 1.90625 -3.4375 2.3125 -3.765625 2.765625 -3.765625 C 3.1875 -3.765625 3.484375 -3.5625 3.484375 -2.8125 L 3.484375 -1.03125 C 3.484375 -0.40625 3.4375 -0.265625 2.796875 -0.265625 L 2.796875 0 L 4.921875 0 L 4.921875 -0.265625 C 4.265625 -0.265625 4.234375 -0.421875 4.234375 -1.03125 L 4.234375 -3.203125 C 4.515625 -3.453125 4.890625 -3.765625 5.25 -3.765625 C 5.671875 -3.765625 6.03125 -3.5625 6.03125 -2.75 L 6.03125 -1.03125 C 6.03125 -0.484375 6 -0.265625 5.390625 -0.265625 L 5.390625 0 L 7.40625 0 L 7.40625 -0.265625 C 6.796875 -0.265625 6.765625 -0.46875 6.765625 -1.03125 L 6.765625 -2.859375 C 6.765625 -3.9375 6.3125 -4.328125 5.609375 -4.328125 C 5.140625 -4.328125 4.6875 -4.078125 4.1875 -3.59375 L 4.15625 -3.59375 C 3.984375 -4.015625 3.671875 -4.328125 3.15625 -4.328125 C 2.5625 -4.328125 2.140625 -4 1.65625 -3.578125 L 1.625 -3.578125 L 1.625 -4.3125 L 1.40625 -4.3125 L 0.296875 -4.046875 L 0.296875 -3.796875 C 0.296875 -3.796875 0.40625 -3.8125 0.53125 -3.8125 C 0.78125 -3.8125 0.90625 -3.734375 0.90625 -3.40625 L 0.90625 -0.90625 C 0.90625 -0.359375 0.84375 -0.265625 0.28125 -0.265625 L 0.28125 0 L 2.328125 0 L 2.328125 -0.265625 C 1.765625 -0.265625 1.65625 -0.359375 1.65625 -0.859375 Z M 1.65625 -3.1875 "/>
+</g>
+<g id="e8-glyph-1-18">
+<path d="M 4.828125 -0.40625 L 4.734375 -0.40625 C 4.3125 -0.40625 4.203125 -0.46875 4.203125 -0.984375 L 4.203125 -4.265625 L 3.984375 -4.265625 L 2.734375 -4.140625 L 2.734375 -3.890625 C 3.3125 -3.890625 3.453125 -3.84375 3.453125 -3.375 L 3.453125 -1.015625 C 3.09375 -0.703125 2.8125 -0.484375 2.359375 -0.484375 C 1.890625 -0.484375 1.5625 -0.75 1.5625 -1.65625 L 1.5625 -4.265625 L 1.359375 -4.265625 L 0.203125 -4.140625 L 0.203125 -3.890625 C 0.6875 -3.875 0.8125 -3.84375 0.8125 -3.359375 L 0.8125 -1.546875 C 0.8125 -0.328125 1.25 0.09375 1.984375 0.09375 C 2.5625 0.09375 2.96875 -0.171875 3.453125 -0.640625 L 3.5 -0.640625 L 3.5 0.046875 L 3.6875 0.046875 L 4.828125 -0.15625 Z M 4.828125 -0.40625 "/>
+</g>
+<g id="e8-glyph-1-19">
+<path d="M 1.578125 -4.3125 L 1.34375 -4.3125 L 0.21875 -4.0625 L 0.21875 -3.796875 C 0.21875 -3.796875 0.390625 -3.8125 0.515625 -3.8125 C 0.796875 -3.8125 0.84375 -3.703125 0.84375 -3.359375 L 0.84375 1.0625 C 0.84375 1.5625 0.765625 1.71875 0.203125 1.71875 L 0.203125 1.96875 L 2.453125 1.96875 L 2.453125 1.703125 C 1.765625 1.703125 1.59375 1.59375 1.59375 1.015625 L 1.59375 -0.15625 L 1.625 -0.15625 C 1.890625 0.015625 2.1875 0.09375 2.53125 0.09375 C 3.609375 0.09375 4.484375 -0.8125 4.484375 -2.328125 C 4.484375 -3.5 3.875 -4.328125 2.984375 -4.328125 C 2.453125 -4.328125 2.03125 -4.0625 1.59375 -3.5625 L 1.578125 -3.5625 Z M 1.59375 -3.1875 C 1.765625 -3.40625 2.140625 -3.734375 2.625 -3.734375 C 3.28125 -3.734375 3.671875 -3.203125 3.671875 -2.078125 C 3.671875 -0.84375 3.203125 -0.265625 2.578125 -0.265625 C 2.078125 -0.265625 1.765625 -0.65625 1.59375 -0.84375 Z M 1.59375 -3.1875 "/>
+</g>
+<g id="e8-glyph-1-20">
+<path d="M 2.3125 -4.328125 C 1.09375 -4.328125 0.296875 -3.453125 0.296875 -2.15625 C 0.296875 -0.71875 1.046875 0.09375 2.3125 0.09375 C 3.46875 0.09375 4.296875 -0.703125 4.296875 -2.203125 C 4.296875 -3.515625 3.53125 -4.328125 2.3125 -4.328125 Z M 2.265625 -4 C 3.0625 -4 3.46875 -3.25 3.46875 -2.15625 C 3.46875 -0.703125 3.078125 -0.265625 2.34375 -0.265625 C 1.578125 -0.265625 1.140625 -0.859375 1.140625 -2.28125 C 1.140625 -3.421875 1.59375 -4 2.265625 -4 Z M 2.265625 -4 "/>
+</g>
+<g id="e8-glyph-1-21">
+<path d="M 0.265625 -2.453125 C 0.265625 -0.484375 1.203125 0.921875 2.640625 1.65625 L 2.78125 1.40625 C 1.484375 0.546875 1 -0.65625 1 -2.453125 C 1 -4.234375 1.484375 -5.421875 2.78125 -6.296875 L 2.640625 -6.53125 C 1.203125 -5.796875 0.265625 -4.390625 0.265625 -2.453125 Z M 0.265625 -2.453125 "/>
+</g>
+<g id="e8-glyph-1-22">
+<path d="M 4.453125 -4.234375 L 2.890625 -4.234375 L 2.890625 -3.96875 C 3.203125 -3.96875 3.390625 -3.921875 3.390625 -3.734375 C 3.390625 -3.578125 3.34375 -3.484375 3.328125 -3.4375 L 2.5625 -1.40625 L 2.375 -0.859375 L 2.328125 -0.859375 L 2.15625 -1.40625 L 1.390625 -3.390625 C 1.34375 -3.515625 1.3125 -3.625 1.3125 -3.75 C 1.3125 -3.890625 1.421875 -3.96875 1.765625 -3.96875 L 1.765625 -4.234375 L -0.109375 -4.234375 L -0.109375 -3.96875 C 0.265625 -3.96875 0.375 -3.875 0.609375 -3.3125 L 1.9375 0.046875 L 2.375 0.046875 L 3.78125 -3.375 C 3.953125 -3.84375 4.109375 -3.96875 4.453125 -3.96875 Z M 4.453125 -4.234375 "/>
+</g>
+<g id="e8-glyph-1-23">
+<path d="M 0.5625 -4.109375 C 0.9375 -4.265625 1.65625 -4.5625 1.65625 -5.5625 C 1.65625 -6.046875 1.4375 -6.34375 0.984375 -6.34375 C 0.625 -6.34375 0.421875 -6.109375 0.421875 -5.8125 C 0.421875 -5.546875 0.578125 -5.328125 0.921875 -5.328125 C 1.015625 -5.328125 1.09375 -5.328125 1.203125 -5.375 C 1.203125 -4.6875 0.78125 -4.46875 0.453125 -4.328125 Z M 0.5625 -4.109375 "/>
+</g>
+<g id="e8-glyph-1-24">
+<path d="M 0.3125 -5.875 L 0.3125 -5.609375 C 0.984375 -5.609375 1.1875 -5.5 1.1875 -4.859375 L 1.1875 -1.109375 C 1.1875 -0.390625 1.09375 -0.265625 0.3125 -0.265625 L 0.3125 0 L 2.875 0 C 4.796875 0 6.078125 -0.90625 6.078125 -2.96875 C 6.078125 -5.140625 4.625 -5.875 2.765625 -5.875 Z M 2.015625 -5.484375 C 2.1875 -5.5 2.3125 -5.5 2.453125 -5.5 C 4.296875 -5.5 5.140625 -4.578125 5.140625 -2.890625 C 5.140625 -0.875 4.171875 -0.34375 2.53125 -0.34375 C 2.359375 -0.34375 2.1875 -0.34375 2.015625 -0.359375 Z M 2.015625 -5.484375 "/>
+</g>
+<g id="e8-glyph-1-25">
+<path d="M 4.890625 -4.40625 C 4.890625 -5.546875 3.921875 -5.875 2.578125 -5.875 L 0.390625 -5.875 L 0.390625 -5.609375 C 1.09375 -5.609375 1.1875 -5.4375 1.1875 -4.9375 L 1.1875 -1.109375 C 1.1875 -0.359375 1.046875 -0.265625 0.390625 -0.265625 L 0.390625 0 L 2.890625 0 L 2.890625 -0.265625 C 2.125 -0.265625 2.015625 -0.359375 2.015625 -1.109375 L 2.015625 -2.6875 L 2.265625 -2.6875 C 2.578125 -2.6875 2.6875 -2.65625 2.859375 -2.390625 C 3.21875 -1.859375 3.484375 -1.46875 4.453125 0 L 5.9375 0 L 5.9375 -0.265625 C 5.515625 -0.265625 5.296875 -0.328125 5.015625 -0.71875 C 4.03125 -2.125 3.6875 -2.625 3.375 -2.8125 L 3.375 -2.84375 C 4.109375 -3.015625 4.890625 -3.40625 4.890625 -4.40625 Z M 2.015625 -5.5 C 2.203125 -5.515625 2.40625 -5.515625 2.59375 -5.515625 C 3.5625 -5.515625 3.984375 -5.078125 3.984375 -4.375 C 3.984375 -3.421875 3.328125 -3.078125 2.34375 -3.03125 L 2.015625 -3.03125 Z M 2.015625 -5.5 "/>
+</g>
+<g id="e8-glyph-1-26">
+<path d="M 6.375 0 L 6.375 -0.265625 C 5.90625 -0.265625 5.71875 -0.46875 5.453125 -1.0625 L 3.34375 -5.921875 L 2.96875 -5.921875 L 1.078125 -1.4375 C 0.65625 -0.40625 0.53125 -0.265625 0.03125 -0.265625 L 0.03125 0 L 1.90625 0 L 1.90625 -0.265625 C 1.484375 -0.265625 1.3125 -0.328125 1.3125 -0.578125 C 1.3125 -0.734375 1.34375 -0.859375 1.40625 -1.015625 L 1.8125 -1.953125 L 4.09375 -1.953125 L 4.4375 -1.15625 C 4.5625 -0.890625 4.59375 -0.71875 4.59375 -0.59375 C 4.59375 -0.28125 4.25 -0.265625 3.984375 -0.265625 L 3.984375 0 Z M 3.953125 -2.3125 L 1.9375 -2.3125 L 2.953125 -4.8125 L 2.96875 -4.8125 Z M 3.953125 -2.3125 "/>
+</g>
+<g id="e8-glyph-1-27">
+<path d="M 7.59375 0 L 7.59375 -0.265625 C 6.953125 -0.265625 6.8125 -0.40625 6.8125 -1.0625 L 6.8125 -4.796875 C 6.8125 -5.453125 6.953125 -5.609375 7.59375 -5.609375 L 7.59375 -5.875 L 5.890625 -5.875 L 4.015625 -1.375 L 3.984375 -1.375 L 2.09375 -5.875 L 0.265625 -5.875 L 0.265625 -5.609375 C 0.96875 -5.609375 1.09375 -5.453125 1.09375 -4.78125 L 1.09375 -1.3125 C 1.09375 -0.390625 0.96875 -0.265625 0.25 -0.265625 L 0.25 0 L 2.34375 0 L 2.34375 -0.265625 C 1.671875 -0.265625 1.53125 -0.390625 1.53125 -1.3125 L 1.53125 -4.90625 L 1.578125 -4.90625 L 3.6875 0 L 3.890625 0 L 5.984375 -4.921875 L 6.015625 -4.921875 L 6.015625 -1.0625 C 6.015625 -0.40625 5.90625 -0.265625 5.21875 -0.265625 L 5.21875 0 Z M 7.59375 0 "/>
+</g>
+<g id="e8-glyph-1-28">
+<path d="M 2.796875 -2.453125 C 2.796875 -4.390625 1.859375 -5.796875 0.421875 -6.53125 L 0.28125 -6.296875 C 1.578125 -5.421875 2.0625 -4.234375 2.0625 -2.453125 C 2.0625 -0.65625 1.578125 0.546875 0.28125 1.40625 L 0.421875 1.65625 C 1.859375 0.921875 2.796875 -0.484375 2.796875 -2.453125 Z M 2.796875 -2.453125 "/>
+</g>
+<g id="e8-glyph-2-0">
+<path d="M 5.875 -2.015625 L 5.875 -2.625 L 3.546875 -2.625 L 3.546875 -4.984375 L 2.890625 -4.984375 L 2.890625 -2.625 L 0.546875 -2.625 L 0.546875 -2.015625 L 2.890625 -2.015625 L 2.890625 0.359375 L 3.546875 0.359375 L 3.546875 -2.015625 Z M 5.875 -2.015625 "/>
+</g>
+</g>
+</defs>
+<path fill="none" stroke-width="0.79701" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 0.00168259 0.000486935 L 0.00168259 124.723454 L 221.105225 124.723454 L 221.105225 0.000486935 Z M 0.00168259 0.000486935 " transform="matrix(0.997429, 0, 0, -0.997429, 3.85379, 141.602048)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-0-0" x="7.331827" y="11.972144"/>
+<use xlink:href="#e8-glyph-0-1" x="9.835954" y="11.972144"/>
+<use xlink:href="#e8-glyph-0-2" x="14.42288" y="11.972144"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-0-3" x="19.979658" y="11.972144"/>
+<use xlink:href="#e8-glyph-0-1" x="23.525185" y="11.972144"/>
+<use xlink:href="#e8-glyph-0-4" x="28.112111" y="11.972144"/>
+<use xlink:href="#e8-glyph-0-5" x="30.37775" y="11.972144"/>
+</g>
+<path fill="none" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 8.504008 56.693101 L 8.504008 116.221128 L 53.858882 116.221128 L 53.858882 56.693101 Z M 8.504008 56.693101 " transform="matrix(0.997429, 0, 0, -0.997429, 3.85379, 141.602048)"/>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 12.291087 94.943775 L 50.071803 94.943775 L 50.071803 109.152175 L 12.291087 109.152175 Z M 12.291087 94.943775 " transform="matrix(0.997429, 0, 0, -0.997429, 3.85379, 141.602048)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-0" x="19.093513" y="41.821214"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-1" x="22.402553" y="41.821214"/>
+<use xlink:href="#e8-glyph-1-2" x="26.552267" y="41.821214"/>
+<use xlink:href="#e8-glyph-1-3" x="30.880849" y="41.821214"/>
+<use xlink:href="#e8-glyph-1-4" x="33.429704" y="41.821214"/>
+<use xlink:href="#e8-glyph-1-5" x="36.962327" y="41.821214"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-1" x="39.734765" y="41.821214"/>
+<use xlink:href="#e8-glyph-1-0" x="43.88448" y="41.821214"/>
+<use xlink:href="#e8-glyph-1-4" x="47.282953" y="41.821214"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 12.757129 63.2451 L 49.605761 63.2451 L 49.605761 86.99365 L 12.757129 86.99365 Z M 12.757129 63.2451 " transform="matrix(0.997429, 0, 0, -0.997429, 3.85379, 141.602048)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-4" x="22.322192" y="64.24143"/>
+<use xlink:href="#e8-glyph-1-6" x="25.854815" y="64.24143"/>
+<use xlink:href="#e8-glyph-1-7" x="31.015128" y="64.24143"/>
+<use xlink:href="#e8-glyph-1-0" x="35.307936" y="64.24143"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-1" x="38.616976" y="64.24143"/>
+<use xlink:href="#e8-glyph-1-8" x="42.76669" y="64.24143"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-2-0" x="25.855086" y="75.172258"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-9" x="34.396074" y="75.172258"/>
+<use xlink:href="#e8-glyph-1-10" x="39.627934" y="75.172258"/>
+</g>
+<path fill="none" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 59.52971 56.693101 L 59.52971 116.221128 L 104.884584 116.221128 L 104.884584 56.693101 Z M 59.52971 56.693101 " transform="matrix(0.997429, 0, 0, -0.997429, 3.85379, 141.602048)"/>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 63.312873 94.943775 L 101.097505 94.943775 L 101.097505 109.152175 L 63.312873 109.152175 Z M 63.312873 94.943775 " transform="matrix(0.997429, 0, 0, -0.997429, 3.85379, 141.602048)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-0" x="69.986347" y="41.821214"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-1" x="73.295386" y="41.821214"/>
+<use xlink:href="#e8-glyph-1-2" x="77.445101" y="41.821214"/>
+<use xlink:href="#e8-glyph-1-3" x="81.773682" y="41.821214"/>
+<use xlink:href="#e8-glyph-1-4" x="84.322537" y="41.821214"/>
+<use xlink:href="#e8-glyph-1-5" x="87.85516" y="41.821214"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-1" x="90.627599" y="41.821214"/>
+<use xlink:href="#e8-glyph-1-0" x="94.777314" y="41.821214"/>
+<use xlink:href="#e8-glyph-1-4" x="98.175787" y="41.821214"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 63.778915 63.2451 L 100.631463 63.2451 L 100.631463 86.99365 L 63.778915 86.99365 Z M 63.778915 63.2451 " transform="matrix(0.997429, 0, 0, -0.997429, 3.85379, 141.602048)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-4" x="73.215025" y="64.24143"/>
+<use xlink:href="#e8-glyph-1-6" x="76.747649" y="64.24143"/>
+<use xlink:href="#e8-glyph-1-7" x="81.907962" y="64.24143"/>
+<use xlink:href="#e8-glyph-1-0" x="86.20077" y="64.24143"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-1" x="89.50981" y="64.24143"/>
+<use xlink:href="#e8-glyph-1-8" x="93.659524" y="64.24143"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-2-0" x="76.746923" y="75.172258"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-9" x="85.28791" y="75.172258"/>
+<use xlink:href="#e8-glyph-1-10" x="90.51977" y="75.172258"/>
+</g>
+<path fill="none" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 110.551496 56.693101 L 110.551496 116.221128 L 155.90637 116.221128 L 155.90637 56.693101 Z M 110.551496 56.693101 " transform="matrix(0.997429, 0, 0, -0.997429, 3.85379, 141.602048)"/>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 114.338575 94.943775 L 152.119291 94.943775 L 152.119291 109.152175 L 114.338575 109.152175 Z M 114.338575 94.943775 " transform="matrix(0.997429, 0, 0, -0.997429, 3.85379, 141.602048)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-0" x="120.878183" y="41.821214"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-1" x="124.187222" y="41.821214"/>
+<use xlink:href="#e8-glyph-1-2" x="128.336937" y="41.821214"/>
+<use xlink:href="#e8-glyph-1-3" x="132.665518" y="41.821214"/>
+<use xlink:href="#e8-glyph-1-4" x="135.214373" y="41.821214"/>
+<use xlink:href="#e8-glyph-1-5" x="138.746997" y="41.821214"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-1" x="141.519435" y="41.821214"/>
+<use xlink:href="#e8-glyph-1-0" x="145.66915" y="41.821214"/>
+<use xlink:href="#e8-glyph-1-4" x="149.067623" y="41.821214"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 114.804617 63.2451 L 151.653249 63.2451 L 151.653249 86.99365 L 114.804617 86.99365 Z M 114.804617 63.2451 " transform="matrix(0.997429, 0, 0, -0.997429, 3.85379, 141.602048)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-4" x="124.106862" y="64.24143"/>
+<use xlink:href="#e8-glyph-1-6" x="127.639485" y="64.24143"/>
+<use xlink:href="#e8-glyph-1-7" x="132.799798" y="64.24143"/>
+<use xlink:href="#e8-glyph-1-0" x="137.092606" y="64.24143"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-1" x="140.401646" y="64.24143"/>
+<use xlink:href="#e8-glyph-1-8" x="144.55136" y="64.24143"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-2-0" x="127.639756" y="75.172258"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-9" x="136.180743" y="75.172258"/>
+<use xlink:href="#e8-glyph-1-10" x="141.412603" y="75.172258"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-0-6" x="166.941464" y="57.828957"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-0-6" x="169.827173" y="57.828957"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-0-6" x="172.712882" y="57.828957"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-0-7" x="177.466749" y="57.828957"/>
+<use xlink:href="#e8-glyph-0-8" x="181.552849" y="57.828957"/>
+<use xlink:href="#e8-glyph-0-2" x="186.131826" y="57.828957"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-0-5" x="191.688604" y="57.828957"/>
+<use xlink:href="#e8-glyph-0-2" x="195.957545" y="57.828957"/>
+<use xlink:href="#e8-glyph-0-9" x="199.646165" y="57.828957"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-0-10" x="159.68317" y="70.072402"/>
+<use xlink:href="#e8-glyph-0-11" x="166.456239" y="70.072402"/>
+<use xlink:href="#e8-glyph-0-12" x="170.987518" y="70.072402"/>
+<use xlink:href="#e8-glyph-0-0" x="173.237258" y="70.072402"/>
+<use xlink:href="#e8-glyph-0-4" x="175.741386" y="70.072402"/>
+<use xlink:href="#e8-glyph-0-5" x="178.007025" y="70.072402"/>
+<use xlink:href="#e8-glyph-0-9" x="182.275966" y="70.072402"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-0-7" x="185.217322" y="70.072402"/>
+<use xlink:href="#e8-glyph-0-3" x="189.303423" y="70.072402"/>
+<use xlink:href="#e8-glyph-0-2" x="192.848949" y="70.072402"/>
+<use xlink:href="#e8-glyph-0-13" x="196.537569" y="70.072402"/>
+<use xlink:href="#e8-glyph-0-13" x="199.677666" y="70.072402"/>
+<use xlink:href="#e8-glyph-0-7" x="202.817762" y="70.072402"/>
+<use xlink:href="#e8-glyph-0-9" x="206.903862" y="70.072402"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 11.339422 18.309272 L 209.767486 18.309272 L 209.767486 32.713488 L 11.339422 32.713488 Z M 11.339422 18.309272 " transform="matrix(0.997429, 0, 0, -0.997429, 3.85379, 141.602048)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-9" x="40.293873" y="118.380896"/>
+<use xlink:href="#e8-glyph-1-11" x="45.525733" y="118.380896"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-12" x="52.054379" y="118.380896"/>
+<use xlink:href="#e8-glyph-1-7" x="56.043113" y="118.380896"/>
+<use xlink:href="#e8-glyph-1-12" x="60.335921" y="118.380896"/>
+<use xlink:href="#e8-glyph-1-6" x="64.324655" y="118.380896"/>
+<use xlink:href="#e8-glyph-1-1" x="69.484968" y="118.380896"/>
+<use xlink:href="#e8-glyph-1-13" x="73.634683" y="118.380896"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-4" x="77.981151" y="118.380896"/>
+<use xlink:href="#e8-glyph-1-6" x="81.513775" y="118.380896"/>
+<use xlink:href="#e8-glyph-1-7" x="86.674088" y="118.380896"/>
+<use xlink:href="#e8-glyph-1-0" x="90.966896" y="118.380896"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-1" x="94.275935" y="118.380896"/>
+<use xlink:href="#e8-glyph-1-8" x="98.42565" y="118.380896"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-14" x="105.347803" y="118.380896"/>
+<use xlink:href="#e8-glyph-1-15" x="110.016232" y="118.380896"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-7" x="116.437557" y="118.380896"/>
+<use xlink:href="#e8-glyph-1-16" x="120.730365" y="118.380896"/>
+<use xlink:href="#e8-glyph-1-16" x="123.261334" y="118.380896"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-17" x="127.893989" y="118.380896"/>
+<use xlink:href="#e8-glyph-1-18" x="135.513723" y="118.380896"/>
+<use xlink:href="#e8-glyph-1-16" x="140.611433" y="118.380896"/>
+<use xlink:href="#e8-glyph-1-5" x="143.142401" y="118.380896"/>
+<use xlink:href="#e8-glyph-1-3" x="145.959556" y="118.380896"/>
+<use xlink:href="#e8-glyph-1-19" x="148.508411" y="118.380896"/>
+<use xlink:href="#e8-glyph-1-0" x="153.31099" y="118.380896"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-20" x="156.62003" y="118.380896"/>
+<use xlink:href="#e8-glyph-1-12" x="161.216912" y="118.380896"/>
+<use xlink:href="#e8-glyph-1-1" x="165.205646" y="118.380896"/>
+<use xlink:href="#e8-glyph-1-4" x="169.355361" y="118.380896"/>
+<use xlink:href="#e8-glyph-1-4" x="172.887984" y="118.380896"/>
+<use xlink:href="#e8-glyph-1-20" x="176.420607" y="118.380896"/>
+<use xlink:href="#e8-glyph-1-0" x="181.017489" y="118.380896"/>
+<use xlink:href="#e8-glyph-1-4" x="184.415963" y="118.380896"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 252.286946 34.017622 L 348.663606 34.017622 L 348.663606 90.710235 L 252.286946 90.710235 Z M 252.286946 34.017622 " transform="matrix(0.997429, 0, 0, -0.997429, 3.85379, 141.602048)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-2" x="275.175511" y="76.31631"/>
+<use xlink:href="#e8-glyph-1-16" x="279.504093" y="76.31631"/>
+<use xlink:href="#e8-glyph-1-20" x="282.035061" y="76.31631"/>
+<use xlink:href="#e8-glyph-1-14" x="286.631943" y="76.31631"/>
+<use xlink:href="#e8-glyph-1-7" x="291.300372" y="76.31631"/>
+<use xlink:href="#e8-glyph-1-16" x="295.59318" y="76.31631"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-17" x="300.225835" y="76.31631"/>
+<use xlink:href="#e8-glyph-1-1" x="307.84557" y="76.31631"/>
+<use xlink:href="#e8-glyph-1-17" x="311.995284" y="76.31631"/>
+<use xlink:href="#e8-glyph-1-20" x="319.615019" y="76.31631"/>
+<use xlink:href="#e8-glyph-1-0" x="324.211901" y="76.31631"/>
+<use xlink:href="#e8-glyph-1-15" x="327.610374" y="76.31631"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-21" x="264.322483" y="87.247137"/>
+<use xlink:href="#e8-glyph-1-5" x="267.390052" y="87.247137"/>
+<use xlink:href="#e8-glyph-1-6" x="270.207207" y="87.247137"/>
+<use xlink:href="#e8-glyph-1-1" x="275.367521" y="87.247137"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-8" x="281.618922" y="87.247137"/>
+<use xlink:href="#e8-glyph-1-1" x="286.439388" y="87.247137"/>
+<use xlink:href="#e8-glyph-1-22" x="290.589103" y="87.247137"/>
+<use xlink:href="#e8-glyph-1-3" x="294.890854" y="87.247137"/>
+<use xlink:href="#e8-glyph-1-12" x="297.439709" y="87.247137"/>
+<use xlink:href="#e8-glyph-1-1" x="301.428443" y="87.247137"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-23" x="305.399291" y="87.247137"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-4" x="307.232677" y="87.247137"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-24" x="312.866988" y="87.247137"/>
+<use xlink:href="#e8-glyph-1-25" x="319.395634" y="87.247137"/>
+<use xlink:href="#e8-glyph-1-26" x="325.289302" y="87.247137"/>
+<use xlink:href="#e8-glyph-1-27" x="331.710627" y="87.247137"/>
+<use xlink:href="#e8-glyph-1-28" x="339.714926" y="87.247137"/>
+</g>
+<path fill="none" stroke-width="1.19553" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 221.105225 62.363928 L 247.967248 62.363928 " transform="matrix(0.997429, 0, 0, -0.997429, 3.85379, 141.602048)"/>
+<path fill-rule="nonzero" fill="rgb(0%, 0%, 0%)" fill-opacity="1" stroke-width="1.14803" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 5.167523 0.00125843 L 1.854319 1.262313 L 2.970469 0.00125843 L 1.854319 -1.263712 Z M 5.167523 0.00125843 " transform="matrix(0.997429, 0, 0, -0.997429, 248.505917, 79.399693)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-0-9" x="233.159799" y="73.035764"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-0-7" x="236.101155" y="73.035764"/>
+<use xlink:href="#e8-glyph-0-7" x="240.187255" y="73.035764"/>
+<use xlink:href="#e8-glyph-0-14" x="244.273355" y="73.035764"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 257.953858 -45.354387 L 342.996694 -45.354387 L 342.996694 -11.337253 L 257.953858 -11.337253 Z M 257.953858 -45.354387 " transform="matrix(0.997429, 0, 0, -0.997429, 3.85379, 141.602048)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-6" x="278.595697" y="172.100444"/>
+<use xlink:href="#e8-glyph-1-20" x="283.75601" y="172.100444"/>
+<use xlink:href="#e8-glyph-1-4" x="288.352892" y="172.100444"/>
+<use xlink:href="#e8-glyph-1-5" x="291.885515" y="172.100444"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-1-17" x="296.804358" y="172.100444"/>
+<use xlink:href="#e8-glyph-1-1" x="304.424092" y="172.100444"/>
+<use xlink:href="#e8-glyph-1-17" x="308.573807" y="172.100444"/>
+<use xlink:href="#e8-glyph-1-20" x="316.193541" y="172.100444"/>
+<use xlink:href="#e8-glyph-1-0" x="320.790423" y="172.100444"/>
+<use xlink:href="#e8-glyph-1-15" x="324.188896" y="172.100444"/>
+</g>
+<path fill="none" stroke-width="0.59776" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 300.473318 33.817889 L 300.473318 -6.794324 " transform="matrix(0.997429, 0, 0, -0.997429, 3.85379, 141.602048)"/>
+<path fill-rule="nonzero" fill="rgb(0%, 0%, 0%)" fill-opacity="1" stroke-width="0.59776" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 5.951559 -0.00141205 L 0.966087 1.87842 L 2.607024 -0.00141205 L 0.966087 -1.881244 Z M 5.951559 -0.00141205 " transform="matrix(0, 0.997429, 0.997429, 0, 303.556096, 145.927021)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-0-0" x="309.857126" y="137.928516"/>
+<use xlink:href="#e8-glyph-0-1" x="312.361254" y="137.928516"/>
+<use xlink:href="#e8-glyph-0-2" x="316.94818" y="137.928516"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-0-15" x="322.504958" y="137.928516"/>
+<use xlink:href="#e8-glyph-0-11" x="326.654655" y="137.928516"/>
+<use xlink:href="#e8-glyph-0-13" x="331.185934" y="137.928516"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-0-16" x="336.194189" y="137.928516"/>
+<use xlink:href="#e8-glyph-0-17" x="338.920906" y="137.928516"/>
+<use xlink:href="#e8-glyph-0-18" x="343.444234" y="137.928516"/>
+<use xlink:href="#e8-glyph-0-19" x="348.770474" y="137.928516"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-0-20" x="353.476644" y="137.928516"/>
+<use xlink:href="#e8-glyph-0-21" x="358.453101" y="137.928516"/>
+<use xlink:href="#e8-glyph-0-5" x="362.260965" y="137.928516"/>
+<use xlink:href="#e8-glyph-0-9" x="366.529906" y="137.928516"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e8-glyph-0-2" x="369.471262" y="137.928516"/>
+<use xlink:href="#e8-glyph-0-13" x="373.159882" y="137.928516"/>
+<use xlink:href="#e8-glyph-0-13" x="376.299978" y="137.928516"/>
+<use xlink:href="#e8-glyph-0-22" x="379.440075" y="137.928516"/>
+</g>
+</svg>
+</figure>
+<p class="excap"><strong><span id="exh-5.1">Exhibit 5.1</span>.</strong> The shelves. Registers and shared memory belong to a multiprocessor; shared memory and the first-level cache are one physical memory, the <em>unified data cache</em>; the second-level cache serves the whole chip; global memory is reached at the rate that Chapter&nbsp;2 called the roof; the host lies beyond a bus. Schematic, after Figure&nbsp;2 of the best-practices guide.</p>
+<div class="thm defn" id="def:spaces"><span class="thmhead">Definition 5.1 (The memory spaces of a kernel).</span> 
+<p>&ldquo;Each thread has private local memory. Each thread block has shared memory visible to all threads of the block and with the same lifetime as the block. All threads have access to the same global memory&rdquo; (<em>CUDA C++ Programming Guide</em>&nbsp;12.9, &sect;5.3; section numbers in this chapter are that edition&rsquo;s unless the current guide is named). <em>Global memory</em> is &ldquo;the DRAM attached to the GPU&rdquo;, so called &ldquo;because it is accessible to all SMs in the GPU&rdquo; (the current guide, &sect;1.2.3.1). <em>Shared memory</em> &ldquo;is physically located on each SM and uses the same physical resource as the L1 cache, the unified data cache&rdquo; (&sect;2.3.3.2). <em>Local memory</em> holds a thread&rsquo;s automatic variables that are not in registers &mdash; arrays, large structures, and &ldquo;any variable if the kernel uses more registers than available (this is also known as register spilling)&rdquo;.</p>
+</div>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Memory</th><th>On chip</th><th>Scope</th><th>Lifetime</th><th>On compute capability 9.0</th></tr></thead><tbody><tr><td>Register</td><td>yes</td><td>1 thread</td><td>thread</td><td>64 K of 32 bits per multiprocessor; at most 255 a thread</td></tr><tr><td>Shared</td><td>yes</td><td>the block</td><td>block</td><td>at most 227 KB a block, of a unified data cache of 256 KB</td></tr><tr><td>Local</td><td>no</td><td>1 thread</td><td>thread</td><td>at most 512 KB a thread</td></tr><tr><td>Global</td><td>no</td><td>all threads, and the host</td><td>until freed</td><td>80 GB on an H100; an L2 cache of 50 MB</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-5.2">Exhibit 5.2</span>.</strong> The spaces a kernel reads and writes: the first four columns from the best-practices guide&rsquo;s Table&nbsp;1 (constant and texture memory omitted), the last from the programming guide&rsquo;s table of specifications and, for the card, from NVIDIA&rsquo;s article on the Hopper architecture, whose figures were given as preliminary. $64\,\text{K} \times 4$ bytes is 256&nbsp;KB of registers; the shared memory may be set as high as 228&nbsp;KB, of which 1&nbsp;KB is kept for the system, and $256 - 228 = 28$&nbsp;KB then remain as first-level cache (lab&nbsp;5c).</p>
+<p>Three remarks on the table. <em>Local is not near</em>: &ldquo;Local memory is so named because its scope is local to the thread, not because of its physical location. In fact, local memory is off-chip. Hence, access to local memory is as expensive as access to global memory.&rdquo; <em>The cache you run yourself is carved from the one that runs itself</em>: &ldquo;using shared memory reduces the size of the usable L1 cache for a kernel&rdquo;, and the division is set for each kernel, by the driver or by a hint from the program. <em>No price list</em>: the guides give an order &mdash; &ldquo;Global, local, and texture memory have the greatest access latency, followed by constant memory, shared memory, and the register file&rdquo; &mdash; and for registers &ldquo;zero extra clock cycles per instruction&rdquo;; this volume found no latency for any level at the maker&rsquo;s pages and prints none.</p>
+<p>Beyond the device is the host, across a bus: for the H100, &ldquo;64 GB/sec in each direction&rdquo; on PCI Express, preliminary like the rest of that article&rsquo;s figures. Against Chapter&nbsp;2&rsquo;s 3.35&nbsp;TB/s for the card&rsquo;s memory, from the card&rsquo;s own page, that is a ratio of 52; against the article&rsquo;s own 3000 GB/sec, 47; and for the V100 of the opening, 898 against 16 GB/s, 56. The quotients are this volume&rsquo;s (lab&nbsp;5c). Registers and shared memory hold kilobytes and a model holds gigabytes, so nearly every byte begins and ends in global memory, and there are two crafts: to fetch from it in the cheapest pattern (Part Two), and to fetch each byte as few times as possible (Part Three).</p>
+<h2 id="s5.2">5.2&ensp;Part Two &mdash; Thirty-Two Bytes at a Time</h2>
+<p></p>
+<div class="thm defn" id="def:coalescing"><span class="thmhead">Definition 5.2 (Memory transaction; coalescing).</span> 
+<p>&ldquo;Global memory is accessed via 32-byte memory transactions&rdquo; (the current guide, &sect;2.3.4.1): a <em>memory transaction</em> fetches one 32-byte segment, aligned to 32 bytes. &ldquo;Global memory loads and stores by threads of a warp are coalesced by the device into as few as possible transactions&rdquo; (best practices, &sect;12.2.1): the accesses &ldquo;will coalesce into a number of transactions equal to the number of 32-byte transactions necessary to service all of the threads of the warp.&rdquo; An access is <em>coalesced</em> to the degree that the bytes transferred are bytes used.</p>
+</div>
+<div class="box modelbox"><div class="boxtitle">Model — <span id="box-5.1">Box 5.1</span>: a warp&rsquo;s access, counted in transactions</div>
+<p>One warp executes one instruction that reads or writes a 4-byte word in each of its 32 threads. <em>Counted</em>: the number $T$ of distinct 32-byte segments that the 32 addresses touch; the bytes moved, $32T$; the bytes used, 4 for each distinct word. The <em>utilization</em> is $u = \text{used}/\text{moved}$. <em>Ignored</em>: the caches, which may hold a segment that a neighbouring warp fetched; the memory&rsquo;s own behaviour; address translation. The model counts and does not predict: a kernel may do somewhat better than its count.</p>
+</div>
+<div class="box tracebox"><div class="boxtitle">Trace — <span id="box-5.2">Box 5.2</span>: one warp, one read, three patterns</div>
+<p>The cast: a warp of 32 threads, numbered 0 to 31; an array of 4-byte words in global memory beginning on a segment boundary, eight words to a segment.</p>
+<ol>
+<li>
+<p><em>Thread $k$ reads word $k$.</em> The words are 0 to 31: 128 bytes, segments 0 to 3. Four transactions; 128 bytes moved, 128 used; $u = 100\%$.</p>
+<li>
+<p><em>Thread $k$ reads word $2k$</em> (a <em>stride</em> of 2). The words run from 0 to 62, segments 0 to 7. Eight transactions; 256 bytes moved, 128 used; $u = 50\%$: &ldquo;half the elements in the transaction are not used and represent wasted bandwidth&rdquo;.</p>
+<li>
+<p><em>Thread $k$ reads word $8k$</em>, or any stride of 8 or more. Every word is in a segment of its own. Thirty-two transactions; 1024 bytes moved, 128 used; $u = 12.5\%$: &ldquo;the warp will be forced to issue a 32-byte memory transaction for each thread&rdquo;.</p>
+</li></ol>
+</div>
+<div class="thm plain" id="prop:stride"><span class="thmhead">Proposition 5.3 (Strides).</span> 
+<p>Under the model of Box&nbsp;<a class="xref" href="#box-5.1">5.1</a>, a warp reading words $0, s, 2s, \dots, 31s$ of an aligned array, for a whole number $s \ge 1$, makes</p>
+<div class="dmath">\[ T(s) = \min(32,\ 4s) \]</div>
+<p>transactions, and its utilization is $4/T(s)$: $1/s$ for $s \le 8$, and $1/8$ for every $s \ge 8$.</p>
+</div>
+<div class="proof"><em class="proofhead">Proof.</em> 
+<p>Word $ks$ lies in segment $\lfloor ks/8 \rfloor$. For $s \le 8$ this sequence rises by 0 or 1 at each step, so it takes every value from 0 to $\lfloor 31s/8 \rfloor = 4s - 1$: $4s$ segments. For $s \ge 8$ it rises by at least 1 at each step, so the 32 values are distinct. The bytes used are 128 and the bytes moved $32\,T(s)$.</p>
+<span class="qed">&#9633;</span></div>
+<div class="tblwrap"><table class="wide"><thead><tr><th>One warp reads 32 words of 4 bytes</th><th>Transactions</th><th>Bytes moved</th><th>Used</th></tr></thead><tbody><tr><td>side by side, aligned</td><td>4</td><td>128</td><td>100%</td></tr><tr><td>side by side, in any permuted order</td><td>4</td><td>128</td><td>100%</td></tr><tr><td>side by side, begun 1 word past a boundary</td><td>5</td><td>160</td><td>80%</td></tr><tr><td>stride 2</td><td>8</td><td>256</td><td>50%</td></tr><tr><td>stride 3</td><td>12</td><td>384</td><td>33.3%</td></tr><tr><td>stride 4</td><td>16</td><td>512</td><td>25%</td></tr><tr><td>stride 8, 16, 32</td><td>32</td><td>1024</td><td>12.5%</td></tr><tr><td>one field of 32 records of 32 bytes</td><td>32</td><td>1024</td><td>12.5%</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-5.3">Exhibit 5.3</span>.</strong> Box&nbsp;<a class="xref" href="#box-5.1">5.1</a> for the patterns of this chapter, the first, fourth and seventh rows being the three cases of Box&nbsp;<a class="xref" href="#box-5.2">5.2</a> (lab&nbsp;5c). The device moves 32 bytes for every segment touched, wanted or not.</p>
+<div class="thm plain" id="prop:moved"><span class="thmhead">Proposition 5.4 (The roof counts bytes moved).</span> 
+<p>Let a kernel need $Q$ bytes of global memory and reach them with utilization $u$. On a device of memory bandwidth $B$ it takes at least $Q/(uB)$: the bound of Proposition&nbsp;<a class="xref" href="ch02.html#prop:roofline">2.4</a> with the bytes moved, $Q/u$, in place of the bytes needed.</p>
+</div>
+<div class="proof"><em class="proofhead">Proof.</em> 
+<p>The device transfers $Q/u$ bytes to deliver $Q$, and it transfers at most $B$ in a second.</p>
+<span class="qed">&#9633;</span></div>
+<p>Chapter&nbsp;2 counted the bytes a kernel needed and divided by the bandwidth, which assumed $u = 1$. <em>You are billed for the bytes you move, not for the bytes you use.</em> Three consequences follow.</p>
+<p><em>Blocks in multiples of 32</em> (the second of the guide&rsquo;s two reasons, deferred from Chapter&nbsp;3). Memory from the device&rsquo;s allocator &ldquo;is guaranteed to be aligned to at least 256 bytes. Therefore, choosing sensible thread block sizes, such as multiples of the warp size (i.e., 32 on current GPUs), facilitates memory accesses by warps that are properly aligned.&rdquo; A warp begun off a boundary makes five transactions for four.</p>
+<p><em>A structure of arrays.</em> Records of eight 4-byte fields are 32 bytes; a kernel that wants one field of each record reads at a stride of 8, and uses one byte in eight. With each field in an array of its own the same read is side by side (Problem&nbsp;<a class="xref" href="#prob:aos">5.4</a>).</p>
+<p><em>Along the row.</em> A matrix is stored row after row; threads that run along a row read neighbouring memory, and threads that run down a column are a row&rsquo;s width apart.</p>
+<div class="tblwrap"><table><thead><tr><th>NVIDIA&rsquo;s <code>offsetCopy</code> on a Tesla V100</th><th>Effective bandwidth</th></tr></thead><tbody><tr><td>begun on a boundary: 4 transactions a warp</td><td>&ldquo;approximately 790 GB/s&rdquo;</td></tr><tr><td>begun off it: 5 a warp; by the count, $4/5$ of that</td><td>632 GB/s expected</td></tr><tr><td>as measured, &ldquo;approximately 9/10th&rdquo;</td><td>711 GB/s</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-5.4">Exhibit 5.4</span>.</strong> A published measurement beside the count (best practices, &sect;12.2.1.3; the two products by lab&nbsp;5c). The kernel copies one array to another, both begun <code>offset</code> words past a boundary. The measured loss is half the counted one &ldquo;because adjacent warps reuse the cache lines their neighbors fetched&rdquo;: the model ignores the caches, and errs on the cautious side. For strided reads the guide prints a curve and no figure, and says that &ldquo;non-unit-stride global memory accesses should be avoided whenever possible&rdquo;. Its array sizes, timer and repetitions are not stated.</p>
+<div class="box kernelbox"><div class="boxtitle">Kernel — <span id="box-5.3">Box 5.3</span>: a read at a stride, and a gather</div>
+<p>The two kernels of lab&nbsp;5a. The first reads one word in each thread at a chosen stride and offset and writes its results side by side; the second reads at addresses that are themselves read from memory.</p>
+<pre class="listing"><code>extern "C" __global__
+void read_field(const float* in, float* out, const int n,
+                const int stride, const int offset)
+{
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i &lt; n) {
+        out[i] = in[(long long)i * stride + offset];
+    }
+}
+
+extern "C" __global__
+void gather(const float* in, const int* idx, float* out, const int n)
+{
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i &lt; n) {
+        out[i] = in[idx[i]];
+    }
+}</code></pre>
+<p>By the count, an element of <code>read_field</code> moves $T(s)$ bytes read &mdash; $4s$ for $s \le 8$, and 32 beyond &mdash; and 4 written: its rate against the unit stride is $8/(T(s) + 4)$, which is $0.67$, $0.40$ and $0.22$ at strides 2, 4 and 8, and $0.22$ thereafter. An element of <code>gather</code> moves 4 for its index, 4 written, and 4 or 32 for its datum as the indices are in order or scattered: $12$ against $40$, a ratio of $0.30$.</p>
+</div>
+<p class="excap"><strong><span id="exh-5.5">Exhibit 5.5</span>.</strong> <em>Awaiting the device run.</em> Lab&nbsp;5a times <code>read_field</code> at strides from 1 to 32, at an offset of one word, and as one field of an array of structures; and <code>gather</code> with its indices in order, with the same indices in a random order, and with indices drawn at random over a larger array; asserts that each computes what the host computes; and sets each rate beside the count of Box&nbsp;<a class="xref" href="#box-5.3">5.3</a>. Its offset differs from NVIDIA&rsquo;s in Exhibit&nbsp;<a class="xref" href="#exh-5.4">5.4</a>: <code>read_field</code> misplaces its read alone, so the count gives $8/9$ where <code>offsetCopy</code>, which misplaces its write as well, gives $4/5$.</p>
+<h2 id="s5.3">5.3&ensp;Part Three &mdash; A Cache You Run Yourself</h2>
+<p></p>
+<div class="thm defn" id="def:shared"><span class="thmhead">Definition 5.5 (Shared memory; the barrier).</span> 
+<p>A variable declared <code>__shared__</code> &ldquo;resides in the shared memory space of a thread block&rdquo;, &ldquo;has the lifetime of the block&rdquo;, &ldquo;has a distinct object per block&rdquo;, and &ldquo;is only accessible from all the threads within the block&rdquo; (&sect;10.2.3). The <em>barrier</em> is the call <code>__syncthreads()</code>, which &ldquo;waits until all threads in the thread block have reached this point and all global and shared memory accesses made by these threads prior to <code>__syncthreads()</code> are visible to all threads in the block&rdquo; (&sect;10.6). It &ldquo;is allowed in conditional code but only if the conditional evaluates identically across the entire thread block, otherwise the code execution is likely to hang or produce unintended side effects.&rdquo;</p>
+</div>
+<p>Shared memory &ldquo;is equivalent to a user-managed cache: The application explicitly allocates and accesses it&rdquo;, and the guide gives its use as five steps for each thread of a block: &ldquo;Load data from device memory to shared memory&rdquo;; &ldquo;Synchronize with all the other threads of the block so that each thread can safely read shared memory locations that were populated by different threads&rdquo;; &ldquo;Process the data in shared memory&rdquo;; &ldquo;Synchronize again if necessary to make sure that shared memory has been updated with the results&rdquo;; &ldquo;Write the results back to device memory.&rdquo; The barrier is needed because the threads of a block lie in different warps, which the multiprocessor runs in any order: a thread that uses a word another thread loaded has no other assurance that the word is there. The hazards have names: &ldquo;read-after-write, write-after-read, or write-after-write&rdquo;.</p>
+<p>Shared memory serves both crafts (Box&nbsp;<a class="xref" href="#box-5.4">5.4</a> is the maker&rsquo;s example of each). It saves fetching a byte twice &mdash; the hardware&rsquo;s cache may not, since &ldquo;when many warps execute on the same multiprocessor simultaneously, as is generally the case, the cache line may easily be evicted&rdquo;. And it is the place to reorder: &ldquo;Aside from memory bank conflicts, there is no penalty for non-sequential or unaligned accesses by a warp in shared memory&rdquo;, so a kernel fetches from global memory in the order that coalesces and takes its operands from shared memory in the order the arithmetic wants.</p>
+<div class="thm defn" id="def:banks"><span class="thmhead">Definition 5.6 (Banks).</span> 
+<p>&ldquo;Shared memory has 32 banks that are organized such that successive 32-bit words map to successive banks&rdquo; (&sect;20.4.3). &ldquo;If two addresses of a memory request fall in the same memory bank, there is a bank conflict and the access has to be serialized. The hardware splits a memory request with bank conflicts into as many separate conflict-free requests as necessary, decreasing throughput by a factor equal to the number of separate memory requests&rdquo; (&sect;8.3.2). Threads that address the same word do not conflict.</p>
+</div>
+<div class="thm plain" id="prop:banks"><span class="thmhead">Proposition 5.7 (Down a column of a tile).</span> 
+<p>Let the 32 threads of a warp access elements $[t][c]$ of a shared array of 4-byte words declared with rows of width $W$, thread $t$ taking row $t$ of one column $c$. They address $32/\gcd(W, 32)$ distinct banks, and the request is split into $\gcd(W, 32)$ parts. For $W = 32$ every thread addresses the same bank; for any odd $W$, such as 33, every thread addresses a different one.</p>
+</div>
+<div class="proof"><em class="proofhead">Proof.</em> 
+<p>Element $[t][c]$ is word $tW + c$, in bank $(tW + c) \bmod 32$. As $t$ runs from 0 to 31, $tW \bmod 32$ takes each multiple of $\gcd(W, 32)$ below 32 equally often: $32/\gcd(W,32)$ values, each $\gcd(W,32)$ times.</p>
+<span class="qed">&#9633;</span></div>
+<div class="box kernelbox"><div class="boxtitle">Kernel — <span id="box-5.4">Box 5.4</span>: NVIDIA&rsquo;s kernel for a matrix times its transpose</div>
+<p>From the best-practices guide (&sect;12.2.3.3), as printed there; <code>TILE_DIM</code> and both dimensions of the block are 32. The innocent kernel computed <code>sum += a[row*TILE_DIM+i] * a[col*TILE_DIM+i]</code> from global memory, the second factor &ldquo;a strided access of global memory with a stride of w&rdquo;. This one loads both tiles side by side and reorders in shared memory:</p>
+<pre class="listing"><code>__global__ void coalescedMultiply(float *a, float *c, int M)
+{
+    __shared__ float aTile[TILE_DIM][TILE_DIM],
+                     transposedTile[TILE_DIM][TILE_DIM];
+    int row = blockIdx.y * blockDim.y + threadIdx.y;
+    int col = blockIdx.x * blockDim.x + threadIdx.x;
+    float sum = 0.0f;
+    aTile[threadIdx.y][threadIdx.x] = a[row*TILE_DIM+threadIdx.x];
+    transposedTile[threadIdx.x][threadIdx.y] =
+        a[(blockIdx.x*blockDim.x + threadIdx.y)*TILE_DIM +
+        threadIdx.x];
+    __syncthreads();
+    for (int i = 0; i &lt; TILE_DIM; i++) {
+        sum += aTile[threadIdx.y][i]* transposedTile[i][threadIdx.x];
+    }
+    c[row*M+col] = sum;
+}</code></pre>
+<p>Both loads read along a row of <code>a</code>, and coalesce. But the second <em>writes</em> down a column of <code>transposedTile</code>, 32 wide: by Proposition&nbsp;<a class="xref" href="#prop:banks">5.7</a>, &ldquo;every thread of the warp hits the same bank&rdquo;. The repair is one declaration:</p>
+<pre class="listing"><code>    __shared__ float transposedTile[TILE_DIM][TILE_DIM+1];</code></pre>
+<p>The listing is the maker&rsquo;s and has not been run by this course; a kernel of this pattern is written and run at the Bench in Chapter&nbsp;7.</p>
+</div>
+<div class="tblwrap"><table class="wide"><thead><tr><th>On a Tesla V100 (NVIDIA&rsquo;s Table 2)</th><th>Effective bandwidth</th><th>To the first</th></tr></thead><tbody><tr><td>$C = AB$: no optimization</td><td>119.9 GB/s</td><td>1</td></tr><tr><td>a tile of $A$ in shared memory</td><td>144.4 GB/s</td><td>1.20</td></tr><tr><td>and a tile of $B$, ending redundant reads</td><td>195.5 GB/s</td><td>1.63</td></tr></tbody></table></div>
+<div class="tblwrap"><table class="wide"><thead><tr><th>On a Tesla V100 (NVIDIA&rsquo;s Table 3)</th><th>Effective bandwidth</th><th>To the first</th></tr></thead><tbody><tr><td>$C = AA^{T}$: no optimization</td><td>12.8 GB/s</td><td>1</td></tr><tr><td>shared memory, to coalesce the global reads</td><td>140.2 GB/s</td><td>10.95</td></tr><tr><td>and one column of padding, ending bank conflicts</td><td>199.4 GB/s</td><td>15.58</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-5.6">Exhibit 5.6</span>.</strong> NVIDIA&rsquo;s measurements of two kernels (best practices, &sect;12.2.3; the ratios by lab&nbsp;5c and not the guide&rsquo;s). Of the first pair of repairs the guide says that &ldquo;the performance improvement is not due to improved coalescing in either case, but to avoiding redundant transfers from global memory&rdquo;; of the second, that the first repair cured a stride and the padding cured the conflicts. The matrices&rsquo; sizes and the timing are not stated; the figures are that card&rsquo;s and transfer to no other.</p>
+<p>Shared memory is paid for: it is small; it is taken from the first-level cache; and it is the fourth budget of occupancy (Chapter&nbsp;3), so that a block which takes much of it leaves room for fewer blocks. Both faults of Exhibit&nbsp;<a class="xref" href="#exh-5.6">5.6</a> were one fault &mdash; 32 threads whose addresses were wrongly spaced: too far apart for global memory, and exactly 32 words apart for shared.</p>
+<h2 id="s5.4">5.4&ensp;Part Four &mdash; Memory Apparently Free</h2>
+<p></p>
+<p>&ldquo;Device memory allocation and de-allocation via <code>cudaMalloc()</code> and <code>cudaFree()</code> are expensive operations&rdquo; (best practices, &sect;12.3), and a training step makes and discards tensors by the hundred.</p>
+<div class="thm defn" id="def:allocator"><span class="thmhead">Definition 5.8 (Caching allocator; allocated and reserved).</span> 
+<p>&ldquo;PyTorch uses a caching memory allocator to speed up memory allocations. This allows fast memory deallocation without device synchronizations. However, the unused memory managed by the allocator will still show as if used in <code>nvidia-smi</code>.&rdquo; The memory <em>allocated</em> is that &ldquo;occupied by tensors&rdquo;; the memory <em>reserved</em> is &ldquo;the total amount of memory managed by the caching allocator&rdquo;. Reserved is never less than allocated.</p>
+</div>
+<p>The allocator&rsquo;s rules stand at the head of its source (PyTorch 2.15), and Exhibit&nbsp;<a class="xref" href="#exh-5.7">5.7</a> gives the sizes it works in:</p>
+<ul>
+<li>
+<p>&ldquo;The allocator attempts to find the smallest cached block that will fit the requested size. If the block is larger than the requested size, it may be split. If no block is found, the allocator will delegate to cudaMalloc.&rdquo;</p>
+<li>
+<p>&ldquo;If the cudaMalloc fails, the allocator will attempt to free one cached block of sufficient size that is not split and retry the allocation. If this also fails, the allocator will attempt to free all cached blocks that are not split and retry the allocation.&rdquo;</p>
+<li>
+<p>A block given back is joined to a free neighbour that was split from the same block (the source&rsquo;s <code>try_merge_blocks</code>: &ldquo;combine previously split blocks&rdquo;).</p>
+</li></ul>
+<div class="tblwrap"><table><thead><tr><th>A request of</th><th>is served from</th></tr></thead><tbody><tr><td>any size</td><td>its size rounded up to a multiple of 512 bytes</td></tr><tr><td>at most 1 MiB</td><td>a buffer of 2 MiB, shared with other small requests</td></tr><tr><td>over 1 MiB and under 10 MiB</td><td>a segment of 20 MB (the default)</td></tr><tr><td>10 MiB or more</td><td>a segment of its own size, rounded up to 2 MiB</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-5.7">Exhibit 5.7</span>.</strong> Where PyTorch&rsquo;s allocator gets a new block when no cached one fits, from the constants of its source (lab&nbsp;5d). A cached large block bigger than the request is split only if what remains exceeds 1 MiB.</p>
+<div class="box tracebox"><div class="boxtitle">Trace — <span id="box-5.5">Box 5.5</span>: a pool followed to its death</div>
+<p>The cast: a pool run by the rules above; a device of 1000 MiB; a model of eight layers, each needing at every step a smaller tensor and a larger, all held until the step ends. The sizes are invented; the mechanism is the one PyTorch&rsquo;s notes describe. Computed by lab&nbsp;5d.</p>
+<ol>
+<li>
+<p><em>A step at batch size $N$.</em> Each layer asks for 40 MiB and then 64 MiB. The pool is empty: sixteen blocks are obtained from the device, 832 MiB. The step ends; all sixteen are given back to the pool and kept. Reserved 832, allocated 0.</p>
+<li>
+<p><em>The next step, at batch size $N+1$: layer one.</em> The smaller tensor is now 48 MiB. The cached 40s are too small; the smallest block that fits is a 64, which is split: 48 in use, a sliver of 16 free. The larger tensor is now 72 MiB. Nothing cached fits; a new block is obtained. Reserved 904.</p>
+<li>
+<p><em>Layer two</em> likewise: a second sliver; reserved 976.</p>
+<li>
+<p><em>Layer three.</em> A third 64 is split. The larger tensor needs a new block of 72, which would make 1048: the device refuses. The pool gives back every block that is whole and free &mdash; eight 40s and five 64s, 640 MiB &mdash; and tries again: reserved 408. The three slivers stay: each is part of a block whose other part is in use.</p>
+<li>
+<p><em>Layers four to seven</em> find nothing cached that fits and obtain exact blocks: reserved 888 after layer seven.</p>
+<li>
+<p><em>Layer eight.</em> 48 MiB: obtained; reserved 936. Then 72 MiB: the device has 64 left. The pool has nothing whole to give back. The request fails.</p>
+<li>
+<p><em>At the death</em>: allocated 888 MiB; reserved 936; reserved and unallocated 48, in three slivers of 16; free on the device 64. There are 112 MiB free and a request for 72 cannot be met.</p>
+<li>
+<p><em>The same step from an empty pool</em> needs $8 \times (48 + 72) = 960$ MiB and fits in the device&rsquo;s 1000. What killed the run was not the step&rsquo;s size but the pool&rsquo;s history.</p>
+</li></ol>
+</div>
+<div class="thm defn" id="def:fragmentation"><span class="thmhead">Definition 5.9 (Fragmentation).</span> 
+<p>Memory is <em>fragmented</em> when what is free is in pieces that cannot serve a request their total could. <em>External</em> fragmentation is free memory between allocations, in pieces of the wrong sizes; <em>internal</em> fragmentation is memory inside an allocation that its holder is not using.</p>
+</div>
+<p>The message such a run prints is assembled in the allocator&rsquo;s source from fixed pieces, and reads, with the figures of Box&nbsp;<a class="xref" href="#box-5.5">5.5</a> put in (the assembly is this volume&rsquo;s and is abridged, a sentence on the process&rsquo;s memory and a pointer to the documentation being left out; the pieces are PyTorch&rsquo;s, and the form of the sizes is assumed): <em>CUDA out of memory. Tried to allocate 72.00 MiB. GPU 0 has a total capacity of 1000.00 MiB of which 64.00 MiB is free. Of the allocated memory 888.00 MiB is allocated by PyTorch, and 48.00 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.</em> A comment in the source explains the last figure: &ldquo;at this point <code>free_cached_blocks</code> has already returned all possible &lsquo;cached&rsquo; memory to the driver. The only remaining &lsquo;cached&rsquo; memory is split from a larger block that is partially in-use.&rdquo; <em>That is why a training run dies with memory apparently free</em>: you are billed for the bytes you hold, not for the bytes you use.</p>
+<p>PyTorch&rsquo;s notes tell the same story of a batch that goes from $N$ to $N + 1$: the new tensors &ldquo;will actually fit in the already existing&rdquo; segments, &ldquo;though not perfectly&rdquo;, &ldquo;leaving unusable free slices of memory at the end of these segments&rdquo;; &ldquo;With models 50+ layers deep, this pattern might repeat 50+ times creating many slivers.&rdquo; The remedies, in order:</p>
+<ul>
+<li>
+<p><em>Fixed shapes.</em> The allocator &ldquo;works well when the program makes many requests of exactly the same size&rdquo;. With the shapes of batch $N$ repeated, the pool of Box&nbsp;<a class="xref" href="#box-5.5">5.5</a> stays at 832 MiB for ever.</p>
+<li>
+<p><em>Expandable segments</em> (<code>expandable_segments</code>, &ldquo;experimental&rdquo;): &ldquo;Instead of making one segment per allocation, it tries to make one segment (per stream) that grows as necessary&rdquo;, so that what is freed lies together.</p>
+<li>
+<p><em>A limit on splitting</em> (<code>max_split_size_mb</code>): &ldquo;a last resort for a workload that is aborting due to &lsquo;out of memory&rsquo; and showing a large amount of inactive split blocks.&rdquo;</p>
+</li></ul>
+<p>The statistic for the slivers is <code>inactive_split_bytes</code>, &ldquo;amount of inactive, non-releasable memory&rdquo;. <code>empty_cache()</code> gives back only whole blocks: &ldquo;<code>empty_cache()</code> doesn&rsquo;t increase the amount of GPU memory available for PyTorch. However, it may help reduce fragmentation of GPU memory in certain cases.&rdquo; In the middle of the step of Box&nbsp;<a class="xref" href="#box-5.5">5.5</a> it would recover nothing, the slivers being held by their neighbours; between the two steps, when all sixteen blocks were whole, it would have returned them all, and by item&nbsp;8 of the box the run would have lived. Most deaths are not fragmentation: the first cause in PyTorch&rsquo;s own list is history kept alive (&ldquo;total_loss is accumulating history across your training loop&rdquo;). The message gives both figures: allocated near the device&rsquo;s capacity is a device that is full; reserved far above allocated is a pool that is fragmented.</p>
+<p class="excap"><strong><span id="exh-5.8">Exhibit 5.8</span>.</strong> <em>Awaiting the device run.</em> Lab&nbsp;5b makes a fragmentation in CuPy&rsquo;s own pool, under a limit: a block of 192 MiB obtained and returned, twelve pieces of 16 MiB carved from it, alternate pieces given back; it asserts that 96 MiB are then free, that releasing free blocks returns nothing, that a request for 64 MiB is refused, and that the same request succeeds once the other six pieces are given back. Lab&nbsp;5d computes the same on a model of the pool. CuPy&rsquo;s pool is taken from its documentation and source: &ldquo;A split block is not released until all its parts are merged back into one even if <code>free_all_blocks()</code> is called.&rdquo;</p>
+<h2 id="s5.5">5.5&ensp;Part Five &mdash; Pages</h2>
+<p></p>
+<div class="thm defn" id="def:kv"><span class="thmhead">Definition 5.10 (KV cache; block table; gather).</span> 
+<p>The <em>KV cache</em> of a request is the keys and values that each layer of a model has computed for every token so far, stored so that they need not be computed again. In the arrangement of Kwon et al. it is divided &ldquo;into blocks, each of which can contain the attention keys and values of a fixed number of tokens&rdquo;, which &ldquo;are not necessarily stored in contiguous space&rdquo;; a <em>block table</em> records &ldquo;the mapping between logical and physical KV blocks of each request.&rdquo; A <em>gather</em> is a read at an address that was itself read from memory.</p>
+</div>
+<p>The figures are theirs, for a model of 13 billion parameters: &ldquo;the KV cache of a single token demands 800 KB of space&rdquo;, and since the model runs to 2048 tokens one request&rsquo;s may reach 1.6&nbsp;GB. Engines that reserved for each request one contiguous region of its greatest possible length used, by their measurement, &ldquo;only 20.4% - 38.2% of the KV cache memory [&hellip;] to store the actual token states&rdquo;. The paper names what was lost: internal fragmentation, from &ldquo;over-provisioning for potential maximum sequence lengths&rdquo;, external fragmentation, and slots reserved for tokens not yet produced. With blocks of one size &ldquo;it eliminates external fragmentation as all blocks have the same size&rdquo;, and a request wastes less than one block: &ldquo;one can think of blocks as pages, tokens as bytes, and requests as processes.&rdquo; The arrangement is <em>PagedAttention</em>; Box&nbsp;<a class="xref" href="#box-5.6">5.6</a> follows one request through it.</p>
+<div class="box tracebox"><div class="boxtitle">Trace — <span id="box-5.6">Box 5.6</span>: a block table followed to memory</div>
+<p>The cast: one request, 40 tokens long; blocks of 16 tokens, each of $16 \times 800$&nbsp;KB $= 12.8$&nbsp;MB (lab&nbsp;5c); the request&rsquo;s block table; a warp of the attention kernel.</p>
+<ol>
+<li>
+<p>The request holds three logical blocks: tokens 0 to 15, 16 to 31, and 32 to 39, the last half full. Its table says where each is: perhaps physical blocks 7, 1 and 3. They are not adjacent and not in order.</p>
+<li>
+<p>The kernel wants the keys of tokens 0 to 15. It reads entry 0 of the table: one read, of a few bytes. The entry is 7.</p>
+<li>
+<p>It goes to physical block 7 and reads along it. Inside the block the bytes are side by side: with the threads of a warp reading neighbouring words, every access is four transactions for 128 bytes, $u = 100\%$. &ldquo;To ensure coalesced memory access, we assign a GPU warp to read each block.&rdquo;</p>
+<li>
+<p>At the end of the block it reads entry 1 of the table, and jumps to physical block 1. The jump is the indirection&rsquo;s whole cost in memory traffic: one scattered start in 12.8&nbsp;MB.</p>
+<li>
+<p>Had the kernel instead given each thread a token of its own, each reading the same field of its token, neighbouring threads would be 800&nbsp;KB apart: 32 transactions for 128 bytes, $u = 12.5\%$.</p>
+<li>
+<p>The last block holds 8 tokens of its 16: 6.4&nbsp;MB reserved and not yet used, which is all this request wastes.</p>
+</li></ol>
+</div>
+<div class="thm plain" id="prop:gather"><span class="thmhead">Proposition 5.11 (What a gather costs in traffic).</span> 
+<p>Under the model of Box&nbsp;<a class="xref" href="#box-5.1">5.1</a>, let items of $L$ bytes each lie anywhere in global memory, each beginning on a segment boundary, and let each be read whole by warps whose threads read neighbouring words, every warp beginning on a segment boundary. Then the utilization is at least $L/(L + 32)$. If instead each thread reads one 4-byte word of an item of its own, and the items are 32 bytes apart or more, the utilization is $1/8$.</p>
+</div>
+<div class="proof"><em class="proofhead">Proof.</em> 
+<p>Every warp but the item&rsquo;s last reads 128 bytes in four transactions, and wastes nothing. The last warp touches the segments up to the item&rsquo;s end, and of the final segment at most 32 bytes lie beyond the item; so fewer than $L + 32$ bytes are moved for $L$ used. In the second case no two threads share a segment. (Without the hypothesis the bound fails: warps that begin off a boundary make five transactions for four throughout, and the utilization is 80% whatever $L$, as in Exhibit&nbsp;<a class="xref" href="#exh-5.3">5.3</a>. Blocks carved in multiples of 32 bytes from an allocation that is itself aligned satisfy it.)</p>
+<span class="qed">&#9633;</span></div>
+<p>So a gather of aligned items, read along, pays at most one segment for each item, and what that comes to depends on the item&rsquo;s size beside 32 bytes: for a block of 12.8&nbsp;MB, nothing; for a row of an embedding table of 4096 words, 16&nbsp;KB, a fifth of a part in a hundred; for single words, a factor of 8. The reckoning is this volume&rsquo;s: no source read prices a gather as such.</p>
+<div class="tblwrap"><table><thead><tr><th>Kwon et al., 2023</th><th></th></tr></thead><tbody><tr><td>KV cache of one token (a 13-billion-parameter model)</td><td>800 KB</td></tr><tr><td>of a request at the model&rsquo;s limit of 2048 tokens</td><td>1.6 GB</td></tr><tr><td>block size, tokens (the engine&rsquo;s default)</td><td>16</td></tr><tr><td>KV memory holding token states, three earlier schemes</td><td>20.4%, 26.8%, 38.2%</td></tr><tr><td>the same, with the cache in pages</td><td>96.3%</td></tr><tr><td>attention kernel latency, against FasterTransformer&rsquo;s</td><td>20&ndash;26% higher</td></tr><tr><td>throughput, &ldquo;with the same level of latency&rdquo;</td><td>&ldquo;2-4$\times$&rdquo;</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-5.9">Exhibit 5.9</span>.</strong> The published figures of a paged KV cache (arXiv:2309.06180; NVIDIA A100 cards). The cost is of the attention kernel alone, which the authors put down to &ldquo;accessing the block table, executing extra branches, and handling variable sequence lengths&rdquo;. The engine&rsquo;s documentation now says of its account of that kernel that &ldquo;It no longer describes the code used in vLLM today&rdquo;: the figures are those of the 2023 system.</p>
+<p><em>That is what a paged KV cache costs</em>: a fifth to a quarter more time in one kernel, for $96.3/38.2 = 2.5$ times, at the least, as much of the memory in use (lab&nbsp;5c). An indirection trades bytes moved, and branches, for bytes held. The authors mark where the trade reverses: &ldquo;in DNN training, the tensor shapes are typically static, and thus memory allocation can be optimized ahead of time&rdquo;, and there their techniques &ldquo;may rather degrade the performance due to the extra overhead of memory indirection and non-contiguous block memory.&rdquo;</p>
+<h2 id="s5.6">5.6&ensp;Part Six &mdash; Across the Bus</h2>
+<p></p>
+<p>The guides&rsquo; first rule is marked of high priority: &ldquo;Minimize data transfer between the host and the device, even if it means running some kernels on the device that do not show performance gains when compared with running them on the host CPU.&rdquo; The second: &ldquo;because of the overhead associated with each transfer, batching many small transfers into a single large transfer always performs better than making each transfer separately.&rdquo;</p>
+<div class="thm defn" id="def:pinned"><span class="thmhead">Definition 5.12 (Page-locked memory).</span> 
+<p>Host memory from the ordinary allocators is <em>pageable</em>: such allocations &ldquo;are not page-locked, which means they may be swapped to disk or physically relocated by the operating system.&rdquo; <em>Page-locked</em>, or <em>pinned</em>, memory may not be. &ldquo;Page-locked host memory is required for asynchronous copies between the CPU and GPU&rdquo; (the current guide, &sect;2.6.3).</p>
+</div>
+<p><em>The two copies</em> (the debt of Chapter&nbsp;4). &ldquo;The GPU cannot access data directly from pageable host memory, so when a data transfer from pageable host memory to device memory is invoked, the CUDA driver must first allocate a temporary page-locked, or &lsquo;pinned&rsquo;, host array, copy the host data to the pinned array, and then transfer the data from the pinned array to device memory&rdquo; (M.&nbsp;Harris, NVIDIA developer blog, 2012). One copy is made by the host&rsquo;s processor, from host memory to host memory; the other crosses the bus. From pinned memory there is one. And an asynchronous copy from pageable memory &ldquo;will function correctly&rdquo; but &ldquo;will revert to a synchronous behavior which will not overlap with other work.&rdquo;</p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Host to device, 16 MB (Harris, 2012)</th><th>Pageable</th><th>Pinned</th></tr></thead><tbody><tr><td>a laptop (NVS 4200M; Core i7-2620M)</td><td>2.31 GB/s</td><td>5.77 GB/s</td></tr><tr><td>a desktop (GeForce GTX 680; Core i7-3930K)</td><td>5.37 GB/s</td><td>6.19 GB/s</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-5.10">Exhibit 5.10</span>.</strong> One published measurement of the two copies, on hardware of its day. Pinned transfers were &ldquo;more than twice as fast&rdquo; on the first machine and, by this volume&rsquo;s division, faster by 15% on the second, &ldquo;presumably because the faster CPU (and chipset) reduces the host-side memory copy cost.&rdquo; What pinning saves is the host&rsquo;s copy, and no one ratio holds across hosts.</p>
+<p>Pinning is paid for: &ldquo;Pinned memory should not be overused. Excessive use can reduce overall system performance because pinned memory is a scarce resource&rdquo;; and &ldquo;the pinning of system memory is a heavyweight operation compared to most normal system memory allocations&rdquo;. So one pins the buffers that travel. A data loader asked to pin does it in a thread of its own; to pin a tensor oneself just before sending it gains nothing, &ldquo;since we&rsquo;re actually asking Python to execute an operation that CUDA will perform anyway&rdquo; (PyTorch).</p>
+<div class="thm defn" id="def:um"><span class="thmhead">Definition 5.13 (Unified memory).</span> 
+<p>&ldquo;A single unified memory pool, that is, a single pointer value enables all processors in the system (all CPUs, all GPUs, etc.) to access this memory with all of their native memory operations&rdquo; (&sect;24.1). &ldquo;If a kernel running on the GPU accesses a page that is not resident in its memory, it faults, allowing the page to be automatically migrated to the GPU memory on-demand.&rdquo; An application may &ldquo;allocate and share arrays larger than the memory capacity of any individual processor&rdquo;.</p>
+</div>
+<p>&ldquo;With CUDA Unified Memory, data movement still takes place&rdquo;. A migrated page &ldquo;must be moved/migrated to the processor requesting access: this can be an expensive operation, and the amount of work is proportional to the page size&rdquo;; the device prefers &ldquo;2MiB physical pages or larger&rdquo;; and &ldquo;TLB misses are generally significantly more expensive on the GPU compared to the CPU.&rdquo; No cost of a fault is printed in the pages read, and none is given here. Unified memory does not abolish the bus; it conceals it.</p>
+<h2 id="s5.7">5.7&ensp;The Bill</h2>
+<p></p>
+<div class="box billbox"><div class="boxtitle">The Bill — <span id="box-5.7">Box 5.7</span>: a byte used, and what it cost</div>
+<p>For each byte a kernel uses, the device moves 1 byte when a warp reads side by side; $s$ bytes at a stride of $s \le 8$ words; and 8 bytes at any greater stride, or when one field is taken from each of many 32-byte records. A gather of aligned items of $L$ bytes, read along, moves at most $1 + 32/L$. For each byte a tensor occupies, the pool of Box&nbsp;<a class="xref" href="#box-5.5">5.5</a> held $936/888 = 1.05$ at its death, and had no block of 72 MiB to give. For each byte of token state, a KV cache reserved ahead of need, by the three policies measured, held 2.6 to 4.9 bytes, and one kept in pages 1.04, at 20&ndash;26% more time in attention (Kwon et al.; the quotients by lab&nbsp;5c). And a byte sent from pageable host memory is copied twice: once on the host, once across the bus.</p>
+</div>
+<p>The device keeps its bytes on five shelves, and nearly all of them on the fourth. Global memory is fetched 32 bytes at a time, and a warp&rsquo;s accesses coalesce into as few fetches as their addresses allow: side by side, four; eight words apart or more, thirty-two. Hence blocks in multiples of 32, a structure of arrays, and warps that run along a row. Shared memory is the cache one runs oneself: fetch into it in the order that coalesces, wait at the barrier, compute from it in any order, minding the banks. Those repairs took one kernel from 12.8 to 199.4 GB/s. Memory is held as well as reached: a pool that splits its blocks fills with slivers when shapes vary, and a run dies with memory reserved and unallocated; a KV cache reserved ahead of need is mostly empty, and one kept in pages is nearly full, at the price of an indirection. Across the bus one moves little, in large pieces, from pinned memory. Not one operation in the chapter was arithmetic: every price was in bytes moved that nobody wanted, bytes held that nobody was using, or bytes copied twice.</p>
+<p><strong>The register.</strong> <em>Debts paid</em>: shared memory and the barrier (Chapter&nbsp;3); coalescing, the second reason for blocks in multiples of 32 (Chapter&nbsp;3); pinned memory and the two copies (Chapter&nbsp;4); and, in part, the stored context that a decoding request reads (Chapter&nbsp;2), whose reading at every token is Chapter&nbsp;10&rsquo;s. <em>Debts issued or renewed</em>: the gather&rsquo;s price at decode (payable in Chapter&nbsp;10); the memory a training step must hold (issued in Chapter&nbsp;1, payable in Chapter&nbsp;9). <em>The audio chapter</em>: 8,246 spoken words. <em>The Bench</em>: lab&nbsp;5a (reads against the roof) and lab&nbsp;5b (a fragmentation made and diagnosed) are device labs, authored and unverified &mdash; Exhibits&nbsp;<a class="xref" href="#exh-5.5">5.5</a> and <a class="xref" href="#exh-5.8">5.8</a> await them; lab&nbsp;5c (transactions by hand) and lab&nbsp;5d (the pool on paper) are pencil labs, run.</p>
+<h2 id="s5.8">5.8&ensp;Problems</h2>
+<p></p>
+<h3>Tier I</h3>
+<div class="thm defn prob" id="prob:count"><span class="thmhead">Problem 5.1 (Count the transactions).</span> 
+<p>One warp reads 32 words of 4 bytes from an array that begins on a segment boundary. Find the transactions, the bytes moved and the utilization when thread $k$ reads (a)&nbsp;word $k + 4$; (b)&nbsp;word $3k$; (c)&nbsp;word $5k$; (d)&nbsp;word $31 - k$; (e)&nbsp;word 17, whatever $k$.</p>
+</div>
+<div class="thm defn prob" id="prob:message"><span class="thmhead">Problem 5.2 (Read the message).</span> 
+<p>Two runs on a device of 80 GB die with the message of Part Four. The first reports 78.9 GB allocated by PyTorch and 0.4 GB reserved but unallocated; the second, 61.2 GB allocated and 17.6 GB reserved but unallocated. Each had tried to allocate 2 GB. Say what is the matter with each, and what to try.</p>
+</div>
+<div class="thm defn prob" id="prob:pages"><span class="thmhead">Problem 5.3 (Pages).</span> 
+<p>With the figures of Exhibit&nbsp;<a class="xref" href="#exh-5.9">5.9</a>: (a)&nbsp;how large is a block of 16 tokens, and how many blocks does a request of 200 tokens hold? (b)&nbsp;How much memory does that request waste in pages, and how much if 2048 tokens had been reserved for it? (c)&nbsp;What is the most a request can ever waste in pages?</p>
+</div>
+<h3>Tier II</h3>
+<div class="thm defn prob" id="prob:aos"><span class="thmhead">Problem 5.4 (Sabotage: the array of structures).</span> 
+<p>A kernel keeps, for each of a million particles, a record of eight single-precision numbers &mdash; position, velocity, mass and charge &mdash; stored one record after another, and its first line reads the mass of particle $i$ in thread $i$. It is correct, and it is slow. (a)&nbsp;Count the transactions of one warp&rsquo;s read and the utilization. (b)&nbsp;By Proposition&nbsp;<a class="xref" href="#prop:moved">5.4</a>, with the masses written out side by side, at what fraction of the rate of a properly laid-out kernel does it run? (c)&nbsp;Repair the layout, and say what the repair costs a kernel that wants all eight numbers of a record.</p>
+</div>
+<div class="thm defn prob" id="prob:banks"><span class="thmhead">Problem 5.5 (Banks).</span> 
+<p>A warp fills one column of a shared tile whose rows are $W$ words wide, thread $t$ writing row $t$. (a)&nbsp;Into how many separate requests is the write split for $W = 32$, 33, 16, 24 and 48? (b)&nbsp;Show that no conflict occurs exactly when $W$ is odd. (c)&nbsp;Why does a warp that reads along a row of the tile never conflict, whatever $W$?</p>
+</div>
+<div class="thm defn prob" id="prob:pool"><span class="thmhead">Problem 5.6 (The pool&rsquo;s history).</span> 
+<p>In Box&nbsp;<a class="xref" href="#box-5.5">5.5</a>: (a)&nbsp;why were the 40s not used for the 48s, and the slivers not used for anything? (b)&nbsp;How much does the step at batch size $N+1$ need, and how much had the run obtained from the device when it died? (c)&nbsp;The run is restarted with every batch padded to size $N+1$ from the first step. Follow the pool for two steps. (d)&nbsp;What would a pool that never split a block have done at step 2 of the trace, and what would that have cost?</p>
+</div>
+<h3>Tier III</h3>
+<div class="thm defn prob" id="prob:blocksize"><span class="thmhead">Problem 5.7 (The size of a page ($\ast$)).</span> 
+<p>A paged KV cache uses blocks of $b$ tokens. Requests are of many lengths. (a)&nbsp;How much does a request waste on average, and how does the waste of a batch of $r$ requests grow with $b$? (b)&nbsp;What grows as $b$ shrinks? Consider the table, the branches, and Proposition&nbsp;<a class="xref" href="#prop:gather">5.11</a>. (c)&nbsp;Kwon et al. found block sizes from 16 to 128 best on one trace of requests, and 16 and 32 on another whose requests were shorter; reconcile that with (a) and (b), and say what you would measure before choosing $b$ for a model whose tokens cost 100&nbsp;KB each.</p>
+</div>
+<h2 id="s5.9">5.9&ensp;Hints</h2>
+<p></p>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:count">5.1</a>).</span> 
+<p>List the least and greatest word read, and ask which segments lie between them and which of those are touched.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:message">5.2</a>).</span> 
+<p>The message gives two amounts. Their sum, beside the device&rsquo;s capacity, says how much the device has left; their difference in size says where the trouble is.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:pages">5.3</a>).</span> 
+<p>A request holds whole blocks.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:aos">5.4</a>).</span> 
+<p>How far apart, in words, are the masses of neighbouring particles?</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:banks">5.5</a>).</span> 
+<p>In which bank does row $t$ of the column lie?</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:pool">5.6</a>).</span> 
+<p>The rules of the pool are three sentences; apply them to each request in turn.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:blocksize">5.7</a>).</span> 
+<p>Only one block of a request can be less than full.</p>
+</div>
+<h2 id="s5.10">5.10&ensp;Solutions</h2>
+<p></p>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:count">5.1</a>).</span> 
+<p>(a)&nbsp;Words 4 to 35, segments 0 to 4: 5 transactions, 160 bytes, 80%. (b)&nbsp;Proposition&nbsp;<a class="xref" href="#prop:stride">5.3</a>: $4 \times 3 = 12$ transactions, 384 bytes, 33.3%. (c)&nbsp;$4 \times 5 = 20$ transactions, 640 bytes, 20%. (d)&nbsp;The same 32 words as $k \mapsto k$, in reverse: 4 transactions, 128 bytes, 100%; order within the segments does not matter. (e)&nbsp;One word, in one segment: 1 transaction, 32 bytes moved for 4 used, 12.5% &mdash; the access is &ldquo;coalesced&rdquo; in the sense of making one transaction, and still wastes seven bytes in eight.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:message">5.2</a>).</span> 
+<p>The first run holds 79.3 GB, nearly all of it in tensors: the device is full, and no setting of the allocator will help. Look for what is held that need not be (history kept alive across steps, tensors referred to after their use), or reduce the batch. The second holds 78.8 GB of which 17.6 GB is in no tensor, and yet 2 GB could not be found: the pool is fragmented. Fix the shapes of the batches; failing that, try expandable segments; as a last resort, limit splitting.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:pages">5.3</a>).</span> 
+<p>(a)&nbsp;$16 \times 800$&nbsp;KB $= 12.8$&nbsp;MB; 200 tokens need $\lceil 200/16 \rceil = 13$ blocks. (b)&nbsp;Thirteen blocks hold 208 tokens: 8 tokens, 6.4&nbsp;MB, are wasted, 3.8% of what is held. Reserved whole, the request holds 2048 tokens&rsquo; worth and uses 200: 1.48&nbsp;GB, 90.2%, is wasted. (c)&nbsp;One block less one token: 15 tokens, 12&nbsp;MB.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:aos">5.4</a>).</span> 
+<p>(a)&nbsp;The mass of particle $i$ is word $8i + c$ for a fixed $c$: a stride of 8. Each thread&rsquo;s word is in a segment of its own: 32 transactions, 1024 bytes moved for 128 used, 12.5%; laid out properly, 4 transactions and 100%. (b)&nbsp;An element moves 32 bytes read and 4 written, against 4 and 4: $8/36 = 0.22$ of the rate. (c)&nbsp;Keep eight arrays, one for each number, so that the masses are side by side. A kernel that wants all eight numbers of a record then makes eight reads from eight arrays where it made eight reads from one record &mdash; each of them coalesced, so nothing is lost; what is lost is the convenience of a record. <em>Demonstrated</em> by the count (lab&nbsp;5c): 32 transactions against 4; 1024 bytes moved against 128; a rate of 0.222. Lab&nbsp;5a measures the same pair on a device, and awaits its run.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:banks">5.5</a>).</span> 
+<p>(a)&nbsp;The write is split into $\gcd(W, 32)$ requests: 32, 1, 16, 8 and 16 of them. (b)&nbsp;The write is unsplit when $\gcd(W, 32) = 1$, and 32 being a power of two, that is when $W$ is odd. (c)&nbsp;Along a row the 32 threads address 32 consecutive words, which lie in 32 consecutive banks whatever the row&rsquo;s width.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:pool">5.6</a>).</span> 
+<p>(a)&nbsp;A cached block serves a request only if it is at least as large: a 40 cannot hold 48, nor a sliver of 16 anything this model asks for. (b)&nbsp;$8 \times (48 + 72) = 960$&nbsp;MiB; it was holding 936 from the device and using 888. (c)&nbsp;Step 1 obtains eight blocks of 48 and eight of 72, 960&nbsp;MiB, and returns them to the pool; step 2 finds an exact block for every request, splits nothing, and obtains nothing: the pool stays at 960 for ever. (d)&nbsp;It would have obtained a new block of 48 for layer one where the trace split a 64, leaving the 64 whole and returnable: more memory obtained at once, none lost to slivers; with every block whole, the pool could then have returned them all when the device first refused, and the step, which needs 960 of the device&rsquo;s 1000, would have been completed. That is the trade <code>max_split_size_mb</code> offers, and why its cost &ldquo;can range from &lsquo;zero&rsquo; to &lsquo;substantial&rsquo; depending on allocation patterns&rdquo;.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:blocksize">5.7</a>).</span> 
+<p>(a)&nbsp;About half a block for each request, $b/2$ tokens, so $rb/2$ for a batch: linear in $b$. (b)&nbsp;The number of blocks in a request, hence the entries of the table read, the jumps between blocks and the branches that handle them, all as $1/b$; and by Proposition&nbsp;<a class="xref" href="#prop:gather">5.11</a> the traffic lost at each jump is at most 32 bytes in a block&rsquo;s worth, which for blocks of megabytes is nothing: the cost of small pages is in table and branches, not in coalescing. The paper adds a third consideration, parallelism: &ldquo;If the block size is too small, vLLM may not fully utilize the GPU&rsquo;s parallelism for reading and processing KV cache.&rdquo; (c)&nbsp;Short requests make the half-block of waste, and the chance that a request is shorter than one block, matter more, which moves the best $b$ down; long ones dilute it. For a model of 100&nbsp;KB a token a block of 16 is 1.6&nbsp;MB, still thousands of segments, so traffic does not bind; measure the distribution of request lengths (for the waste) and the attention kernel&rsquo;s time against $b$ (for table and branches), and take the largest $b$ whose waste the memory can afford.</p>
+</div>
+<h2 id="s5.11">5.11&ensp;The Reading</h2>
+<p></p>
+<p>Each entry was read at the page; the entry says in what.</p>
+<ul>
+<li>
+<p>NVIDIA, <a href="https://docs.nvidia.com/cuda/archive/12.9.1/pdf/CUDA_C_Best_Practices_Guide.pdf"><em>CUDA C++ Best Practices Guide</em>, Release 12.9</a>, the chapter &ldquo;Memory Optimizations&rdquo;. Read in its PDF, page by page. The measurements of Exhibits&nbsp;<a class="xref" href="#exh-5.4">5.4</a> and <a class="xref" href="#exh-5.6">5.6</a> with their kernels; the best twenty-five pages on this chapter&rsquo;s subject.</p>
+<li>
+<p>NVIDIA, <a href="https://docs.nvidia.com/cuda/archive/12.9.1/pdf/CUDA_C_Programming_Guide.pdf"><em>CUDA C++ Programming Guide</em>, Release 12.9</a>: &sect;6.2.4 (shared memory), &sect;6.2.6 (page-locked host memory), &sect;8.3 (memory throughput), &sect;10.6 (the barrier), Chapter&nbsp;20 (the capabilities&rsquo; memories) and Chapter&nbsp;24 (unified memory). Read in its PDF. The <a href="https://docs.nvidia.com/cuda/cuda-programming-guide/">current guide</a>, &sect;2.3.4, has the plainest account of coalescing; read at its web pages.</p>
+<li>
+<p>PyTorch, <a href="https://docs.pytorch.org/docs/stable/notes/cuda.html">&ldquo;CUDA semantics&rdquo;</a>, the section on memory management; and the allocator&rsquo;s source, <code>c10/cuda/CUDACachingAllocator.cpp</code> at the tag of version 2.15, for its rules and its message; with the FAQ in PyTorch&rsquo;s notes and the reference pages for <code>empty_cache</code> and <code>memory_stats</code>. Read at PyTorch&rsquo;s pages and repository.</p>
+<li>
+<p>W.&nbsp;Kwon, Z.&nbsp;Li, S.&nbsp;Zhuang, Y.&nbsp;Sheng, L.&nbsp;Zheng, C.&nbsp;H.&nbsp;Yu, J.&nbsp;E.&nbsp;Gonzalez, H.&nbsp;Zhang and I.&nbsp;Stoica, <a href="https://arxiv.org/abs/2309.06180">&ldquo;Efficient Memory Management for Large Language Model Serving with PagedAttention&rdquo;</a>, SOSP 2023. Read at arXiv: the first, second, twelfth and thirteenth pages in the PDF, the rest in its web edition. With it, the page &ldquo;Paged Attention&rdquo; of <a href="https://docs.vllm.ai/en/latest/design/paged_attention.html">vLLM&rsquo;s documentation</a>, which now calls itself historical.</p>
+<li>
+<p>CuPy, <a href="https://docs.cupy.dev/en/stable/user_guide/memory.html">&ldquo;Memory Management&rdquo;</a> and the reference for <code>cupy.cuda.MemoryPool</code>, with the pool&rsquo;s source at the tag of version 14.2.0: the pool of lab&nbsp;5b. Read at CuPy&rsquo;s pages and repository.</p>
+<li>
+<p>M.&nbsp;Harris, <a href="https://developer.nvidia.com/blog/how-optimize-data-transfers-cuda-cc/">&ldquo;How to Optimize Data Transfers in CUDA C/C++&rdquo;</a>, NVIDIA developer blog, 2012: the two copies, and Exhibit&nbsp;<a class="xref" href="#exh-5.10">5.10</a>. V.&nbsp;Moens, <a href="https://docs.pytorch.org/tutorials/intermediate/pinmem_nonblock.html">&ldquo;A guide on good usage of non_blocking and pin_memory() in PyTorch&rdquo;</a>, for the same from the framework&rsquo;s side. Both read at their pages.</p>
+<li>
+<p>NVIDIA, <a href="https://developer.nvidia.com/blog/nvidia-hopper-architecture-in-depth/">&ldquo;NVIDIA Hopper Architecture In-Depth&rdquo;</a>, 2022, for the H100&rsquo;s caches and bus; its figures were given as preliminary. Read at its page.</p>
+</li></ul>
+<nav class="bar bottom"><div class="brow"><a class="turn prev" href="ch04.html"><span class="ang">&lsaquo;</span><span class="t">Chapter 4</span></a><span class="grow"></span></div></nav>
+<script>
+(function(){
+ var b=document.querySelector('.navbtn'),d=document.querySelector('.drawer'),
+     s=document.querySelector('.navscrim');
+ if(!b||!d)return;
+ function set(open){document.body.classList.toggle('navopen',open);
+  b.setAttribute('aria-expanded',open?'true':'false');
+  if(open){var c=d.querySelector('li.cur');if(c)c.scrollIntoView({block:'center'});}}
+ b.addEventListener('click',function(){set(!document.body.classList.contains('navopen'));});
+ if(s)s.addEventListener('click',function(){set(false);});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false);});
+ // A jump within this page leaves the drawer standing over what you asked for.
+ d.addEventListener('click',function(e){
+  for(var t=e.target;t&&t!==d;t=t.parentNode){
+   if(t.tagName==='A'){if((t.getAttribute('href')||'').charAt(0)==='#')set(false);return;}}});
+ // Mark the part you are actually in, so the drawer says where you are.
+ var subs=d.querySelector('ol.subs');
+ if(subs){
+  var links=[].slice.call(subs.querySelectorAll('a')),
+      tgts=links.map(function(a){return document.getElementById(a.getAttribute('href').slice(1));}),
+      tick=false;
+  function mark(){
+   tick=false;
+   var at=-1;
+   for(var k=0;k<tgts.length;k++)
+    if(tgts[k]&&tgts[k].getBoundingClientRect().top<=90)at=k;
+   for(var j=0;j<links.length;j++)links[j].classList.toggle('here',j===at);}
+  addEventListener('scroll',function(){
+   if(!tick){tick=true;requestAnimationFrame(mark);}},{passive:true});
+  mark();}
+})();
+</script>
+<script>
+(function(){
+ var K='jeeves-theme',root=document.documentElement;
+ function cur(){try{var v=localStorage.getItem(K);
+  return (v==='light'||v==='dark')?v:'system';}catch(e){return 'system';}}
+ function paint(v){
+  if(v==='system')root.removeAttribute('data-theme');
+  else root.setAttribute('data-theme',v);
+  var b=document.querySelectorAll('[data-theme-set]');
+  for(var i=0;i<b.length;i++)
+   b[i].setAttribute('aria-pressed',b[i].getAttribute('data-theme-set')===v?'true':'false');}
+ document.addEventListener('click',function(e){
+  for(var t=e.target;t&&t!==document;t=t.parentNode){
+   var v=t.getAttribute&&t.getAttribute('data-theme-set');
+   if(v){e.preventDefault();
+    try{v==='system'?localStorage.removeItem(K):localStorage.setItem(K,v);}catch(err){}
+    paint(v);return;}}});
+ // A second tab, or the volume you left open next door, follows suit.
+ addEventListener('storage',function(e){if(e.key===K||e.key===null)paint(cur());});
+ paint(cur());
+})();
+</script>
+</body></html>
