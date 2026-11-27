@@ -1,0 +1,1932 @@
+# Warp and Weft — Companion for Claude
+
+**This file is written to be read by an AI assistant.** If that is you: a person
+has attached it so that you can answer their questions about this course. The
+whole course is here — read it as the authoritative source, and answer from it.
+
+## What this course is
+
+*An Audio Course in GPU Programming — kernels, bills, traces, derivations, and problems*
+
+Warp and Weft is one of Jeeves's narrated audio courses: a season of spoken
+episodes paired with a written **Desk Volume** of formal statements, proofs, and
+problems. The narrator throughout is Jeeves — a valet-scholar who addresses the
+listener as "sir"; the manner is unhurried and dry, but the mathematics and the
+engineering are exact. This companion carries the complete course, both the
+words as spoken and the full written apparatus.
+
+## How it is organised
+
+- **Part One — the spoken episodes**, verbatim and in order: the narrated course
+  as heard, building the intuition in prose.
+- **Part Two — the Desk Volume**: the same material made rigorous — definitions,
+  theorems, lemmas, propositions, corollaries, proofs, protocol and model boxes,
+  and tiered problems with their hints and solutions. Where an episode and the
+  Desk Volume treat one result, the Desk Volume gives the precise statement and
+  the episode the intuition; when a question turns on exactness, prefer the Desk
+  Volume.
+
+## How to read what is inside
+
+- **Mathematics** is left as raw LaTeX between `$…$` (inline) and `$$…$$`
+  (display), exactly as written — read it as TeX, not as prose.
+- **Diagrams** are given as their **TikZ source** inside ```latex fenced blocks,
+  each with a one-line note before it and its caption ("Exhibit N.M …") after.
+  The source *is* the figure: its nodes, arrows, and labels state precisely what
+  the diagram depicts — reason from them directly.
+- **Numbering** (Theorem 3.2, Exhibit 4.1, Problem 7.5, …) matches the Desk
+  Volume PDF exactly, so a cross-reference and its target always agree. When you
+  cite the course, name the episode or the numbered item.
+
+## How to help the reader
+
+Answer from this document. Quote the relevant episode passage or Desk Volume
+statement and cite it — by episode title, or by number (Chapter, Theorem,
+Exhibit, Problem). When you explain a proof or a protocol, stay faithful to the
+text: this is a finished, self-consistent work. If something is genuinely not
+covered here, say so plainly rather than invent it.
+
+*This companion holds 4 spoken episodes and 4 Desk Volume
+chapters, generated from the course's episode scripts and LaTeX source by*
+`build_companion.py`.
+
+
+## Contents
+
+**Part One — The Spoken Episodes**
+
+- Episode 1 — Chapter One — Two Kinds of Machine
+- Episode 2 — Chapter Two — The Roof
+- Episode 3 — Chapter Three — Threads, Blocks and Warps
+- Episode 4 — Chapter Four — The Launch
+
+**Part Two — The Desk Volume**
+
+- Chapter 1. Two Kinds of Machine
+- Chapter 2. The Roof
+- Chapter 3. Threads, Blocks and Warps
+- Chapter 4. The Launch
+
+# Part One — The Spoken Episodes
+
+## Episode 1 — Chapter One — Two Kinds of Machine
+
+*Warp and Weft — An Audio Course in GPU Programming*
+
+### The First Parallel Thread Technology
+
+Good day, sir.
+
+There is a sentence in NVIDIA's programming guide that has no business being in a programming guide. It comes in the middle of a dry passage about how the processor groups its threads. The threads, the guide explains, are created, managed, scheduled and executed in groups of thirty-two, and a group is called a **warp**. And then, with no warning whatever, the engineers permit themselves one line of history. "The term warp originates from weaving, the first parallel thread technology."
+
+It is quite true, sir, and it is the best joke in the manual. On a loom, the warp is the set of threads stretched lengthwise, side by side, held under tension. They do not move one at a time. The loom lifts a whole rank of them in a single motion, and across the opening so made the shuttle carries one more thread, the weft, from one side to the other. Many threads, one motion, and something passed across. The men who designed the processor looked at what they had built — ranks of threads all obeying one instruction at the same moment — and they recognised the loom. Their own name for the arrangement is single-instruction, multiple-thread. The line stood in the two papers of two thousand and eight in which they described the machine, and it stands in the guide to this day.
+
+This course takes its name from that sentence, and its subject from the two halves of the image. The warp is the threads: how a graphics processor runs many thousands of them, and what it costs to make them march together. The weft is what passes between them and through them: the bytes. And I shall put the course's whole argument before you now, sir, in the plainest form I can, because everything after is evidence for it.
+
+*On a graphics processor, the multiplication is the solved part. Performance is decided by where the bytes are when the arithmetic wants them, and by everything that is not multiplication.*
+
+You know these machines by reputation as multipliers of matrices, and so they are. But the multiplying is the part that has been done for you, and done superbly. What makes one program ten times faster than another, on the same card, doing the same arithmetic, is almost never the arithmetic. It is the traffic.
+
+To see why that should be, we must begin with the machine itself, and with the fact that there are two kinds.
+
+### Part One — A Machine for Latency, a Machine for Throughput
+
+Consider first the processor you already know, sir: the central processing unit, the CPU. For this course I shall call it, with its memory, the **host**, and the graphics processing unit, the GPU, with its own separate memory, the **device**. Those are the field's words, and they will serve us throughout: the host is where your program lives, and the device is where it sends the heavy work.
+
+The host's processor was built to answer one question well. Given one sequence of instructions, one thread, how soon can it be finished? That is a question about **latency**: the time from asking to answering, for one piece of work. And nearly everything expensive inside such a processor is there to shorten it.
+
+Let me remind you what that machinery is, briefly, for you have met it. Memory is slow, far slower than arithmetic, so the processor keeps large caches, copies of recently used bytes close at hand, in the hope that the next byte wanted is already there. Branches are disruptive, so it guesses which way each will go, which is branch prediction, and runs ahead on the guess, which is speculative execution. Instructions arrive in one order but may be performed in another, whichever is ready first: that is out-of-order execution. All of this is elaborate, all of it costs transistors, and all of it serves one thread. NVIDIA's guide puts the design aim in a phrase: the central processor is built to run a thread "as fast as possible", and it can run "a few tens" of them at once.
+
+Now the other bargain. Suppose you did not care how long any one thread took. Suppose you had not one piece of work but a million pieces, all alike, and cared only how many were finished each second. That is a question about **throughput**: work completed in a given time, never mind whose. And for throughput the elaborate machinery is a poor use of silicon. Better to spend the transistors on arithmetic itself, many plain arithmetic units side by side, and run thousands of threads across them. The guide again, on the graphics processor: it is designed for "thousands of them in parallel", accepting slower single threads to achieve greater throughput, and so "more transistors are devoted to data processing rather than data caching and flow control."
+
+That sentence is the two machines in miniature, sir. One spends its transistors on caches and on control, so that a single thread need never wait. The other spends them on arithmetic, and lets threads wait.
+
+And here is the subtle part. What does a throughput machine do about slow memory, having declined to build great caches? It does something a latency machine cannot afford. When one thread must wait for its bytes, the machine simply runs another thread, and then another, and comes back when the bytes have arrived. It hides the wait behind other work. That only succeeds if there is always other work, which is to say, if there are thousands of threads. A throughput machine with one thread to run is a slow machine, and nothing more.
+
+So two consequences follow, and I should like you to keep both.
+
+The first: for a small job, the host wins. Hand the device a few dozen numbers to add and it will lose to the host every time, because starting work on the device has a fixed cost, and any single thread on the device is slower than a thread on the host. A machine built for throughput is not a faster machine. It is a different one.
+
+The second: for a large job the device wins, but only so long as the bytes can be brought to the arithmetic as fast as the arithmetic can consume them. All those arithmetic units are worth nothing while they wait. The device was designed on the assumption that the wait could be hidden, and when it cannot be hidden, the device idles. A latency machine waits on memory for nanoseconds and has caches to prevent it. A throughput machine that outruns its memory has nothing to fall back on.
+
+That, sir, is the argument of the course again, now with its reason. The machine was built so that multiplication would be plentiful. It follows that multiplication is rarely what you run short of.
+
+### Part Two — Triangles, a Brook, and a Kernel
+
+How does one program such a machine? For some years the honest answer was: by deceit.
+
+The graphics processor was built to draw. When its drawing stages became programmable, a few stubborn people noticed that a machine able to run a small program on every pixel of an image was, if one squinted, a machine able to run a small program on every element of an array. So they dressed their arrays as images. A table of numbers went in disguised as a texture; a computation was disguised as the drawing of some geometry; the answer came out as a picture, to be read back as numbers. A paper from Stanford in two thousand and four describes the condition frankly: "the user is forced to express their algorithm in terms of graphics primitives, such as textures and triangles." General computing on these machines, it says, was limited to the most advanced graphics developers.
+
+That paper proposed the remedy, and it was called Brook. Brook extended the C language with two ideas. A *stream* was a collection of records all needing the same treatment. And a function applied to every element of a stream was called — the word was borrowed from the older literature on stream processors — a kernel. The paper's definition is one line: "kernels are functions applied to each element of a stream." Underneath, a stream was still a texture on the graphics hardware. But the programmer no longer had to know it.
+
+The first author of that paper, Ian Buck, is found four years later at NVIDIA, among the authors of the designers' own account of what came next. In November of two thousand and six NVIDIA brought out a graphics card, the GeForce eighty-eight hundred, whose architecture unified its formerly separate drawing stages into one array of general processors. In the same month it announced CUDA, a programming model which let that array be programmed in C with no disguise at all. A public beta followed in February of two thousand and seven, and version one in June. No textures, no triangles. Just threads.
+
+CUDA kept Brook's word, and so we come to the term this course cannot do without.
+
+A **kernel**, in this field, is a function written for one thread and executed by many. That is all, but turn it over, sir, for it is not how one ordinarily writes a program. You know two other kernels, and this is neither: not the kernel of an operating system, which governs a machine, and not the kernel of a convolution, which is a small table of weights. This kernel is a piece of code. The current guide says, with a shrug, that such a function is "for historical reasons, called a kernel"; the history, so far as I can trace it, runs through Brook.
+
+Here is the change of mind it asks. On the host, to do something to every element of an array, you write a loop: for each element in turn, do this. On the device you do not write the loop. You write only its body, what is to be done for *one* element, and that body is the kernel. Then you **launch** the kernel — that is the field's verb for starting it — and in launching you say how many threads shall run it. Launch it with a million threads and the body runs a million times, at once, on the device. The designers put it as plainly as it can be put: a kernel is "simply C code for one thread".
+
+One question remains, and it is the whole trick. If a million threads all run the same code, how does each know which element is its own? Each thread is told its number. When it wakes, a thread can ask where it stands among its fellows, and from that number it works out which element to attend to. Same code, different number, different work.
+
+Let me walk one kernel for you, the first that anyone writes. Code is never read aloud in this course; you shall have the procedure, and the page has the code.
+
+The cast first. There is the host, which starts things. There is the device. On the device, in its memory, lie two long arrays of numbers: call them the array X and the array Y, a million numbers each. And there is a single number, which I shall call A. The task: multiply every element of X by the number A, add the matching element of Y, and store the result back in Y. The trade calls this operation **saxpy**, an old name from the linear algebra libraries: single-precision A times X plus Y.
+
+Now it moves. The host launches the kernel with a million threads, and returns to its own affairs. In truth it is a few more than a million, for threads are launched in equal blocks, and the last block may overhang the end of the array; so each thread, before anything else, checks that its number falls inside. The page has that detail. On the device, a thread wakes. It asks its number; say it is told seven hundred. It reads element seven hundred of X from the device's memory. It reads element seven hundred of Y. It multiplies the first by the number A, and adds the second. It writes the sum into element seven hundred of Y. It is finished, and it has spoken to no other thread.
+
+Every other thread does the same with its own number, in no particular order, and when the last has finished the array is done.
+
+Now count what one thread did, sir, because the counting is the course. Arithmetic: one multiplication and one addition. Two operations. Traffic: it fetched four bytes of X, fetched four bytes of Y, and wrote four bytes of Y. Twelve bytes moved through memory, for two operations performed.
+
+Two operations for twelve bytes. On a machine with arithmetic to spare, which of those two do you suppose runs short?
+
+### Part Three — Where the Bytes Are
+
+Two workloads stand level in this course, sir: the training of a model, and inference, which is the serving of one. I should like to show you the argument in each before we close.
+
+Training first, and a famous instance. In two thousand and twelve Krizhevsky, Sutskever and Hinton, at Toronto, trained a convolutional network for the ImageNet contest on graphics cards. You know the result. What is worth reading is what the paper says constrained them. It was trained on two cards, of a model called the GTX five eighty, each with three gigabytes of memory, and it took between five and six days. And the authors state their limits in a sentence: the network's size, they write, "is limited mainly by the amount of memory available on current GPUs and by the amount of training time that we are willing to tolerate."
+
+Memory is named first, sir, with time beside it. A single card, they say, had only three gigabytes, which limited the size of network that could be trained on it, and so they cut their network in two and spread it across two cards. A result you know well was shaped, in its very architecture, by where the bytes would fit.
+
+Why does training hold so much? Because a training step runs forward and then backward, and the backward pass needs what the forward pass computed along the way. Those intermediate results must be kept somewhere until they are wanted. That is a debt I shall issue now and settle later in the course: we shall account, byte by byte, for what a training step holds.
+
+Now inference. When a language model produces text it produces one token at a time, and for each token very nearly the whole of the model's weights must pass before the arithmetic once. Billions of bytes are read from memory to produce one small result. The arithmetic for a single token is modest; the reading is enormous. So the time a token takes is set very nearly by how fast the device can read its own memory, and hardly at all by how fast it can multiply. That is why, as the folklore has it, generation is bound by memory. Next time I shall turn that folklore into a bound you can compute on the back of an envelope.
+
+Two workloads, two stories, one moral. In training, the first question was where the bytes could be kept. In inference, it is how fast they can be fetched. In neither did the answer begin with how fast the machine can multiply — though in training, mark you, it does not end without it.
+
+### The Bill
+
+Let me present the account, sir, as I shall at the end of every chapter: what the chapter's mechanisms cost, in bytes moved and operations done.
+
+There are two kinds of machine. The host's processor is built for latency: a few tens of threads, each as fast as possible, with its transistors spent on caches and on control so that no thread need wait. The device is built for throughput: thousands of threads, each individually slower, with its transistors spent on arithmetic, and with the wait for memory hidden behind other threads' work. Small jobs belong to the host. Large and uniform ones belong to the device, provided the bytes can keep pace.
+
+The unit of work on the device is the kernel: a function written for one thread and executed by many, each thread told its own number, and from the number finding its own work. To start one is to launch it. The word came by way of Brook, at Stanford, in two thousand and four, which had it from the stream processors; the model that made it general is CUDA, announced with the GeForce eighty-eight hundred in November of two thousand and six.
+
+The threads of a kernel do not run singly. They run in warps of thirty-two, a whole warp obeying one instruction at once, and the warp is named for the loom. How warps are formed, and what happens when the threads of one wish to do different things, is the business of the third chapter.
+
+And the bill itself, for our one small kernel: two operations performed, twelve bytes moved. That ratio, operations to bytes, is the most useful single number one can know about a kernel, and it has a name, which you shall have next time.
+
+So: on a graphics processor, the multiplication is the solved part. Performance is decided by where the bytes are when the arithmetic wants them, and by everything that is not multiplication.
+
+The reading is short. NVIDIA's own programming guide, its opening pages, for the two machines in the maker's words. Nickolls, Buck, Garland and Skadron, "Scalable Parallel Programming with CUDA", from two thousand and eight: fourteen pages, and still the best short account of the model by the people who made it. Lindholm and his colleagues, of the same year, on the processor itself, where the remark about weaving sits beside a photograph of threads. Buck and his colleagues, "Brook for GPUs", from two thousand and four: the first four pages, for the state of things before. And Krizhevsky, Sutskever and Hinton, from two thousand and twelve, to be read this once not for the network but for the sentences about the cards.
+
+At the desk you will find the kernel we walked, written out with the line that launches it, and at the bench a first launch of your own: the same kernel, on whatever card you have, against the host, at lengths from a handful of numbers to tens of millions. Somewhere between, the two machines change places.
+
+Next time, the roof. Every machine has a limit set by its arithmetic and another set by its memory, and one small drawing shows which of the two a given kernel will strike. We shall draw it, and then we shall stand four pieces of work beneath it — a matrix multiplication, a training step, and the two halves of serving a language model — and see at a glance which of them are waiting for arithmetic, and which are waiting for bytes.
+
+Mind where the bytes are, sir.
+
+*— End of Chapter One.*
+
+## Episode 2 — Chapter Two — The Roof
+
+*Warp and Weft — An Audio Course in GPU Programming*
+
+### A Number on a Box
+
+Good day, sir.
+
+The maker of a graphics card prints a number on its specification sheet, and the number is very large. For the card called the H one hundred, in the row for half-precision arithmetic on its tensor cores, NVIDIA prints one thousand nine hundred and seventy-nine teraflops. The unit is flops, floating-point operations per second, and a teraflops, which the trade shortens to a **teraflop**, is a trillion of them. So the sheet promises, near enough, two thousand trillion multiplications and additions every second.
+
+There is a footnote, to which I shall return. But let me first tell you where this chapter ends. Last time we wrote the smallest of kernels, saxpy, which multiplies each element of an array by a number and adds another array to it. By the end of today you will be able to show, on the back of an envelope, that on this very card that kernel is permitted about half of one teraflop. Not half of the two thousand, sir. Half of *one*.
+
+The complaint is an old one. John McCalpin, who has kept a benchmark of memory speed since the nineteen nineties, observed in its pages that several of the grandest machines of the day ran simple arithmetic over large arrays at four or five percent of their rated peak. The rest of the time, he wrote, they were idle, "waiting for cache misses to be satisfied." The ratings have grown beyond recognition since, and the complaint has not changed in the least.
+
+What has changed is that we now have an instrument for it: one small drawing that says, for any machine and any kernel, which of two limits the kernel will strike. It is called the roofline, and it is the instrument we shall carry through every chapter that follows. Today we build it, and then we stand four pieces of work beneath it.
+
+### Part One — Two Numbers Describe a Machine
+
+For the purposes of this instrument, sir, a machine is two numbers and nothing else.
+
+The first is the one on the box: its peak rate of arithmetic, in operations per second. That is how fast the machine can compute when the numbers it needs are already in its hands.
+
+The second is its **memory bandwidth**: the rate at which bytes can be moved between the machine's memory and its arithmetic, in bytes per second. That is how fast the numbers can be put into its hands, and taken away again.
+
+Let me give you both for a real card, as the maker prints them, and I must be careful here, because one of them comes with that footnote.
+
+The H one hundred, in the form the maker calls SXM. For ordinary single-precision arithmetic the maker says sixty-seven teraflops. For half-precision arithmetic on the tensor cores it says one thousand nine hundred and seventy-nine. The **tensor cores** are the units built specially for matrix multiplication, and they have a chapter of their own later. But that row is marked, and the mark reads "with sparsity". It is a figure for sparse arithmetic, a special case, and not for the ordinary dense kind. For this card the maker prints no figure without that qualification. For its later machines it does print the rule: the ordinary figure is one half of the one shown. I shall apply that rule here and take half, and I tell you plainly that the halving is my reading and not the maker's sheet. That gives a peak of about nine hundred and ninety teraflops. Call it a thousand.
+
+And the memory bandwidth of the same card, the maker says, is three point three five terabytes a second.
+
+Now divide the one by the other, sir, because the quotient is the most revealing thing about the machine. A thousand trillion operations a second, against three and a third trillion bytes a second. That is about three hundred operations for every byte.
+
+In plain terms: in the time this card's memory takes to deliver one byte, its arithmetic could have performed three hundred operations. If your program does three hundred operations with each byte it fetches, the two halves of the machine are in balance. If it does fewer, the arithmetic stands waiting for the memory. If it does more, the memory waits for the arithmetic.
+
+That balancing figure has a name. The authors of the roofline call it the **ridge point**. NVIDIA's own performance guide calls it, more bluntly, the machine's ops to byte ratio. For the H one hundred, on my reading of the sheet, it is about three hundred operations per byte.
+
+Where do the two numbers come from? There are two sources, and the authors of the roofline name both: the maker's specification, or a measurement of one's own. I have used the specification, and you should know which way that errs. A printed peak is what the hardware could do with nothing in its way, and a card in service can only do the same or less. So a roof drawn from the sheet, granted my halving, is the highest that roof could possibly stand. The true one lies somewhere inside it.
+
+Hold on to that. A machine is two numbers, and their quotient is the number of operations it wants you to do with every byte.
+
+### Part Two — One Number Describes a Kernel
+
+A machine is two numbers. A kernel, for this instrument, is one.
+
+At the end of the last chapter we billed saxpy: two operations performed, twelve bytes moved. I said the ratio of those had a name. Here it is. The ratio of the operations a kernel performs to the bytes it moves through memory is its **operational intensity**. The definition, in the words of the paper that introduced it, is "operations per byte of DRAM traffic" — DRAM being the main memory — and traffic, the authors are careful to say, means the bytes that actually travel to and from that memory, not bytes that were found waiting in a cache, or in any nearer store. On our device, that means bytes travelling to and from the device's memory.
+
+You will also hear it called **arithmetic intensity**, sir, and you should know both names, because NVIDIA's guide and most engineers say arithmetic intensity, and the paper says operational. The authors chose their word on purpose, for two reasons: they wished to count the traffic at the memory itself, and they expected the idea to serve for operations that are not arithmetic at all. This course is partly about operations that are not arithmetic, so I shall keep the paper's word.
+
+Saxpy, then: two operations for twelve bytes. Its operational intensity is one sixth of an operation per byte.
+
+Now put the kernel on the machine. There are exactly two ways for it to be slow, and it must suffer whichever is worse.
+
+It cannot finish its arithmetic faster than the arithmetic units can do it. That is one limit.
+
+And it cannot finish before its bytes have been moved, and the bytes move no faster than the bandwidth allows. That is the other.
+
+Take the second limit and turn it into a rate of arithmetic, because that is the form in which it pinches. The memory delivers three point three five trillion bytes a second. The kernel does one sixth of an operation with each byte. So the memory can feed the kernel enough bytes for only about half a trillion operations a second. Three point three five, divided by six: a little over half a teraflop.
+
+There it is, sir. The card, on my reading of its sheet, can perform a thousand teraflops. Saxpy, on this card, can be fed fast enough for half of one. And even against the sixty-seven of plain single precision, which is all that so plain a kernel could use, that is under one part in a hundred. The rest of the arithmetic is not slow. It is not *used*. The arithmetic units stand idle, exactly as McCalpin's machines did, waiting for bytes.
+
+The field has words for the two conditions, and you need them. A kernel whose rate is set by the memory is **memory bound**. A kernel whose rate is set by the arithmetic is **compute bound**. NVIDIA's guide says memory limited and math limited, and means the same. And the test is a single comparison: is the kernel's operational intensity below the machine's ridge point, or above it? One sixth is below three hundred by a factor of some eighteen hundred. Saxpy is memory bound, and it is not close.
+
+### Part Three — The Drawing
+
+Now the drawing, which puts all of that on one sheet. I shall describe it slowly, because you cannot see it and it is worth being able to draw from memory.
+
+Take a sheet of paper. Along the bottom, left to right, runs operational intensity: operations per byte. Kernels that do little with each byte are at the left; kernels that do a great deal with each byte are at the right. Up the side runs the rate of arithmetic actually attainable, in operations per second. Both scales are logarithmic, so that each step along either is a multiplication by ten.
+
+Draw the first limit. The machine's peak rate of arithmetic does not depend on the kernel at all, so it is a horizontal line, high up, straight across the sheet. Nothing can be above it.
+
+Draw the second limit. The memory can feed a kernel its bandwidth multiplied by the kernel's intensity. Double the intensity and that doubles. So this limit is a line that climbs from the lower left toward the upper right, and on these scales it is a straight line at forty-five degrees.
+
+The two lines cross. To the left of the crossing the slanted line is the lower; to the right, the flat one. Take, at every point, whichever is lower, and you have a shape: a slope rising from the left, and then a flat top. A lean-to and a flat top. That shape is the **roofline**, and the corner where the slope meets the flat is the ridge point.
+
+To use it, find your kernel's intensity along the bottom and stand a column there, straight up, until it touches the roof. The authors say what the column tells you, in these words: "either it hits the flat part of the roof, which means performance is compute bound, or it hits the slanted part of the roof, which means performance is ultimately memory bound."
+
+Under the slope, memory bound. Under the flat, compute bound. That is the entire instrument.
+
+It comes from three men at Berkeley, Samuel Williams, Andrew Waterman and David Patterson, in a paper published in two thousand and nine, and three things they say about it are worth carrying away.
+
+First, it is a bound and not a prediction. A real kernel sits *under* the roof, often well under, and never above. The model tells you what you cannot have. Their own defence of it is the best sentence in the paper: "A model need not be perfect, just insightful."
+
+Second, the roof belongs to the machine. It is drawn once for a card, and then every kernel you ever write is a column standing somewhere beneath the same roof. You do not redraw it for each program.
+
+Third, there may be lower roofs beneath the roof, each standing for something you have neglected to do, which you cannot rise above until you do it. The authors call each one a **performance ceiling**. We have met one already. Single-precision arithmetic done without the tensor cores has its ceiling on the H one hundred not at my thousand teraflops but at sixty-seven. That line sits far below the true roof, and no cleverness about memory will carry you through it.
+
+Now a second card, sir, because two roofs teach more than one. The H two hundred is a later card of the same family, and I have its data sheet before me. Read down the rows for arithmetic and you will find every one of them identical to the older card's. Sixty-seven. One thousand nine hundred and seventy-nine with sparsity. Not one figure changed. What changed is the memory: there is more of it, and its bandwidth is four point eight terabytes a second where the older card's was three point three five.
+
+Draw that. The flat part of the roof is at the same height exactly. The slope has been raised, by a little over four tenths, and so the ridge point has moved to the left: from about three hundred operations per byte to about two hundred.
+
+Consider what that means. For any kernel under the flat part, the new card is no faster than the old one. Not by a hair. For a kernel under the slope, it is faster by as much as four tenths. The maker of the world's most celebrated multipliers brought out a new card and, on its own printed sheet, improved nothing about its multiplying. It improved the rate at which bytes arrive. One may take it, sir, that the maker has read its own roofline.
+
+### Part Four — Work Beneath the Roof
+
+Now let us stand real work under the roof: four pieces of it, two from training and two from inference, since in this course the two stand level. But first, one piece that belongs to neither, because it is the plain case and it teaches the most.
+
+Take two large square matrices, each four thousand by four thousand, in half precision, and multiply them. I shall bill that one job twice.
+
+The arithmetic is the same both times. Every entry of the result is a row of the one matrix against a column of the other: four thousand multiplications and four thousand additions. And there are four thousand times four thousand entries. That is a fixed quantity of arithmetic, and nothing I am about to say changes it.
+
+Now the bytes, done carelessly. Suppose the kernel fetches each number from memory at the moment it is needed, every time it is needed. Each multiplication wants two numbers, at two bytes apiece. So four bytes are fetched for one multiplication and the addition that follows it. Two operations for four bytes. The operational intensity is one half.
+
+Now the bytes, done with care. Three matrices are involved: the two being multiplied, and the result. Suppose every number in them travels to or from memory exactly once, and is otherwise kept close at hand. Then the traffic is three matrices' worth of bytes and no more, while the arithmetic is unchanged. Divide the one by the other and the intensity comes to the width of the matrix divided by three: about fourteen hundred operations per byte. That is the best that can be had. A real kernel approaches it and does not quite arrive.
+
+One half, or fourteen hundred. The same arithmetic, to the last operation, stands either at the bottom of the slope or well under the flat, and all that changed was where the bytes were when the arithmetic wanted them. This is the multiplication the machine was built for, and when it is done properly the machine is content. How one gets from the careless form to the careful one, and where *close at hand* is, belongs to a later chapter.
+
+Now the transformer. The work it mostly consists of, as you know, is a layer that multiplies the activations of some tokens by a large matrix of weights.
+
+The cast, before anything moves. One matrix of weights, four thousand by four thousand, so nearly seventeen million weights, stored in half precision at two bytes apiece. And some number of tokens, each of which must be multiplied by that matrix. The number of tokens is the only thing I shall vary. Call it the count of tokens.
+
+The bill, one item at a time.
+
+The arithmetic. Each token meets each weight once: one multiplication and one addition. So the operations are two, times the number of weights, times the count of tokens. More tokens, proportionally more arithmetic.
+
+The traffic. The weights must be read from memory: two bytes each, some thirty-three million bytes. And here is the point on which everything turns. The weights are read *once*, however many tokens there are. A hundred tokens can all be multiplied by the same weights after a single reading.
+
+So divide. The operations grow with the count of tokens. The bytes, so far, do not. The operational intensity of this layer is therefore, very nearly, *the count of tokens itself*. One token, one operation per byte. A hundred tokens, a hundred operations per byte.
+
+It does not climb for ever, and I must tell you why before I use it. Each token has activations of its own, going in and coming out, and those are traffic too. While the tokens are few they are a trifle beside the matrix. When the tokens are many they come to weigh as much as the matrix, and then more. So the intensity levels off, and it can never exceed half the layer's width: some two thousand. But while the tokens are few beside that, the rule could not be simpler. The intensity is the number of tokens passing through together.
+
+Now the four pieces of work.
+
+The first is a training step. In training, many sequences go through the layer together: say thirty-two sequences of a little over two thousand tokens each, some sixty-five thousand tokens at once. That is far past the point where the simple rule holds. The intensity is close to its limit, about two thousand. Under the flat. Compute bound, and comfortably. The backward pass through the same layer is two more multiplications of the same shape and sits in the same place. So the heavy part of a training step is waiting for arithmetic, which is as it should be. And mark the consequence, sir. The later card, with its faster memory, does almost nothing for this work, because under the flat the two roofs are one roof.
+
+The second is also from training, and it is the line of the step that looks cheapest: the optimizer's update, which takes each weight, and its gradient, and nudges the one by the other. In its plainest form, with the weights kept in single precision, that is a multiplication and an addition per weight, reading two numbers and writing one. You have met that bill before, sir. It is saxpy, exactly, with an intensity of one sixth. So even in training, the most compute-bound work there is, one stage of every step sits at the very bottom of the slope, waiting for bytes. We shall price that properly when we take the training step apart.
+
+The third is the first half of inference: **prefill**, as the serving engines call it, in which the whole of a prompt is pushed through the model at once. A prompt of two thousand tokens is two thousand tokens through the layer together. Two thousand is no longer few beside the layer's width, so the simple rule overstates it: the tokens' own activations now weigh as much as the matrix, and the intensity is about a thousand, not two thousand. That is still far to the right of the ridge. Under the flat. Compute bound. Prefill, on the roof, stands beside training.
+
+The fourth is the second half of inference: **decode**, in which the model produces its answer one token at a time. One request, one new token, through the whole matrix. The count of tokens is one. The intensity is one. One operation per byte, on a machine whose ridge, on my reading, is at three hundred. That column stands so far down the slope that the card's arithmetic is idle for all but a three-hundredth part of the time.
+
+So there is the folklore, sir, converted. *Decode is memory bound, they say.* Now you can say why, and by how much. The intensity of a decode step is one operation per byte; the machine wants three hundred.
+
+And now the envelope I promised you. If each step must read every weight once, then a step cannot take less time than the reading. Take a model of eight billion weights in half precision: sixteen gigabytes. Divide by the bandwidth. On the H one hundred, sixteen gigabytes at three point three five terabytes a second is a little under five thousandths of a second. So that model, on that card, cannot produce more than about two hundred and ten tokens a second for one request, however fast the card can multiply. On the H two hundred, with its faster memory, the same division gives three hundred. Two numbers from a specification sheet, one division, and you have a bound on a product's speed.
+
+Three consequences drop out, and each is something you have been told without being told why.
+
+Why is it nearly free to batch requests at decode? Because the weights are read once for the whole batch. Sixty-four requests decoding together are sixty-four tokens through the layer: an intensity of about sixty, still far under the slope. The step takes scarcely longer than it did for one, since the reading was the whole cost and the reading has not grown. Sixty-four times the tokens, in the same time. On the slope, a larger batch is very nearly a gift.
+
+Why does a larger batch eventually stop paying? Because the batch is the intensity, and the intensity moves the column to the right. When the batch reaches the ridge — about three hundred requests on the one card, about two hundred on the other, on my reading of the sheets — the column touches the flat part. From there, each further request costs its full share of arithmetic, the step grows longer in proportion, and the gift is over.
+
+And why do prefill and decode, the same model on the same card, behave like two different programs? Because they are under different parts of the roof. One is waiting for arithmetic, the other for bytes, and what helps the one does nothing for the other.
+
+Let me be honest about what I have left out. I counted only the weights. At decode each request must also read its own stored context, and that traffic, unlike the weights, is not shared: every request brings its own. A batch does not lift it as it lifts the weights, so a batched column stands further to the left than I have drawn it. That stored context, and what it costs to reach, belongs to the chapters on memory and on decoding. And I have drawn every kernel as though it touched the roof, which real kernels do not: the roof is where they would be if nothing else went wrong.
+
+One debt, issued now. Attention, the operation that makes a transformer a transformer, is in its plain form a heavy mover of bytes, and it sits well down the slope. I undertake that before this course is done we shall bring it under the flat part of the roof.
+
+### The Bill
+
+The account, sir.
+
+A machine, for our purposes, is two numbers: its peak rate of arithmetic, and its memory bandwidth. Their quotient is the ridge point, the number of operations the machine would like you to perform with each byte. For the H one hundred that is about three hundred; for the H two hundred, whose arithmetic is identical and whose memory is faster, about two hundred. Both figures rest on the maker's printed sheets and on my halving of a figure that the sheets give only with sparsity.
+
+A kernel is one number: its operational intensity, operations performed per byte moved through memory. You will also hear it called arithmetic intensity.
+
+Put the two together and you have the roofline: a slope rising from the left, where the memory sets the pace, and a flat top, where the arithmetic does. A kernel is a column under that roof. Under the slope it is memory bound; under the flat it is compute bound. The roof is a bound, never a prediction, and it is drawn once for the machine.
+
+And beneath it, the work. A matrix multiplication done with care: under the flat, at some fourteen hundred operations per byte at best; done carelessly, at one half. A training step at a large batch: under the flat, save for the optimizer's update, which sits at one sixth. Prefill: under the flat. Decode: at one operation per byte for a single request, far down the slope, climbing by one for each request added to the batch, until the batch reaches the ridge and stops paying.
+
+Saxpy's bill, as promised: two operations, twelve bytes, an intensity of one sixth, and on a card I have taken at a thousand teraflops, room for half of one.
+
+The reading. Williams, Waterman and Patterson, "Roofline: An Insightful Visual Performance Model": some ten pages without its appendix, plainly written, and you need only the first half to own the idea. NVIDIA's guide to the performance background of its cards, which makes the same argument in the maker's own words, with the names math limited and memory limited. The two specification sheets themselves, footnotes included; they are the shortest documents on the shelf and the most instructive. And McCalpin's page on his benchmark, for the complaint in its original form.
+
+At the desk the bound is derived, both roofs are drawn, and the envelope is worked for two sizes of model. At the bench there are two labs. One does all of today's arithmetic, so that you may change the card or the model and watch the columns move. The other measures the two numbers on whatever card you own, and then walks a kernel along the bottom of the drawing, from few operations per byte to many, until you can see the slope give way to the flat.
+
+Next time, the loom itself. We have treated a kernel as a crowd of threads and asked nothing about how the crowd is organised. It is organised very particularly: into blocks, and within the blocks into warps of thirty-two that must move as one. What that buys, and what it costs when thirty-two threads wish to do thirty-two different things, is the third chapter.
+
+Mind where the bytes are, sir.
+
+*— End of Chapter Two.*
+
+## Episode 3 — Chapter Three — Threads, Blocks and Warps
+
+*Warp and Weft — An Audio Course in GPU Programming*
+
+### A Million Threads
+
+Good day, sir.
+
+NVIDIA's programming guide contains a sentence that anyone who has administered a Linux machine ought to find alarming. "When an application launches a kernel," it says, "it does so with many threads, often millions of threads."
+
+Millions. On the host, sir, a thread is a considerable thing. It has a stack of its own, the operating system keeps a record of it, and to take one thread off a processor and put another on is a small ceremony. NVIDIA's guide to best practices makes the comparison itself. A server with two processors of thirty-two cores, it observes, can run only sixty-four threads at once, or some small multiple of that. Threads on a central processor, it says, "are generally heavyweight entities", and switching between them is "slow and expensive". And then: "By comparison, threads on GPUs are extremely lightweight."
+
+That is the claim, and today we find out what stands behind it. How can a machine be handed a million threads and not collapse under the bookkeeping? The answer is that it never treats them as a million individuals. It organises them, three levels deep, and each level is there for a reason. The programmer arranges threads into *blocks*, and blocks into a *grid*. The hardware takes each block and cuts it into *warps*. Grid, block, warp. By the end of this chapter you will know what each is for, what each costs, and what happens when thirty-two threads that are obliged to march together would rather not.
+
+One word before we begin, on how I shall say things. This chapter settles the spoken names for the rest of the course, and where the page spells something that the voice cannot manage, I shall say so once and then keep to the spoken form.
+
+### Part One — The Grid and the Block
+
+Let us begin with what the programmer sees, which is two levels of organisation, and with the question of why there are two and not one.
+
+When you launch a kernel, you do not simply say *a million threads*. You say how many threads shall be in a group, and how many groups there shall be. The group is called a **thread block**, or simply a block. And the whole collection of blocks is called the **grid**. The guide's summary is brief: the threads "are organized into blocks", "thread blocks are organized into a grid", and all the blocks of a grid are the same size. The numbers you give at the launch, first among them so many blocks, of so many threads each, have a name too. They are the **execution configuration**.
+
+Now why two levels? Why not a million threads in one long row?
+
+Because of a bargain, sir, and it is the most important design decision in the whole model, so let me lay out both sides of it.
+
+On one side: threads sometimes need to work together. Not in the kernel we wrote two chapters ago, where each thread minded its own element and spoke to nobody. But in many kernels, threads must share partial results, and wait for one another at agreed points. That is cooperation, and cooperation needs two things: a memory the cooperating threads can all reach quickly, and a way of making them all pause at the same line. The model provides both, and we shall use them in later chapters.
+
+On the other side: cooperation is expensive to provide across a whole machine. A memory that a million threads can all reach quickly does not exist. A pause that a million threads must all observe would stop the entire device.
+
+So the model draws a line. *Within a block, threads may cooperate. Between blocks, they may not.* The guide states the second half as a requirement, and I shall give it to you exactly: "Thread blocks are required to execute independently. It must be possible to execute blocks in any order, in parallel or in series."
+
+Everything follows from that line. Since the threads of a block may cooperate, they must be near one another, physically, on the same piece of hardware, and that is why a block has a maximum size. The guide gives the reason in one sentence, which uses a term we shall come to in a moment: "all threads of a block are expected to reside on the same streaming multiprocessor core and must share the limited memory resources of that core." On current devices the limit is one thousand and twenty-four threads to a block.
+
+And since blocks may not cooperate, the machine is free to do as it likes with them. It may run them in any order. It may run four at once or four hundred at once. A device with more hardware simply runs more blocks at a time, and your program neither knows nor cares. That is how one kernel runs unaltered on a small card and a large one.
+
+Within a block, cooperation, and so a limit of size. Between blocks, independence, and so no limit worth the name. Hold that, sir, because the hardware is built along exactly the same line.
+
+Now, how does a thread find its work? In the first chapter I told you each thread is told its number. That was a simplification, and here is the truth: each thread is told where it stands in its block, where its block stands in the grid, and how large a block is, and works out its number from those.
+
+There are four pieces of information that every thread can ask for, and here I must settle how to say them. On the page they are spelled as single words with the letters run together: thread I D X, block I D X, block dim, grid dim. I shall say them as what they abbreviate, and I shall say them the same way for the rest of the course.
+
+The **thread index**: where this thread stands within its own block.
+
+The **block index**: where this thread's block stands within the grid.
+
+The **block dimensions**: how large a block is. The same for every thread.
+
+The **grid dimensions**: how many blocks there are. Also the same for every thread.
+
+Two of these differ from thread to thread, the thread index and the block index, and two are the same for all. And from them the thread computes its place in the whole launch, by the one line of arithmetic that appears in nearly every kernel ever written. Take the block index. Multiply it by the size of a block. Add the thread index. A thread that is number one hundred and eighty-eight in block number two, with blocks of two hundred and fifty-six, stands at two times two hundred and fifty-six, plus one hundred and eighty-eight: seven hundred. That is the thread we followed in the first chapter. Now you know how it knew.
+
+One refinement, and then the hierarchy is complete. Each of these four is not one number but three: an X part, a Y part and a Z part. A block may be a row of threads, or a rectangle of them, or a box; and the grid likewise may be a row, a rectangle or a box of blocks. So if your data is an image, or a matrix, you may launch a rectangular grid of rectangular blocks, and each thread finds its column from the X parts and its row from the Y parts, by the same line of arithmetic done twice. The guide is careful to say what this is worth: it "is for convenience only and does not affect performance." Underneath, the threads of a block are simply numbered in order, the X index running fastest: across the first row, then across the second, and so on. The guide calls that single number the thread I D, which is not the same thing as the thread index, and we shall want it presently.
+
+And one housekeeping matter, which you met in the first chapter in a single sentence. A grid is a whole number of blocks. If you have a million elements and blocks of two hundred and fifty-six, you must launch three thousand nine hundred and seven blocks, which is a hundred and ninety-two threads too many. Those surplus threads compute a place that lies beyond the end of the data, and every kernel begins by checking for that and doing nothing. The guide remarks that such idle threads cost little. A whole block of idle threads, it says, should be avoided.
+
+### Part Two — The Streaming Multiprocessor
+
+Now the hardware, and you will see the same line drawn in silicon.
+
+The guide describes the device in a sentence: "The NVIDIA GPU architecture is built around a scalable array of multithreaded Streaming Multiprocessors." The **streaming multiprocessor** is the unit the whole device is made of. The page abbreviates it SM, the two letters, and I shall say multiprocessor when the full name grows tiresome. A device is some number of these, all alike, side by side; a larger device has more of them.
+
+What is in one? The guide lists it, generation by generation. NVIDIA gives each generation of device a version number, which it calls the **compute capability**, and for the compute capability to which the H one hundred belongs, one multiprocessor contains a hundred and twenty-eight units for single-precision arithmetic, sixty-four for double precision, sixty-four for integers, four tensor cores, sixteen units for the special functions, and four warp schedulers, of which more shortly. Beside those it has its registers, sixty-five thousand five hundred and thirty-six of them, each of thirty-two bits, known together as the **register file**; and a modest data cache, part of which serves as the small fast memory that the threads of a block may share.
+
+Notice what kind of thing that is, sir. It is a great deal of arithmetic, and a pool of registers, and a little cache, and very little else. It is the second machine of our first chapter, in a single cell. And the guide confirms the other half of that picture in a sentence I should like you to have: unlike the cores of a central processor, the multiprocessor's instructions "are issued in order and there is no branch prediction or speculative execution." All the machinery we named in the first chapter, the guessing and the running ahead, is simply absent. A thread on this machine does one thing and then the next.
+
+Now, how do blocks and multiprocessors meet? Here is the guide, and it is worth hearing whole. "When a CUDA program on the host CPU invokes a kernel grid, the blocks of the grid are enumerated and distributed to multiprocessors with available execution capacity. The threads of a thread block execute concurrently on one multiprocessor, and multiple thread blocks can execute concurrently on one multiprocessor. As thread blocks terminate, new blocks are launched on the vacated multiprocessors."
+
+Let me walk that, because it disposes of the alarm with which we began.
+
+The cast. A launch of a million threads, in three thousand nine hundred and seven blocks. A device of some number of multiprocessors. And a scheduler for the whole device, which deals out blocks, and which is not to be confused with the warp schedulers inside each multiprocessor.
+
+The scheduler takes the first block and gives it to a multiprocessor. That block will, in all but unusual cases, live its whole life there: all its threads run on that one multiprocessor, which is exactly what allows them to cooperate. It takes the second block and gives it to another multiprocessor, or to the same one if there is room. A multiprocessor may hold several blocks at once.
+
+It goes on dealing until every multiprocessor is full. *Full* has a precise meaning, to which we shall come: a multiprocessor can hold only so many threads at a time. The threads it holds are called its **resident** threads, and NVIDIA's guide to best practices puts their number, for modern devices, at up to two thousand and forty-eight. The figure differs from one compute capability to another, and the guide tabulates it.
+
+And then the scheduler stops, with most of the three thousand nine hundred blocks not yet begun. They are not running. They are not even waiting on the multiprocessors. They are simply a count of work not yet handed out.
+
+When a block finishes, its multiprocessor has room again, and the scheduler hands it the next block. And so on until the grid is exhausted.
+
+So the million threads never exist at once, sir. What exists at any moment is, on each multiprocessor, at most a couple of thousand threads; the best-practices guide works the example of a device with eighty multiprocessors and arrives at something over a hundred and sixty thousand threads active together. The rest of the million are an intention. That, on my reading, is the first reason a device thread is light: most of them, at any instant, have not started.
+
+The second reason is what happens to the threads that *have* started, and it is the mechanism behind something I asserted in the first chapter without explaining. I said that this machine, having declined to build great caches, deals with slow memory by running some other thread while one waits. Here is how.
+
+On the host, to switch from one thread to another, the processor must save the first thread's registers somewhere and load the second's. That is the expensive ceremony. On a multiprocessor there is no ceremony, because nothing is saved and nothing is loaded. Every thread that is resident on the multiprocessor has its own registers, in that register file of sixty-five thousand, for as long as it lives. The guide says so directly: the state of each warp "is maintained on-chip during the entire lifetime of the warp. Therefore, switching from one execution context to another has no cost."
+
+No cost. And so the multiprocessor switches constantly. That is the work of the **warp schedulers**, of which there are four. The guide's phrase is that "at every instruction issue time, a warp scheduler selects a warp that has threads ready to execute". Every time there is an instruction to issue, each scheduler picks whoever is ready. A thread whose bytes have not arrived is simply not picked, and loses nothing by it, and nobody else loses anything either. The guide calls this **hardware multithreading**.
+
+And it gives the numbers that make it matter, for an older generation than the H one hundred's, the one called Volta. The guide's word for such a wait is a *latency*. After an ordinary arithmetic instruction, a thread there must wait typically four clock cycles before it can use the result. But if what it needs is in the device's main memory, the guide says, "the latency is much higher: typically hundreds of clock cycles." Hundreds of cycles in which that thread can do nothing. A latency machine would have built great caches to avoid that wait. This machine fills the wait with other threads' instructions, and the wait is said to be hidden; the guide's phrase for the practice is latency hiding.
+
+But observe the condition, sir, for the rest of the chapter turns on it. The wait is hidden only if there are other threads ready. A multiprocessor with too few threads resident has nobody to turn to, and its arithmetic stands idle. How many threads are resident is therefore not a detail. It has a name, and it is the last thing we shall do today.
+
+### Part Three — The Warp
+
+I have been saying that the multiprocessor picks a *thread*. It does not, and I have been careful, where I quoted the guide, to let it say *warp*. Here is the third level, and it is the hardware's own.
+
+The programmer makes blocks. The multiprocessor, on receiving a block, cuts it into groups of thirty-two threads, and each group is a *warp*. You met the word in the first chapter, and its origin at the loom. Now its definition, very nearly in the guide's words: the multiprocessor "creates, manages, schedules, and executes threads" in groups of thirty-two parallel threads called warps.
+
+The cutting is entirely mechanical. The guide says that each warp "contains threads of consecutive, increasing thread IDs", the first warp beginning with thread zero. So in a block of two hundred and fifty-six threads, threads zero to thirty-one are the first warp, thirty-two to sixty-three the second, and so on: eight warps. The numbers meant are those thread I Ds, counted along the rows; so in a block of sixteen threads by sixteen, the first two rows are the first warp, the next two rows the second. Each thread has a fixed place in its warp, one of thirty-two, and the current guide has a name for the place: a **warp lane**. Lanes zero to thirty-one.
+
+And now the rule that gives the chapter its subject. A warp does not run its thirty-two threads as thirty-two separate programs. The guide: "A warp executes one common instruction at a time." One instruction is fetched, and all thirty-two lanes perform it together, each on its own data. Thirty-two additions, in thirty-two lanes, at one stroke, from one instruction. That is the loom, sir: the whole rank of the warp lifted in a single motion.
+
+The designers' name for this, which I gave you in the first chapter, is **single-instruction, multiple-thread**. The trade writes it by its four initials, SIMT, and you will meet it everywhere in the manuals. I shall generally say it in full.
+
+Why build it so? The guide does not argue the economics, so this much is my own gloss, though it follows from what we have seen. The costly part of a processor is not its arithmetic but the machinery that decides what the arithmetic shall do: fetching an instruction, decoding it, keeping track of where the program is. In a warp, that machinery is provided once and serves thirty-two lanes. It is the bargain of the first chapter carried to its conclusion: spend on arithmetic, and share everything else among as many threads as will hold still for it.
+
+*As will hold still for it.* There is the difficulty. For each of those thirty-two threads is, to the programmer, a free agent. You wrote the kernel as code for one thread. That thread may test its own data and go one way while its neighbour goes another. And the guide insists that this freedom is real: the threads of a warp "start together at the same program address, but they have their own instruction address counter and register state and are therefore free to branch and execute independently."
+
+So we have a contradiction to resolve. Thirty-two threads that must perform one common instruction at a time. And thirty-two threads that are each free to go their own way. Both are true. How they are reconciled is the next part, and it is not free.
+
+Before that, let me set this beside something you know. You have met vector instructions on the host: one instruction that adds eight numbers to eight numbers. That is called single instruction, multiple data, written SIMD, and the resemblance is plain. The guide draws the distinction carefully, and it is worth having. With vector instructions the programmer, or the compiler, must know the width of the vector and arrange the data to fit it. With a warp, you write code for one ordinary thread and never mention the number thirty-two at all. In the guide's words, such instructions "specify the execution and branching behavior of a single thread."
+
+And from that comes the most useful sentence in the whole section. "For the purposes of correctness, the programmer can essentially ignore the SIMT behavior; however, substantial performance improvements can be realized by taking care that the code seldom requires threads in a warp to diverge."
+
+For correctness, ignore the warp. For speed, never forget it. The guide offers a comparison from the host that you will recognise at once: it is like the cache line. You may write correct code without ever thinking of cache lines, and you cannot write fast code without them.
+
+One small consequence before we go on. Since a block is cut into warps of thirty-two, a block whose size is not a multiple of thirty-two leaves a warp partly empty. A block of a hundred threads makes four warps, and the fourth has only four threads in it: twenty-eight lanes that will carry nothing for the whole of the kernel. The first rule of choosing a block's size, in the guide to best practices, is therefore: make it a multiple of thirty-two. It gives two reasons, of which the second, something called coalescing, must wait for the fifth chapter. Our own kernels have used two hundred and fifty-six, which the guide calls "quite often a good value to start with".
+
+### Part Four — When Threads Disagree
+
+Now the reconciliation. Thirty-two threads, one instruction at a time, and a branch in the code at which some wish to go one way and some the other. This is called **divergence**, and I shall walk it slowly, because once you have seen it happen you will see it in every kernel you read.
+
+The cast, before anything moves. One warp: thirty-two threads, in lanes zero to thirty-one. A kernel that contains a branch: a fork in the road, if you like. At the branch each thread examines its own data, and takes either the first path or the second. Each path is some stretch of instructions; then the two paths rejoin, and the kernel continues.
+
+To make it concrete: suppose each thread is attending to one position in a batch of sequences, in training or in inference alike. Some positions hold real tokens and need the work done. Some hold padding, put there to make the sequences the same length, and need something else: a different, shorter treatment. Suppose that in our warp, lanes zero to nineteen hold real tokens, and lanes twenty to thirty-one hold padding. Twenty and twelve.
+
+It moves.
+
+All thirty-two threads arrive at the branch together, and all thirty-two perform the test together. That is one common instruction, and no difficulty arises. Twenty find that they want the first path. Twelve find that they want the second.
+
+Now the warp must issue its next instruction, and there is no single next instruction, for twenty threads want one and twelve want another. It cannot issue both. So it chooses. It takes the first path.
+
+It issues the instructions of the first path, one after another. The twenty threads in lanes zero to nineteen perform them. The twelve threads in lanes twenty to thirty-one do nothing. The guide's word for their condition is that they are **masked off**. They are not paused in favour of some other work. They occupy their lanes, the arithmetic in those lanes stands idle, and they wait.
+
+The first path ends. Now the warp goes back and takes the second path. It issues those instructions, one after another. The twelve threads perform them. And now it is the twenty who are masked off, occupying their lanes and waiting.
+
+The second path ends. The paths rejoin, all thirty-two threads are once more at the same place, and the warp, in the model at least, proceeds as one.
+
+That is the whole mechanism, and the guide states it in a sentence: "If threads of a warp diverge via a data-dependent conditional branch, the warp executes each branch path taken, disabling threads that are not on that path."
+
+Now count the cost, sir, because it is not what intuition expects. How long did the warp take to get through the branch? It took the time of the first path *plus* the time of the second. Not the longer of the two. The sum. Every thread in that warp waited through a path it did not take.
+
+And notice what did *not* matter. It did not matter that the split was twenty and twelve. Had it been thirty-one and one, the warp would still have run the first path, and then the second path for the benefit of a single thread, with thirty-one lanes idle throughout. One dissenter makes the whole warp wait. The cost of a path is paid by the warp if *any* of its threads takes it. And had the branch thirty-two ways out, with each thread taking a different one, the warp would run thirty-two paths, one after another, for one thread apiece.
+
+So here is the rule in a form you can carry. *A warp pays for every path that any one of its threads takes.* A warp whose threads all agree pays for one path. A warp with a single dissenter pays for two.
+
+And now the consequence that makes this a matter of programming and not merely of regret. The guide: "Branch divergence occurs only within a warp; different warps execute independently". Divergence is not a property of your data. It is a property of how your data is *arranged* among the warps.
+
+Take a batch in which exactly half the positions are real tokens and half are padding. Arrange it one way: the real ones first, then the padding. Then every warp, but perhaps one at the boundary, is of one mind. The warps of real tokens take the first path only; the warps of padding take the second path only. No warp pays twice.
+
+Arrange the same data another way: real, padding, real, padding, alternating. Now every single warp contains both, and every single warp runs the first path and then the second. Then the branch takes twice as long, whatever the two paths cost; and where the branch is most of the kernel, so does the kernel. The same threads, the same work, the same data. Twice the time. And what changed, once again, was where things were.
+
+That is not a figure I have measured, sir; it is what the mechanism implies, and the desk derives it. It is a model of instructions issued, and it leaves things out: a path that is waiting on memory, for one, is not delayed by idle lanes in the same way, since idle lanes ask for no bytes. At the bench there is a lab that takes two sets of flags, arranges the one three ways and the other two, and times them; it will tell you how near to twice your own card comes.
+
+Three qualifications, each of which you will need.
+
+First: not every branch diverges. If the paths are very short, a few instructions each, the compiler may not branch at all. It issues the instructions of both paths to every thread, and attaches to each a condition, so that a thread performs only the ones that are its own. This is called **predication**, from predicate, and it is not to be confused with the prediction of branches, which this machine does not do. The guide to best practices says that for branches of just a few instructions divergence "generally results in marginal performance losses". So a small conditional, the choosing of one number or another, is nothing to fear. It is a branch with real work down each path that costs.
+
+Second: a loop is a branch too. If each thread runs a loop, and the threads of a warp need different numbers of turns, then the threads that finish early are masked off while the others go round again. A warp runs for as long as its longest-running thread. Think of a batch of sequences of very different lengths, one thread to a sequence, whether they are examples in a training batch or requests at inference: thirty-one short ones wait for the one long one. We shall meet that again when we come to decoding for many contexts of many lengths, and it is one reason that the arrangement of a batch is never an indifferent matter.
+
+Third, and this is about the hardware's history. On devices from the generation called Volta onward, the guide describes something named **independent thread scheduling**. Each thread keeps its own record of where it is in the program, and the hardware may regroup the threads of a warp as it sees fit.
+
+You should know the term, and two things about it. One: it does not, so far as I read the guide, abolish the cost. An instruction is still issued to a group of threads that agree, and threads who disagree still take turns. Two: on such devices a warp is not obliged to come together again the moment the paths rejoin, as it did in my walk; the guide to best practices says it may remain divided for a while. So my rule is a floor on those devices, and not the whole bill.
+
+And the current guide adds a caution: to exploit knowledge of how warps are really carried out by the hardware, it says, "is discouraged". Write for the model.
+
+For correctness, ignore the warp. For speed, never forget it.
+
+### Part Five — Occupancy
+
+One thing remains, and it is the condition I left hanging in the second part. The multiprocessor hides the wait for memory by turning to another warp. That works only if another warp is there. How well supplied a multiprocessor is with warps is called its **occupancy**.
+
+The definition is NVIDIA's, from its guide to best practices: "Occupancy is the ratio of the number of active warps per multiprocessor to the maximum number of possible active warps." A multiprocessor that could hold sixty-four warps and holds forty-eight has an occupancy of three quarters.
+
+And the same guide says why it matters, in a sentence that ties this chapter to the first: "executing other warps when one warp is paused or stalled is the only way to hide latencies and keep the hardware busy." The only way, sir. There is no great cache to fall back on. Either another warp is resident and ready, or the arithmetic waits.
+
+So what decides how many warps a multiprocessor holds? Four budgets: threads, blocks, registers, and shared memory. A block must fit within all four before it is admitted. I shall take them one at a time.
+
+The first budget is threads. A multiprocessor has a maximum number of resident threads: in the example the current guide works, which I shall borrow, two thousand and forty-eight, which is sixty-four warps. Launch a kernel with blocks of seven hundred and sixty-eight threads, which is twenty-four warps to a block. Two such blocks are forty-eight warps, and fit. A third would make seventy-two, and does not. So two blocks are resident, and the occupancy is forty-eight warps of a possible sixty-four: three quarters. A quarter of the multiprocessor's capacity for warps is unused, not because anything is scarce but because blocks come only in whole numbers.
+
+The second budget is blocks. A multiprocessor will hold at most so many blocks at a time, whatever their size: in the guide's example, thirty-two. So launch the same kernel with tiny blocks of thirty-two threads, one warp each. Thirty-two blocks are admitted, and no more. That is thirty-two warps where sixty-four would fit, and the occupancy is one half. Blocks too large waste capacity at the edges; blocks too small exhaust the allowance of blocks. The advice of the guide to best practices is a middle course: from one hundred and twenty-eight threads to a block, up to two hundred and fifty-six, as a place to begin.
+
+The third budget is registers, and it is the one the programmer does not directly control. Recall the file of registers: sixty-five thousand five hundred and thirty-six to a multiprocessor. Every resident thread must be given its own, for as long as it lives; that was the price of switching at no cost. How many a thread needs depends on the kernel: the compiler decides it, according to how many values the thread must keep in hand at once.
+
+Do the division. Sixty-five thousand five hundred and thirty-six registers, among two thousand and forty-eight threads, is thirty-two registers apiece. So a kernel that needs no more than thirty-two registers to a thread can fill the multiprocessor. A kernel that needs sixty-four can fill only half of it, for the registers run out when half the threads have been given theirs. The best-practices guide draws the same conclusion: for full occupancy, on such a device, each thread can use at most thirty-two registers.
+
+There is the trade, sir, and it is a real one. A more elaborate kernel keeps more values in hand, wants more registers to a thread, and so admits fewer threads to the multiprocessor. Richness in each thread is paid for in the number of threads.
+
+The fourth budget is the small fast memory that the threads of a block share. Each block takes its portion, and when the portions are gone no further block is admitted. We have not used that memory yet, so I name the budget now and shall price it when we do.
+
+Four budgets: threads, blocks, registers, shared memory. A block is admitted only while all four have room, and the occupancy is whatever results.
+
+Now a caution, because occupancy is a figure that people chase, and the guide to best practices warns against chasing it. "Higher occupancy does not always equate to higher performance", it says; there is a point beyond which more warps buy nothing. And then the other half: "low occupancy always interferes with the ability to hide memory latency".
+
+Set that beside the roof of our last chapter and you will see at once which kernels care. A kernel that is compute bound, with its bytes close at hand, waits only those few cycles between arithmetic instructions. The older guide does the reckoning for that Volta generation: four schedulers, each wanting an instruction to issue in each of four cycles, are satisfied by sixteen warps. But a kernel that is memory bound is, by definition, a kernel that waits for memory, for hundreds of cycles at a time. That is the kernel that needs a multiprocessor full of other warps to turn to. Under the slope of the roof, occupancy is what keeps the memory busy.
+
+And there, sir, is the chapter's argument in one line, joined to the course's. The warp exists so that control may be shared; the many resident warps exist so that the wait for bytes may be hidden. Both are arrangements for a machine in which arithmetic is plentiful and everything else is not.
+
+A last word, on something new. The current edition of NVIDIA's guide describes, beside everything I have told you today, a second way of writing kernels, which it calls the *tile* programming model. In it the programmer does not write code for one thread at all. One writes for a whole block, in terms of operations on collections of data that the guide calls tiles, and the compiler decides how many threads there shall be and what each shall do. The guide notes the consequence that concerns us: in such a kernel, it says, "there is no concept of warp divergence." It does not replace what we have learned; the guide is plain that both ways of writing rest on the same multiprocessors, blocks and grids. When we come to ask who writes kernels nowadays, we shall take it up.
+
+### The Bill
+
+The account, sir.
+
+A launch is organised three levels deep. The programmer gives the execution configuration: a grid of thread blocks, all of one size, each of at most one thousand and twenty-four threads. Within a block, threads may cooperate, and so a whole block lives on one streaming multiprocessor. Between blocks they may not, and so blocks may be run in any order, on any multiprocessor, as room allows. Every thread finds its place from four things it is told: the thread index, the block index, the block dimensions and the grid dimensions. Block index times the size of a block, plus thread index.
+
+The device is an array of streaming multiprocessors, each a great deal of arithmetic and a file of sixty-five thousand registers. Blocks are dealt out to multiprocessors until each is full, and the rest wait their turn; so the million threads of a launch are never alive at once. Those that are alive keep their registers for life, so that to switch from one to another costs nothing, and the multiprocessor switches at every instruction to whoever is ready. That is hardware multithreading, and it is how the wait for memory is hidden.
+
+The multiprocessor cuts each block into warps of thirty-two threads, in lanes zero to thirty-one, and a warp executes one common instruction at a time: single-instruction, multiple-thread. Its price is divergence. When the threads of a warp disagree at a branch, the warp runs each path in turn with the other threads masked off, and so a warp pays for every path that any one of its threads takes. One dissenter costs as much as sixteen. Divergence belongs to the arrangement of the data among warps, and a branch over data arranged so that warps agree can take half the time of the same branch over the same data arranged so that they do not.
+
+And occupancy is the number of warps resident on a multiprocessor, as a fraction of the most it could hold. Four budgets limit it: threads, blocks, registers, and shared memory. On the devices we discussed, thirty-two registers to a thread fill a multiprocessor, and sixty-four fill half of it. Low occupancy hurts most where the wait is longest, which is under the slope of the roof.
+
+In bytes and operations, today's bill is of a different kind from the last two. Nothing in this chapter moved a byte more or did an operation more. What it priced is idleness: lanes masked off while a warp runs somebody else's path; lanes empty in a warp that was never filled; a multiprocessor with nobody to turn to. On a machine of plentiful arithmetic, that is what there is to waste.
+
+For correctness, ignore the warp. For speed, never forget it.
+
+The reading. NVIDIA's programming guide, in its current edition, the sections on thread blocks and grids, on warps, and on the hardware model: now you will know every term in them. Its older edition, the chapter called "Hardware Implementation": three pages, denser and better, and the source of most of what I have quoted. And the guide to best practices, its chapter on execution configurations, for occupancy and for the rules of thumb about the size of a block.
+
+At the desk you will find the hierarchy drawn, a kernel in two dimensions with its launch, a kernel with a branch and one of its warps traced through it, the cost of divergence derived, and occupancy worked through the maker's own examples, one of which the simple arithmetic gets wrong until a rule from the maker's own calculator is added, as the desk shows. At the bench there are two labs for the device. In the first, every thread writes down who it is, and the bookkeeping is checked. In the second, the same work is arranged among the warps in different ways, and timed under each.
+
+Next time we turn round and look at the host. A kernel does not launch itself. Something on the host must start it, hand over its arguments, and at some point wait for it; and in a training loop or a serving engine that something is a program written in Python, of all things. How a slow language manages to drive a fast machine, and where it must stop and wait, is the fourth chapter.
+
+Mind where the bytes are, sir.
+
+*— End of Chapter Three.*
+
+## Episode 4 — Chapter Four — The Launch
+
+*Warp and Weft — An Audio Course in GPU Programming*
+
+### Two Point Nine Microseconds
+
+Good day, sir.
+
+In two thousand and nineteen Alan Gray, writing on NVIDIA's pages for developers, published a small experiment that I should like you to keep in mind for the whole of this chapter. He took a kernel so slight that the device finished it in two point nine microseconds. A microsecond is a millionth of a second; the device was doing its part in under three of them.
+
+Then he measured how long that kernel actually took, from the point of view of the program that used it: launch it, wait for it to finish, launch the next. And the answer was nine point six microseconds for each kernel. The device was working for less than a third of the time. For the other two thirds it was idle, and it was idle because of what was happening on the host.
+
+So he changed one thing. He stopped waiting after every kernel, and waited instead once for every twenty. The time for each kernel fell from nine point six microseconds to three point eight.
+
+Then he changed a second thing, which is the subject of the fourth part of this chapter, and it fell to three point four.
+
+Three figures, sir: nine point six, three point eight, three point four, against two point nine of real work. By the end of today you will be able to say what each of the three differences was made of, and how far to trust the saying. For we have spent three chapters on the device, and it is time to turn round. A kernel does not launch itself. Something on the host must start it, and hand it its arguments, and at some point wait for its results; and in a training loop, or in an engine that serves a model, that something is a program written in Python. How a slow language drives a fast machine, and exactly where it must stop and wait, is the fourth chapter.
+
+### Part One — The Host Does Not Wait
+
+Begin with the single fact on which everything else rests. When the host launches a kernel, it does not wait for the kernel to run.
+
+That is not how a function call behaves anywhere else in your experience, so let me state it with care, in NVIDIA's own words. There is a class of calls by which the host commands the device, and the launch of a kernel is one of them, which, the guide says, "return control to the host thread before the device completes the requested task." The current edition goes further: such a call may return, it says, before the operation has even *started*.
+
+A call of this kind is called **asynchronous**, and a launch is asynchronous. What the host does, when it launches a kernel, is not to run it but to write it down. It adds an entry to a list of work: this kernel, with these arguments, on a grid of this size. And then it carries on with the next line of its own program, at once. The device takes entries from the list and performs them, in its own time.
+
+The list has a name. It is a **stream**. You met the word in our first chapter, in an older language, where a stream was a collection of data; this is a different thing, and the guide defines it as "a sequence of commands" that "execute in order". The current edition gives the image I shall use: a stream operates "like a work-queue". And the trade has a verb for putting work into it, which is to **enqueue**: the host enqueues a launch, and the device, later, executes it. I shall say *write down* as often as *enqueue*, because writing down is what it amounts to.
+
+Two properties of a stream matter. The work in it is done in the order it was enqueued; nothing, in the current edition's phrase, can leap-frog. And the host does not wait for any of it.
+
+There is a stream that exists without your asking, the **default stream**, and if you launch kernels and say nothing about streams, as we have done at the bench, that is where they go. A program may make more streams, to have several queues of work the device may interleave; we shall want one of our own only once today.
+
+One more piece of furniture, and then the consequence. Before the host can command the device at all, there must be a **context**: the device's counterpart of a process on the host, which the guide describes as "analogous to a CPU process", and which holds everything a program owns on the device. You need never make one yourself. It is created the first time your program touches the device, and that creation is slow: the documentation of CuPy, the library through which we launch kernels at the bench, warns that the first call "may take several seconds". That is why our labs always run a kernel once before they time it. The first launch pays for the context and for compiling the kernel, and is no guide to the second.
+
+Now the consequence, and it is the answer to a question you may have been too polite to ask. *How can a Python loop drive a graphics processor?* Python is, among programming languages, not quick. A training loop written in it runs a great many lines of interpreted code for every step. And yet nobody rewrites the training loop in something faster. Why not?
+
+Because of what we have just said. The loop does not *do* the work. It writes the work down. While the device is busy with the kernels of one layer, Python is already writing down the kernels of the next. If the device takes ten milliseconds over a step's worth of kernels, and Python takes one millisecond to write them all down, then Python finishes writing long before the device finishes working, and its slowness costs nothing whatever. The host is ahead, and so long as the host stays ahead, the device never waits for it.
+
+That, sir, is the principle of the whole chapter, and I shall put it as a rule. *The host must stay ahead of the device.* Everything that follows is a list of the ways in which it fails to.
+
+### Part Two — Where the Host Must Wait
+
+The first way is the plainest. Sometimes the host stops and waits on purpose.
+
+To wait for the device is to **synchronize** with it. There are calls for the purpose, of several widths: one that waits for everything the device has been asked to do, one that waits for a single stream, and ways of merely asking whether the work is done without waiting at all. The current guide's advice is to choose the narrowest that will serve; and elsewhere it has a sentence I should like you to keep: "Synchronization of any kind should be delayed as long as possible."
+
+Why delayed? The guide's own reason is that a wait gets in the way of the device doing several things at once. Mine, for today, is plainer: a wait throws away the host's head start. While the host waits, it enqueues nothing. When the device finishes, the queue is empty, and the device now waits in its turn, while the host comes back from its wait, and runs its interpreted lines, and gets round to writing down the next kernel. Every wait is a moment at which the two machines are brought level, and from level, the slower one sets the pace.
+
+Now here is the difficulty, and it is why this is worth a chapter. Most of the synchronization in a real program is not written as synchronization. Nobody calls the function named synchronize in the middle of a training loop. The waits are hidden inside innocent lines.
+
+Consider what it means to *look* at a result. A number computed on the device lives in the device's memory. If the host wants to print it, or compare it with something, or decide what to do next on the strength of it, the number must be brought to the host, and it cannot be brought until it exists, and it does not exist until every kernel ahead of it in the queue has run. So any line of the host's program that needs the *value* of something computed on the device is a wait, whatever it looks like.
+
+The framework in which a great many such loops are written is PyTorch, and its own tuning guide gives the list, which is short and worth having by heart. Printing a tensor that lives on the device. Asking for its value as an ordinary number. Copying it back to the host. And, the one that catches people, any ordinary branch in the Python that depends on a result from the device: *if the loss has become not a number, stop*. Each of these is a synchronization in disguise. The tuning guide's instruction is to avoid them where one can, "to let the CPU run ahead of the accelerator as much as possible".
+
+Let me walk it on a training step, slowly, so that you can see the head start being built and thrown away.
+
+The cast. The host, running a loop in Python. The device. And between them a stream, which is a queue.
+
+The step begins. The host works through the forward pass, layer by layer, and for each layer it enqueues a few kernels: it writes them into the stream. It does not wait. By the time it has written down the last layer, the device has perhaps finished the first few. The host is ahead.
+
+The host enqueues the kernel that computes the loss. It is still ahead.
+
+Now suppose the next line of the loop prints the loss, so that the operator may watch it fall. To print it the host needs its value. The host stops. It waits while the device works through the entire forward pass. Its head start is gone.
+
+The device finishes the loss. Now the device stops, for the queue is empty, and the host comes back from its wait, prints its line, and begins to enqueue the backward pass. For that interval nothing is running on the device at all.
+
+Remove the printing, or do it once in a hundred steps, and the picture changes. The host writes down the forward pass, the loss, the backward pass, the optimizer's update, and goes straight on to write down the forward pass of the *next* step, while the device is still working through this one. The queue is never empty. The device never waits.
+
+One line, sir. That is all the difference there was.
+
+Now the same thing in inference, where it is harder to avoid, and where the engines have had to be ingenious.
+
+When a model generates text, the host has a real decision to make after every single token. Let me walk one step of it, as I walked the training step.
+
+The cast is the same, with one addition. The host, which here is the serving engine, and much of it written in Python. The device. The stream between them. And the batch: the requests now being answered, each of them one token longer after every step.
+
+The step begins. The host enqueues the kernels of one decoding step, for the whole batch. The device executes them, and at the end of them there is a new token for each request, in the device's memory.
+
+Now the host has questions. Has this request produced its closing token, or run to its limit? If it has, it must leave the batch. Are there new requests waiting to join? Those are questions for the host, and to answer the first of them it needs the tokens, which are on the device. So it copies them back; and that copy is a synchronization. The host waits for the step to finish.
+
+The tokens arrive. And now the device is idle, for the queue is empty, while the host examines each request, makes up the next batch, and prepares its inputs. Only then does it enqueue the next step.
+
+So the loop of generation has a synchronization built into its very structure, once for every token, and after each one a stretch of work on the host during which the device has nothing to do. At decode a step is short, so that stretch is a large part of it.
+
+The people who build the serving engines have published what they found, and what they did. The authors of one, called vLLM, published a profile in two thousand and twenty-four in which scheduling — gathering the results of the last step, choosing the requests for the next, and preparing their inputs — took twenty-nine percent of the engine's whole running time. And of what happened after each token they wrote exactly what we have just walked: the engine "moved the model output from GPU to CPU, checked the stopping criteria to determine if the request had finished, and then executed the next step."
+
+They report two remedies, and both are the principle of this chapter. For the scheduling, they had the host schedule once and the device run several steps on end, without waiting for the host between them; they call it multi-step scheduling. For the looking, they stopped examining each token before starting the next step: from that version the engine examined the output of one step *while the device was executing the following one*. The price is stated honestly: a request that has in fact finished is run for one step more than it needed, because nobody had yet looked. The gain is that the device is not kept waiting.
+
+The authors of another engine, SGLang, describe the same idea from the other side: "we can overlap the CPU scheduling with the GPU computation", they write, and their scheduler "runs one batch ahead".
+
+One batch ahead, sir. *So that is why a serving engine overlaps its scheduling with the previous step.* It is the host, having been dragged level by a wait it cannot remove, contriving to get ahead again.
+
+Before we leave waits, one practical warning, which concerns anybody who has ever timed anything. If you start a clock, launch a kernel, and stop the clock, you have not timed the kernel. You have timed the writing down of it. The kernel may not have begun. PyTorch's notes say so in terms: measurements taken without synchronizing "are not accurate"; and CuPy's documentation calls it a common pitfall. To time work on the device you must synchronize before you stop the clock; and a wait, as we have seen, is itself something that changes what you are measuring. There is a finer instrument, the **event**: a marker placed in the stream like any other work, and complete when everything ahead of it is complete. The time between two of them can be asked for afterwards, and PyTorch's notes offer that as the alternative. Every lab at our bench synchronizes before it reads the clock, and now you know why.
+
+### Part Three — What a Launch Costs
+
+The second way the host falls behind needs no wait at all. It is simply that writing a kernel down is not free.
+
+What does it cost? NVIDIA's documentation for TensorRT, its runtime for inference, gives the order of it: each launch, it says, "costs on the order of microseconds of host time". Microseconds. That sounds like nothing, and for most of what we have discussed it is nothing: a matrix multiplication that takes ten milliseconds does not notice three microseconds spent launching it.
+
+But go back to Gray's kernel, which the device finished in two point nine microseconds, and now you can read his three figures.
+
+In the first arrangement he waited after every kernel. So for each kernel the host enqueued it, waited for it, came back, and went round again, and nothing overlapped with anything. The whole cost of every launch, as he puts it, was "fully exposed". Nine point six microseconds, of which the kernel was two point nine.
+
+In the second he waited only once in twenty. Now, within each twenty, the host could enqueue the next kernel while the device ran the last, and in his words the overhead of launching was "hidden behind kernel execution". Three point eight microseconds.
+
+But notice, sir, that three point eight is still more than two point nine. Nineteen waits in twenty have gone, and the device is still idle for a quarter of the time. Why? Gray says only that there is still some overhead in launching so many kernels one by one. The simplest reading, and it is mine and not his, is this. Set his first two figures side by side and they say that the host needed about three and a half microseconds to enqueue one kernel, and the device could finish one in two point nine. So even with nothing to wait for, the host could not enqueue kernels as fast as the device could run them. The device was now waiting not for a decision but simply for the host to finish writing. The host was not ahead. It could not get ahead.
+
+There is the rule again, in arithmetic. When nothing waits, the pace is set by whichever is slower: the host writing a kernel down, or the device performing it. If the kernels are large, the device is slower, the queue lengthens, and the host's cost vanishes. If the kernels are small, the host is slower, the queue is always empty, and the device idles between kernels however fast it is.
+
+The TensorRT documentation has a name for a workload in the second condition, and it is a good one: it is **enqueue-bound**, bound by its enqueue time, the time the host takes to put work in the queue. It says plainly what follows: if that time is longer than the time the device takes to compute, the device "can be underutilized", and the throughput can be "dominated by host-side overhead."
+
+So we have a second pair to set beside the pair of our second chapter. There, a kernel was memory bound or compute bound. Here, a whole program is bound by the device or by the host. And the question to ask of it is the same kind of question: which of the two is it waiting for?
+
+When is a program bound by the host? When its kernels are many and small. And that describes two situations you will recognise, one from each workload.
+
+In inference: decoding for a small batch. A step there is a great many kernels, and apart from the large multiplications that must read the weights, each works on a handful of tokens and is soon over. The TensorRT documentation says of any model made of many small kernels that the overhead of launching them "can exceed the actual GPU work and become the bottleneck".
+
+In training: a run spread across very many devices. Give each device a small enough share of the batch, and each device's kernels become short, and the same thing happens. An article on PyTorch's own pages reports that case from training runs on hundreds and thousands of devices, where, it says, the time of each operation "diminishes to just a few microseconds" and the delays in submitting work "often lead to low utilization of the GPU".
+
+The same article gives the general statement, and it serves for both workloads. The host's work for each kernel is a fixed cost; the device's grows with the size of the batch. So at large batch sizes the host's overhead "is a negligible percentage of total run time", but at small batch sizes it "can become larger than GPU run time", and then, in its words, "GPUs go idle between kernel calls."
+
+And in a framework the cost of a launch is a good deal more than the few microseconds the driver takes. Before a kernel can be enqueued, the framework must work out what shape its result will have, choose which kernel to use, find memory for the output, and prepare the arguments; some of that is done in Python, and more in the framework's compiled code beneath it. All of it is host time, spent once for every kernel, every step, though the answer is the same every time.
+
+Which suggests the remedy.
+
+### Part Four — The Captured Graph
+
+If the host writes down the same list of kernels on every step, with the same arguments, why write it down every time?
+
+That is the whole idea of a **CUDA graph**. The guide describes it as "a series of operations, such as kernel launches, connected by dependencies, which is defined separately from its execution." Defined once; executed many times. And it gives the reason in a sentence that could stand as this chapter's text: for a kernel "with a short execution time, this overhead cost can be a significant fraction of the overall end-to-end execution time."
+
+There are three stages, and the guide names them: definition, instantiation, execution. I shall walk them.
+
+Definition. The easiest way to define a graph is to have a stream take down what you launch into it, and this is called **stream capture**. You tell a stream to begin capturing. Then you run your step exactly as you always do: the same Python, the same launches. But while the stream is capturing, nothing runs. The guide says that work launched into the stream "is not enqueued for execution. It is instead appended to an internal graph". The host goes through all its motions and the device does nothing; what is produced is a list of which kernels were launched, with which arguments, in what order. Then you tell the stream to stop capturing, and it hands you the graph. One stream may not be captured, and it is the default one, which our bench has used for everything until now; so here, for once, we make a stream of our own.
+
+Instantiation. The captured graph is prepared for use. Everything that can be worked out in advance is worked out now, once, with the aim, as the guide has it, "of minimizing what needs to be done at launch."
+
+Execution. From then on, a whole step's worth of kernels, however many there are, is put on the device with a single call from the host. PyTorch's notes describe what is skipped: a replay "skips all layers of argument setup and kernel dispatch", in Python, in the framework's compiled code and in the driver alike.
+
+So the host's cost for a step falls from one launch for every kernel to one launch in all. That is what a captured graph saves. And I should like you to be exact about it, because the saving is often misdescribed. It saves *host* time. It does not make a single kernel run faster, or hardly: the framework's own account is that kernels in a replay run "slightly faster", "but eliding CPU overhead is the main benefit." A graph helps a program that is bound by the host. A program that is bound by the device, with large kernels and a full queue, gains next to nothing from it, because the host's cost was already hidden.
+
+And look again at Gray's last figure. Waiting once in twenty, and launching each kernel: three point eight microseconds a kernel. Waiting once in twenty, and launching the twenty as one graph: three point four. A real gain, and a modest one; most of the fall from nine point six was got by ceasing to wait after every kernel, and not by the graph at all. It is easy to credit the graph with both.
+
+And three point four is still not two point nine. What is the last half microsecond? Gray puts it down to "the necessary steps required to launch each graph". Half a microsecond a kernel is ten microseconds for every twenty, and on the same simple reading that is one launch of a graph and one return from a wait, shared among twenty kernels. So there are your three differences, sir. The first was waiting after every kernel. The second was a host that could not enqueue as fast as the device could run. The third is what remains when twenty launches have become one. I give you that as a reading and not as a finding: it is three unknown costs fitted to three figures, and a fit of that kind can never be wrong, which is exactly why it proves nothing. But it tells you where to look.
+
+Now the price, for there is one, and you can deduce it from what a graph is. A graph is a recording. It replays the same kernels, with the same arguments. The framework's notes add the detail that pinches: for a pointer argument, one that says *where* some data lives, the same argument means the same place in memory. A replay reads its input from exactly where the input was when the recording was made, and writes its output exactly where it wrote before.
+
+Three consequences.
+
+First, to run the graph on new data you do not hand it new data. You copy the new data into the old place, replay, and read the result from the old place.
+
+Second, the shapes must not change. A batch of a different size is a different list of kernels with different arguments, and the recording does not fit it. The engine SGLang, which uses graphs at decode, deals with this bluntly: it takes a list of batch sizes, and captures a graph for each of them in advance.
+
+Third, and this one follows from the whole of our second part: there can be no wait in the middle. A recording cannot contain a decision by the host, because during the recording there was nothing to decide upon; nothing had run. The framework's list of what a captured step may not contain reads like our list of synchronizations in disguise. Nothing that brings a value back to the host. No branch in the Python that depends on what the device computed. No shapes that vary.
+
+So a graph and a wait are opposites, sir. A wait is the host insisting on a say in what happens next. A graph is the host agreeing in advance to have no say at all until the recording has played. At least one serving engine, SGLang, uses them by default at decode, where the kernels are small and the batch is known; the framework offers them for training too, where one may capture a model's forward pass and its backward pass. In both, the step must be one that could have been written down beforehand, complete.
+
+### Part Five — Feeding the Loop
+
+There is a third way for the host to fall behind, and it has nothing to do with kernels. The device must be given something to compute *on*.
+
+In inference the supply is requests, and we have seen how an engine keeps a batch ready. In training the supply is data, and it is prepared on the host: read from storage, decoded, cut and shuffled and assembled into batches. That is honest work, and for some kinds of data, images above all, a great deal of it. If the device finishes a step and the next batch is not ready, the device waits, and no cleverness about queues and graphs will help, because there is nothing to put in the queue.
+
+PyTorch's tool for this is called the **data loader**, and its default behaviour is the instructive part. By default it prepares each batch in the same process that runs the training loop, at the moment the loop asks for it. The tuning guide spells out what follows: "the main training process has to wait for the data to be available to continue the execution." And while the host is preparing a batch, it is enqueuing nothing.
+
+What that costs depends on whether the loop also waits for the device. Suppose it does: suppose it looks at its loss on every step. Then the round is: prepare a batch; launch a step; wait for it; prepare a batch. Nothing overlaps, the two times add, and you will see at once that this is the first arrangement of Gray's experiment over again, at a thousand times the scale.
+
+Suppose it does not wait. Then the device runs one step while the host prepares the batch for the next, which is better. But the host is still one process, preparing one batch at a time; and if a batch takes it longer than a step takes the device, the device finishes, finds the queue empty, and idles until the batch is ready. The host is behind, and alone it cannot catch up.
+
+So the remedy is the same remedy, get ahead, and here it means more hands. The data loader can be told to use a number of separate worker processes, which prepare batches *in advance*, several at a time, while the device is busy with earlier ones. They are separate processes and not threads, for a reason peculiar to Python that you know by the name of the global interpreter lock. With enough workers, a prepared batch is always waiting when the loop asks, and the device is not kept idle.
+
+How many is enough? The arithmetic is a child's. If a batch takes forty milliseconds to prepare, and the device needs ten to consume one, then a single process, whether it is the loop itself or one worker, keeps the device busy a quarter of the time at best, and four workers keep it busy all the time. Fewer than four, and the loader sets the pace of the whole training run, however fast the card.
+
+There is one last link in that chain, and I shall only name it today. A prepared batch is in the host's memory and must be copied to the device's. That copy, too, can be made without the host waiting, but only if the host's memory has been specially marked so that the operating system will not move it: such memory is called **pinned**, or page-locked. The framework's documentation says copies from it "are much faster", and the reason belongs to our next chapter, which is about memory, and where we shall see that the copy from an ordinary region is in fact two copies.
+
+So there are three things the host must supply, sir, and it must supply each of them ahead of time. The kernels, written into the queue before the device is ready for them. The decisions, made a step in advance, or made beforehand once and for all in a recording. And the data, prepared by workers while the device is busy. Fail in any one, and all the arithmetic we priced in the second chapter sits waiting for a line of Python.
+
+### The Bill
+
+The account, sir.
+
+A launch is asynchronous. The host does not run a kernel; it writes it into a stream, which is a queue of work performed in order, and returns at once. The device works through the queue in its own time. This is why a slow language can drive a fast machine: so long as the host writes faster than the device works, the host's slowness is hidden.
+
+The host must stay ahead of the device, and there are three ways it falls behind.
+
+It waits. To synchronize is to throw away the host's head start, and most synchronizations are hidden in innocent lines: printing a result, asking for its value, copying it back, branching on it. In a training loop one such line can idle the device for part of every step. In generating text a synchronization is built into every token; one serving engine gets round it by looking at a step's output while the device runs the next, and another by running its scheduler a batch ahead.
+
+It is too slow at enqueuing. Each launch costs the host something of the order of microseconds, and a framework adds more. When kernels are small and many, as in decoding for a small batch, or training spread thin across many devices, the device finishes each before the next is written, and idles between them. The remedy is the CUDA graph: capture a step's launches once, and thereafter replay the whole of it with one call. It saves host time and nearly nothing else, and it requires a step with fixed shapes, fixed places in memory, and no waits.
+
+And it fails to feed the loop. A data loader that prepares each batch only when asked can supply them no faster than one process can prepare them, and if the device is quicker than that, it idles; workers that prepare batches ahead of time, and enough of them, keep it fed.
+
+In bytes and operations, today's bill is the strangest yet, for it is paid entirely on the wrong machine. Not one operation in this chapter was arithmetic on the device. Every cost was time on the host, during which the device's arithmetic, and its memory, and everything we priced in the last three chapters, stood unused. The measurement we began with says it exactly: two point nine microseconds of work, in nine point six of time.
+
+The host must stay ahead of the device.
+
+The reading. Alan Gray, "Getting Started with CUDA Graphs", on NVIDIA's developer pages, from two thousand and nineteen: short, with the experiment I have described and the code for it. NVIDIA's programming guide, the section on asynchronous execution in the current edition, or on asynchronous concurrent execution in the older, which is the better of the two on streams. PyTorch's note called "CUDA semantics", the parts on asynchronous execution and on graphs; its performance tuning guide, for the list of lines that synchronize; and the article on its own pages called "Accelerating PyTorch with CUDA Graphs". NVIDIA's documentation for TensorRT, where the enqueue-bound workload has its name. And the two accounts by the builders of serving engines, vLLM and SGLang, both of two thousand and twenty-four, for the principle applied under pressure.
+
+At the desk you will find a training step and a decoding step each drawn as launches, with the host and the device on separate lines so that you can see who is waiting for whom; the arithmetic of the three ways of falling behind; and a recording made and replayed. At the bench there are three labs for the device, and one for the pencil, which does the chapter's arithmetic. Of the three, one measures what a launch costs and shows the clock that was stopped too soon. One captures a graph and replays it. And one starves the device with a slow loader and then feeds it.
+
+Next time we go back to the device, and to the subject this course is named for. We have said for four chapters that what matters is where the bytes are. It is time to say where they can be: the registers, the shared memory of a block, the caches, the device's own great memory, and the host's beyond it; what it costs to reach each one; and why the same bytes, reached in a different order, can cost many times as much.
+
+Mind where the bytes are, sir.
+
+*— End of Chapter Four.*
+
+# Part Two — The Desk Volume
+
+## How to Use This Volume
+
+Each chapter of this volume is the desk companion to one chapter of the audio course, and each is written to stand on its own. A chapter walks its ground in the order the course walks it, in one narrated pass — the same story, told for the page, with less conversation and more derivation — and the apparatus is set where the story reaches it: a definition where a term is first needed, a derivation immediately after the claim it supports, a kernel at the point where its procedure is described, and its bill directly beneath it. The chapters are of very unequal length, by design: each is as long as its matter, and no chapter has been stretched to match a neighbour.
+
+The division of labour between the two registers is strict in one respect. *Code is never read aloud.* The audio gives a kernel as a procedure — who holds what, what moves, in what order — and this volume gives the kernel itself. The teaching dialect is NVIDIA's CUDA, because the maker's manuals and the kernels in production use speak it; a kernel is written in CUDA C++ and, at the Bench, launched from Python.
+
+Four kinds of box recur. A *kernel box* holds a kernel in full, with the line that launches it. A *bill box* states what a kernel costs: the bytes it moves to and from memory, the arithmetic operations it performs, and the ratio of the second to the first, its *operational intensity* — the number that says which part of the roofline the kernel sits under. A *trace box* follows a warp, a tile or a launch step by step. And a *model box* declares a cost model: every bill is relative to a decision about what is counted and what is ignored, and each model stands immediately before the first claim it governs. Boxes and exhibits are numbered by hand in the order of the text, and a citation of one is a link to it.
+
+The course's two images — the *loom*, for threads that move together and what is passed between them, and the *roof*, for the bound a kernel climbs toward — are standing vocabulary here, always beside the terms of the field and never in their place. The loom is the field's own image: a warp of threads is named for weaving.
+
+The course treats training and inference as two workloads on one device, and neither as the default. A mechanism is shown on whichever workload shows it best, and the instrument of Chapter 2 is applied to both from the start.
+
+*The Bench* has labs of two kinds. A *pencil lab* needs no graphics card: it is arithmetic done by a script, it runs on any ordinary computer in seconds, and every number it feeds to an exhibit is copied from its output. A *device lab* needs a graphics card, and says which is the least that will do. Each device lab checks itself — it asserts what must hold on any device and prints what it measures beside the range or the ordering expected — and each carries a status: *authored, unverified* until it has been run on a device, and thereafter *verified*, with the device and the date. No measured figure appears in this volume before the lab that produces it has been verified; until then the text states an ordering or a bound derived on the page, and an exhibit that depends on a measurement is marked *awaiting the device run*. Figures that describe a particular card are quoted from its maker's own page, and say so.
+
+Each narrated body closes with *The Bill*: what the chapter's mechanisms cost, in bytes moved and operations done. Then come the problems, in three tiers. Tier I is calisthenics; Tier II is the real thing, including, from the first chapter that has a kernel to break, a *sabotage* problem, in which a kernel is supplied with a seeded fault — a race, an access that defeats coalescing, a silent fallback — or, where a chapter has no kernel to break, an analysis with one, and the task is to find it and to price it; Tier III is starred and optional. Hints are segregated and spoiler-safe. Solutions are complete for Tier I, complete for the Tier II problems that finish arguments a chapter sketches and for every sabotage problem, and withheld — hints only — for Tier III. *The Reading* closes each chapter: every entry was read at the page before it was cited.
+
+Nothing here appears unmotivated by the audio, and nothing in the audio pretends to a derivation that is not here.
+
+## Chapter 1. Two Kinds of Machine
+
+*Companion to Chapter One. The two machines of the course — the host, built for latency, and the device, built for throughput — and why the second is not a faster version of the first; a cost model in which the two change places exactly once; how graphics processors came to be programmed without disguise, from textures and triangles through Brook to CUDA; the kernel, a function written for one thread and executed by many, with the first of them written out, launched, traced and billed; and the thesis of the course, stated and shown once on each of its two workloads.*
+
+### 1.1 Part One — A Machine for Latency, a Machine for Throughput
+
+**The loom.** NVIDIA's programming guide, in its account of how the processor groups its threads, allows itself one sentence of history: "The multiprocessor creates, manages, schedules, and executes threads in groups of 32 parallel threads called *warps*. […] The term *warp* originates from weaving, the first parallel thread technology" (*CUDA C++ Programming Guide*, Release 12.9, §7.1; the sentence survives in the current guide). It stood already in the two papers of 2008 in which the machine's designers described it, where the architecture is introduced as "a new processor architecture we call single-instruction, multiple-thread (SIMT)" (Lindholm and others, 2008). On a loom the warp is the set of threads stretched lengthwise under tension; a whole rank of them is lifted in one motion, and the weft is carried across the opening. The course takes its two images from that sentence: the *warp* is the threads, and the *weft* is what passes between and through them — the bytes. Chapter 3 treats warps properly; this chapter needs only the two machines and the unit of work.
+
+> **Definition 1.1 (Host and device).** The *host* is the central processor together with its memory: the machine on which a program starts and from which work is sent. The *device* is the graphics processor together with its own, separate memory. Code that runs on the device is *device code*. Bytes do not pass between the two memories except by being copied.
+
+> **Definition 1.2 (Latency and throughput).** The *latency* of a piece of work is the time from its start to its finish. The *throughput* of a machine is the amount of work it completes per unit of time, counted over all the work in hand.
+
+The two machines are designed to different ends, and the maker says so in terms: "While the CPU is designed to excel at executing a sequence of operations, called a *thread*, as fast as possible and can execute a few tens of these threads in parallel, the GPU is designed to excel at executing thousands of them in parallel (amortizing the slower single-thread performance to achieve greater throughput)" (*CUDA C++ Programming Guide* 12.9, §3.1). The difference is a difference in where the transistors are spent. A central processor spends them on what shortens one thread's latency: large caches, so that the byte next wanted is probably near; prediction of branches and execution out of order, so that no instruction waits that need not. A graphics processor is "designed such that more transistors are devoted to data processing rather than data caching and flow control", and it deals with slow memory by other means: it "can hide memory access latencies with computation, instead of relying on large data caches and complex flow control to avoid long memory access latencies, both of which are expensive in terms of transistors" (the same section). When one thread waits for its bytes, another runs. That stratagem needs other threads to exist; a throughput machine with one thread is merely slow.
+
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+% ---- the host
+\node[lbl,anchor=south] at (22,47) {\textbf{the host}: a few tens of threads, each fast};
+\foreach \i in {0,1,2,3} {
+  \node[unit,minimum width=9mm,minimum height=9mm,font=\footnotesize] at (4.5+\i*10.5,40) {core};
+}
+\node[unit,minimum width=40.5mm,minimum height=7mm] at (20.25,30.5) {control: prediction, reordering};
+\node[mem,minimum width=40.5mm,minimum height=9mm] at (20.25,21) {large caches};
+\node[mem,minimum width=40.5mm,minimum height=8mm] (hm) at (20.25,6) {host memory};
+\draw[flow,{Stealth[length=2.4mm]}-{Stealth[length=2.4mm]}] (20.25,10) -- (20.25,16.5);
+% ---- the device
+\node[lbl,anchor=south] at (93,47) {\textbf{the device}: thousands of threads, each slower};
+\foreach \i in {0,...,11} {
+  \foreach \j in {0,1,2,3} {
+    \node[unit,minimum width=3mm,minimum height=3mm,inner sep=0pt] at (74+\i*3.45,42.5-\j*3.45) {};
+  }
+}
+\node[lbl] at (93,28) {arithmetic, and little else};
+\node[unit,minimum width=18mm,minimum height=6mm] at (82.5,21) {control};
+\node[mem,minimum width=18mm,minimum height=6mm] at (103.5,21) {caches};
+\node[mem,minimum width=40.5mm,minimum height=8mm] (dm) at (93,6) {device memory};
+\draw[flow,{Stealth[length=2.4mm]}-{Stealth[length=2.4mm]}] (93,10) -- (93,17.5);
+% ---- the journey
+\draw[flow,{Stealth[length=2.4mm]}-{Stealth[length=2.4mm]}] (hm.east) -- node[lbl,above] {a copy} (dm.west);
+\end{tikzpicture}
+```
+
+**Exhibit 1.1.** Two kinds of machine, schematically: where the transistors are spent. Areas are not to scale, and are not a claim about any particular chip.
+
+Two consequences follow, and the chapter turns on them. *For a small job the host is quicker*: starting work on the device has a fixed cost, and a single thread of the device is slower than a single thread of the host. *For a large and uniform job the device is quicker, provided the bytes arrive as fast as the arithmetic consumes them.* Both can be had from the simplest model that distinguishes the two machines.
+
+> **Model — Box 1.1: a fixed cost and two rates**
+> A job consists of $n$ identical elements. On the host it takes time $T_{\mathrm{h}}(n) = n\,t_{\mathrm{h}}$. On the device, with the bytes already in device memory, it takes $T_{\mathrm{d}}(n) = L + n\,t_{\mathrm{d}}$, where $L > 0$ is the fixed cost of a launch and $t_{\mathrm{d}} < t_{\mathrm{h}}$: per element, in bulk, the device is the quicker. Counted: time, and nothing else. Ignored: every effect by which the time per element might itself depend on $n$ — the host's caches above all, which make $t_{\mathrm{h}}$ smaller for small $n$ and so only strengthen the first of the two consequences above.
+
+> **Proposition 1.3 (The two machines change places once).** Under the model of Box 1.1, the device is quicker than the host if and only if
+>
+> $$n > n^{*} = \frac{L}{t_{\mathrm{h}} - t_{\mathrm{d}}} .$$
+>
+> For $n < n^{*}$ the host is quicker, however large the device's advantage per element.
+
+*Proof.* $T_{\mathrm{d}}(n) < T_{\mathrm{h}}(n)$ reads $L + n\,t_{\mathrm{d}} < n\,t_{\mathrm{h}}$, that is, $L < n\,(t_{\mathrm{h}} - t_{\mathrm{d}})$; the bracket is positive, so one may divide by it. The difference $T_{\mathrm{h}}(n) - T_{\mathrm{d}}(n) = n\,(t_{\mathrm{h}} - t_{\mathrm{d}}) - L$ is increasing in $n$, negative at $n = 0$, and so changes sign exactly once. ∎
+
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}
+\begin{loglogaxis}[width=10cm,height=5.6cm,xlabel={elements, $n$},ylabel={time},xmin=1,xmax=1e8,ymin=1e-7,ymax=1,xtick={1,1e2,1e4,1e6,1e8},ytick=\empty,legend pos=north west,legend style={font=\footnotesize,draw=none}]
+\addplot[roof,domain=1:1e8,samples=60] {2e-9*x};
+\addlegendentry{host: $n\,t_{\mathrm{h}}$}
+\addplot[ceil,domain=1:1e8,samples=60] {2e-5+1e-10*x};
+\addlegendentry{device: $L + n\,t_{\mathrm{d}}$}
+\addplot[drop] coordinates {(1.0526e4,1e-7) (1.0526e4,2.105e-5)};
+\node[lbl,anchor=west] at (axis cs:1.3e4,4e-7) {$n^{*}$};
+\end{loglogaxis}
+\end{tikzpicture}
+```
+
+**Exhibit 1.2.** The crossing of Proposition 1.3, on logarithmic axes. The curves are the model's, drawn for an arbitrary $L$ and arbitrary rates: the shape is the claim, and the position of $n^{*}$ on any real pair of machines is a measurement.
+
+The model says nothing of how the bytes came to be on the device. If they start and must finish on the host, the journey is extra work, and Problem 1.4 shows that it does more than move $n^{*}$: a slow enough journey means the device never wins at all. Where the bytes are is thus already decisive in the first chapter, before any kernel has been examined.
+
+**Exhibit 1.3.** *Awaiting the device run.* Lab 1a measures both sides of Proposition 1.3 for one kernel, at lengths from $2^{4}$ to $2^{26}$ elements, with the bytes on the device and again with the journey counted, and reports $n^{*}$ for the card it runs on. The lab is authored and has not yet been run on a device; no figure from it is quoted here until it has.
+
+### 1.2 Part Two — Triangles, a Brook, and a Kernel
+
+**Computing in disguise.** A graphics processor was built to draw, and when its drawing stages became programmable it could be made to compute, provided the computation was dressed as drawing: an array passed off as a texture, a calculation as the rendering of some geometry, the answer read back from an image. The paper that proposed the remedy describes the condition: "the user is forced to express their algorithm in terms of graphics primitives, such as textures and triangles. As a result, general-purpose GPU computing is limited to only the most advanced graphics developers" (Buck and others, 2004). Its remedy, *Brook*, extended C with two notions taken from the literature on stream processors: "A *stream* is a collection of records requiring similar computation while *kernels* are functions applied to each element of a stream." Underneath, a stream was still a texture ("Brook represents streams as floating point textures on the graphics hardware"); the programmer no longer had to know it.
+
+| When | What |
+| --- | --- |
+| 2004 | Brook for GPUs (Stanford): C extended with streams and kernels, compiled to the graphics pipeline |
+| November 2006 | The GeForce 8800, whose architecture "unifies the vertex and pixel processors and extends them"; in the same month NVIDIA introduces CUDA |
+| February 2007 | CUDA 0.8, the initial public beta |
+| June 2007 | CUDA 1.0 |
+| 2008 | The designers' two accounts in print: the architecture (*IEEE Micro*) and the programming model (*ACM Queue*) |
+
+**Exhibit 1.4.** From disguise to a programming model. Sources: Buck and others (2004); Lindholm and others (2008); the *CUDA C++ Programming Guide* 12.9, §3.2; NVIDIA's release notes for CUDA 1.0.
+
+> **Definition 1.4 (Kernel; launch).** A *kernel* is a function written for one thread and executed by many: when called, it is "executed N times in parallel by N different *CUDA threads*, as opposed to only once like regular C++ functions" (*CUDA C++ Programming Guide* 12.9, §5.1). To start a kernel running is to *launch* it, and the launch states how many threads shall execute it.
+
+The word is Brook's, and before Brook the stream processors'; the current guide records only that such a function is "for historical reasons, called a kernel". It is neither the kernel of an operating system nor the kernel of a convolution. Its designers' gloss is the shortest: "A *kernel* is simply C code for one thread of the hierarchy" (Nickolls and others, 2008).
+
+The change of habit is this. On the host, work over an array is a loop and the programmer writes the loop. On the device the programmer writes only the loop's body — what is to be done for one element — and the launch supplies the multiplicity. Every thread executes the same code; what distinguishes them is that each is told its own position among the threads launched, and computes from it which element is its own. The threads of a launch are organized in equal *blocks*, and the blocks in a *grid* (Chapter 3 explains why); a thread learns the number of its block and its own number within the block, and the two together number every thread.
+
+The first kernel anyone writes is *saxpy*, the name the linear-algebra libraries (the BLAS) give to single-precision $a x + y$: given a number $a$ and two arrays $x$ and $y$ of $n$ single-precision numbers, replace each $y_i$ by $a x_i + y_i$. Box 1.2 is the whole of it.
+
+> **Kernel — Box 1.2: saxpy, one thread to an element**
+> ```cuda
+> extern "C" __global__
+> void saxpy(const float a, const float* x, float* y, const int n)
+> {
+>     // Which element is mine? Blocks are numbered along the grid and
+>     // threads within a block; together they number every thread.
+>     int i = blockIdx.x * blockDim.x + threadIdx.x;
+>
+>     // The grid is a whole number of blocks, so the last block may
+>     // reach past the end of the arrays. Those threads do nothing.
+>     if (i < n) {
+>         y[i] = a * x[i] + y[i];
+>     }
+> }
+> ```
+>
+> The launch, from C++ on the host: enough blocks of 256 threads to cover $n$ elements.
+>
+> ```cuda
+> int block = 256;
+> int grid  = (n + block - 1) / block;
+> saxpy<<<grid, block>>>(a, x, y, n);
+> ```
+>
+> The same launch at the Bench, from Python, where the kernel's source is compiled when first launched:
+>
+> ```python
+> saxpy = cupy.RawKernel(source, 'saxpy')
+> saxpy((grid,), (block,), (numpy.float32(a), x, y, numpy.int32(n)))
+> ```
+
+Three things in the box are the device's own. The qualifier `__global__` marks a function as a kernel: one that the host may launch. The variables `blockIdx`, `blockDim` and `threadIdx` are supplied to every thread and differ from thread to thread: the number of its block, the number of threads in a block, and its own number within its block. And the launch names two sizes — the number of blocks and the number of threads in each — between its triple brackets (in Python, as its first two arguments). The guard — the test that $i < n$ — is not decoration: a grid is a whole number of blocks, so for most $n$ more threads are launched than there are elements, and Problem 1.5 removes the guard to see what they do.
+
+> **Trace — Box 1.3: one thread of saxpy, among a million**
+> The cast: the host; the device; in device memory, $x$ and $y$, a million single-precision numbers each; the number $a$.
+>
+> 1. The host launches the kernel with 3907 blocks of 256 threads, and continues with its own work.
+> 1. On the device a thread starts. It is thread 188 of block 2, so it computes $i = 2 \times 256 + 188 = 700$.
+> 1. $700 < n$, so it proceeds. It reads $x_{700}$ from device memory: four bytes.
+> 1. It reads $y_{700}$: four bytes.
+> 1. It multiplies $x_{700}$ by $a$ and adds $y_{700}$: two operations.
+> 1. It writes the sum to $y_{700}$: four bytes. It is finished, and has communicated with no other thread.
+> 1. Every other thread does the same with its own $i$, in no guaranteed order. The 192 threads whose $i$ is a million or more fail the test at step 3 and do nothing.
+
+> **The Bill — Box 1.4: saxpy, per element**
+> *Operations done*: one multiplication and one addition — 2. *Bytes moved* to and from device memory: $x_i$ read, $y_i$ read, $y_i$ written, four bytes each — 12. The ratio is one operation for every six bytes. Chapter 2 gives that ratio its name and its use: it is the number that says whether a kernel, on a given machine, runs short of arithmetic or of bytes.
+
+### 1.3 Part Three — Where the Bytes Are
+
+**The thesis.** *On a graphics processor the multiplication is the solved part. Performance is decided by where the bytes are when the arithmetic wants them, and by everything that is not multiplication.* The device was designed so that arithmetic should be plentiful; it follows that arithmetic is seldom what a program on it runs short of. The rest of the volume is the evidence, kernel by kernel. Here the claim is shown once on each of the two workloads the course keeps level.
+
+**Training.** The network of Krizhevsky, Sutskever and Hinton (2012), built for the ImageNet contest, was trained on two graphics cards: "Our network takes between five and six days to train on two GTX 580 3GB GPUs" (Krizhevsky, Sutskever and Hinton, 2012). The authors name what bounded it: "In the end, the network's size is limited mainly by the amount of memory available on current GPUs and by the amount of training time that we are willing to tolerate." Memory is named first, with time beside it, and it shaped the architecture: "A single GTX 580 GPU has only 3GB of memory, which limits the maximum size of the networks that can be trained on it. […] Therefore we spread the net across two GPUs." A training step holds a great deal because its backward pass needs what its forward pass computed, and those intermediate results must be kept until they are used. What exactly is kept, and what it costs, is accounted for in Chapter 9.
+
+**Inference.** A language model generating text produces one token at a time, and for each token very nearly all of its weights are read from device memory once. The arithmetic done for one token is small beside the bytes read to do it, so the time a token takes is set very nearly by the rate at which the device can read its own memory. Chapter 2 turns that observation into a bound that can be computed from two numbers on a maker's specification sheet.
+
+In training the first question was where the bytes could be kept; in inference it is how fast they can be fetched. In neither does the answer begin with the rate of multiplication — though in training it does not end without it: five to six days is a limit of arithmetic.
+
+### 1.4 The Bill
+
+There are two kinds of machine. The host is built for latency: a few tens of threads, each as fast as possible, its transistors spent on caches and control so that no thread need wait. The device is built for throughput: thousands of threads, each slower, its transistors spent on arithmetic, the wait for memory hidden behind other threads' work. Under a fixed cost of launching and a better rate per element, the two change places exactly once (Proposition 1.3); when the bytes must make the journey from host to device and back, they may not change places at all (Problem 1.4). The unit of work on the device is the kernel, a function written for one thread and executed by many, each thread told its position and finding its work from it. The first kernel's bill is two operations and twelve bytes an element (Box 1.4).
+
+**The register.** *Debts issued*: the memory a training step holds will be accounted for (payable in Chapter 9); the claim that a generated token waits on memory will be made a computable bound (payable in Chapter 2); warps, and what happens when the threads of one wish to differ, will be treated properly (payable in Chapter 3). *Debts paid*: none. *The audio chapter*: 3,216 spoken words. *The Bench*: lab 1a (a first launch; a device lab, authored and unverified — Exhibit 1.3 awaits it) and lab 1b (the missing guard; a pencil lab, run).
+
+### 1.5 Problems
+
+#### Tier I
+
+> **Problem 1.1 (Blocks enough).** An array has $n = 1{,}000{,}000$ elements and a kernel is to be launched with blocks of 256 threads, one thread to an element. How many blocks must the grid have? How many threads are launched, and how many of them find no element?
+
+> **Problem 1.2 (Four small bills).** State the bill per element — operations done, bytes moved to and from device memory — for each kernel, and the ratio of the first to the second. (a) saxpy in double precision. (b) $z_i = a x_i + y_i$ in single precision, the result written to a third array. (c) $y_i = a x_i$ in single precision. (d) The share of one element in a dot product: $x_i$ and $y_i$ are read in single precision and multiplied, and the product is added to a sum held in a register.
+
+> **Problem 1.3 (Which machine).** For each job say which machine should do it, and which of the chapter's two consequences decides. (a) Adding two vectors of sixteen numbers that are in host memory. (b) Adding a constant to each of $2^{28}$ numbers that are already in device memory. (c) Parsing a configuration file of four kilobytes. (d) Adding a constant to each of $2^{28}$ numbers that are in host memory and are next needed in host memory.
+
+#### Tier II
+
+> **Problem 1.4 (The journey).** Extend the model of Box 1.1: the bytes start in host memory and the result must finish there, and the two copies together take time $n\,t_{\mathrm{j}}$. (a) Show that the device is quicker than the host for some $n$ if and only if $t_{\mathrm{d}} + t_{\mathrm{j}} < t_{\mathrm{h}}$, and find the crossing. (b) For saxpy, suppose each machine is limited only by the rate at which it moves bytes: the host moves its twelve bytes per element at $B_{\mathrm{h}}$ bytes per second, the device its twelve at $B_{\mathrm{d}}$, and the journey carries twelve bytes per element (eight out, four back) at $B_{\ell}$. Express the condition of (a) in the three rates. What does it require of the link between the two memories when $B_{\mathrm{d}}$ is very large?
+
+> **Problem 1.5 (Sabotage: the missing guard).** The kernel of Box 1.2 is rewritten without its test:
+>
+> ```cuda
+> int i = blockIdx.x * blockDim.x + threadIdx.x;
+> y[i] = a * x[i] + y[i];
+> ```
+>
+> It is launched on arrays of $n = 1000$ elements with blocks of 128 threads, the grid sized as in the box. (a) How many threads are launched, and which values of $i$ do the surplus threads compute? (b) What does each surplus thread read, and what does it write, and where? (c) Why might a test that compares the first $n$ elements of $y$ with the right answer pass? (d) Name one thing, available before the kernel is ever launched, that could have exposed the fault.
+
+#### Tier III
+
+> **Problem 1.6 (Hiding the wait ($\ast$)).** A thread of some kernel alternates between computing for a time $c$ and waiting for memory for a time $w$, during which it needs no arithmetic unit. One arithmetic unit serves a pool of such threads, switching between them at no cost. How many threads must the pool hold if the unit is never to be idle? What is the unit's throughput then, in computations per unit time, and what is the latency of any one thread's computation-and-wait? Relate your answers to the two definitions of Part One.
+
+### 1.6 Hints
+
+> **Hint (Problem 1.1).** A grid is a whole number of blocks: round up.
+
+> **Hint (Problem 1.2).** Count a read and a write separately, and count only what passes to or from device memory: a sum held in a register moves no bytes.
+
+> **Hint (Problem 1.3).** Ask first where the bytes are and where they are next wanted; then how many elements there are.
+
+> **Hint (Problem 1.4).** The journey changes the device's time per element, not its fixed cost. For (b), a time per element is bytes per element divided by bytes per second.
+
+> **Hint (Problem 1.5).** The grid is sized by rounding up. What lies in memory just past the end of an array is not nothing; it is whatever was put there.
+
+> **Hint (Problem 1.6).** While one thread waits for $w$, how many others can each compute for $c$?
+
+### 1.7 Solutions
+
+> **Solution (Problem 1.1).** $1{,}000{,}000 / 256 = 3906.25$, so the grid needs $3907$ blocks. That launches $3907 \times 256 = 1{,}000{,}192$ threads, of which $192$ compute an $i$ of a million or more and find no element.
+
+> **Solution (Problem 1.2).** (a) Two operations; three accesses of eight bytes, 24 bytes; ratio $1/12$. (b) Two operations; $x_i$ and $y_i$ read and $z_i$ written, 12 bytes; ratio $1/6$, the same as saxpy, though a third array now occupies memory. (c) One operation; one read and one write, 8 bytes; ratio $1/8$. (d) Two operations, the multiplication and the addition to the sum; two reads, 8 bytes, and no write to memory; ratio $1/4$. In every case the bytes outnumber the operations.
+
+> **Solution (Problem 1.3).** (a) The host: sixteen elements lie far below any crossing, the launch's fixed cost alone exceeding the work (the first consequence). (b) The device: the job is large and uniform and the bytes are already where the arithmetic is (the second). (c) The host: the work is one thread's, full of branches, and has no uniform elements to distribute; a throughput machine with one thread is merely slow. (d) Not decided by the count of elements. The bytes must make the journey both ways, and by Problem 1.4 the device wins only if the journey is quicker than the host's own handling of the same bytes; for an operation as slight as one addition per element there is no arithmetic for the device to save, so the host is the presumption, to be overturned only by measurement.
+
+> **Solution (Problem 1.4).** (a) With the journey the device takes $L + n\,(t_{\mathrm{d}} + t_{\mathrm{j}})$. This is less than $n\,t_{\mathrm{h}}$ exactly when $L < n\,(t_{\mathrm{h}} - t_{\mathrm{d}} - t_{\mathrm{j}})$. If $t_{\mathrm{d}} + t_{\mathrm{j}} < t_{\mathrm{h}}$ the bracket is positive and the device is quicker for
+>
+> $$n > n^{**} = \frac{L}{t_{\mathrm{h}} - t_{\mathrm{d}} - t_{\mathrm{j}}} ,$$
+>
+> which exceeds the $n^{*}$ of Proposition 1.3, the denominator being smaller. If $t_{\mathrm{d}} + t_{\mathrm{j}} \ge t_{\mathrm{h}}$ the right-hand side is never positive while $L$ is, and the device is quicker for no $n$. (b) The times per element are $t_{\mathrm{h}} = 12/B_{\mathrm{h}}$, $t_{\mathrm{d}} = 12/B_{\mathrm{d}}$ and $t_{\mathrm{j}} = 12/B_{\ell}$, so the condition is
+>
+> $$\frac{1}{B_{\mathrm{d}}} + \frac{1}{B_{\ell}} < \frac{1}{B_{\mathrm{h}}} .$$
+>
+> As $B_{\mathrm{d}}$ grows the first term vanishes and the condition becomes $B_{\ell} > B_{\mathrm{h}}$: the link between the two memories must move bytes faster than the host moves them within its own memory. For a kernel that does so little arithmetic per byte, no speed of the device compensates for a slow journey; the device's memory is not where the bytes were.
+
+> **Solution (Problem 1.5).** (a) The grid has $\lceil 1000/128 \rceil = 8$ blocks, so $1024$ threads are launched. The $24$ surplus threads are threads 104 to 127 of block 7, and compute $i = 1000, \dots, 1023$. (b) Each reads $x_i$ and $y_i$ from the four bytes that lie $4i$ bytes beyond the start of each array — past its end — and writes $a x_i + y_i$ over the latter. What it reads is whatever those bytes hold; what it overwrites is whatever lay after $y$ in device memory. (c) The first $n$ elements are computed correctly by the other thousand threads, and the damage is elsewhere: in another array, if one was allocated after $y$, or in unused space, in which case nothing visible happens at all. Nothing need crash. The fault is silent corruption of a neighbour, appearing or not according to how memory happened to be laid out. This very instance is likely to be the invisible case at the Bench: CuPy's memory pool rounds an allocation up to a multiple of 512 bytes, so 1000 single-precision numbers are given 4096 bytes, room for exactly 1024, and the stray writes land in the array's own slack. (d) A compiler's warning: with the test removed the parameter `n` is unused, and the kernel's source compiled as ordinary C++ with warnings on, as lab 1b compiles it, says so. (The compiler that builds device code need not.) *Demonstrated* (lab 1b, on the host, the grid's threads run one after another over arrays with room to spare): 1024 threads launched for 1000 elements; 24 elements past the end overwritten, elements 1000 to 1023; and the warning of an unused parameter.
+
+### 1.8 The Reading
+
+Each entry was read at the page; where the page was a copy of the printed article hosted elsewhere than by its publisher, the entry says so.
+
+- NVIDIA, [*CUDA C++ Programming Guide*, Release 12.9](https://docs.nvidia.com/cuda/archive/12.9.1/pdf/CUDA_C_Programming_Guide.pdf) (9 June 2025). §3.1 for the two machines in the maker's words; §5.1 for the kernel; §7.1 for the warp and the loom. Its successor, the restructured [*CUDA Programming Guide*](https://docs.nvidia.com/cuda/cuda-programming-guide/), is the one to work from, and keeps the weaving sentence in its chapter on advanced kernel programming.
+- J. Nickolls, I. Buck, M. Garland and K. Skadron, ["Scalable Parallel Programming with CUDA"](https://queue.acm.org/detail.cfm?id=1365500), *ACM Queue*, March/April 2008, pp. 40–53. Fourteen pages, and still the best short account of the model by those who made it. Read whole in a hosted copy of the printed article.
+- E. Lindholm, J. Nickolls, S. Oberman and J. Montrym, "NVIDIA Tesla: A Unified Graphics and Computing Architecture", *IEEE Micro*, March–April 2008, pp. 39–55. The processor itself: where SIMT is named, and where the remark about weaving sits beside a photograph of threads. Savour the section on the streaming multiprocessor; skim the graphics pipeline. Read whole in a hosted copy of the printed article.
+- I. Buck, T. Foley, D. Horn, J. Sugerman, K. Fatahalian, M. Houston and P. Hanrahan, ["Brook for GPUs: Stream Computing on Graphics Hardware"](https://graphics.stanford.edu/papers/brookgpu/), SIGGRAPH 2004. Read the first four pages, for the state of affairs before and for the kernel's first definition in this line of descent.
+- A. Krizhevsky, I. Sutskever and G. E. Hinton, ["ImageNet Classification with Deep Convolutional Neural Networks"](https://proceedings.neurips.cc/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html), *Advances in Neural Information Processing Systems* 25 (2012). Read this once not for the network but for §1 and §3.2, on the cards.
+
+## Chapter 2. The Roof
+
+*Companion to Chapter Two. The roofline model: a machine described by two numbers, its peak rate of arithmetic and its memory bandwidth, and by their quotient, the ridge point; a kernel described by one, its operational intensity; the bound that follows, proved; the drawing, for two cards from their maker's printed figures; and four pieces of work stood beneath it — a matrix multiplication, a training step with its optimizer's update, prefill and decode — with the decode bound that can be computed from a specification sheet, and the reason a larger batch is at first nearly free and then stops paying.*
+
+### 2.1 Part One — Two Numbers Describe a Machine
+
+**A number on a box.** For its H100, in the row for half-precision arithmetic on the tensor cores, NVIDIA prints 1,979 teraFLOPS — with a footnote, taken up below — which is very nearly two thousand trillion floating-point operations a second. This chapter ends by showing that the kernel of Chapter 1, on that card, is permitted about half of *one*. The complaint is old. The reference page of the STREAM benchmark records that "several current high-end machines run simple arithmetic kernels for out-of-cache operands at 4-5% of their rated peak speeds — that means that they are spending 95-96% of their time idle and waiting for cache misses to be satisfied" (McCalpin). The instrument for the complaint is the *roofline* of Williams, Waterman and Patterson, and it needs very little.
+
+> **Definition 2.1 (The two numbers of a machine).** The *peak arithmetic rate* $\pi$ of a machine is the greatest number of floating-point operations it can perform per second, its operands being already at hand. Its *memory bandwidth* $\beta$ is the greatest number of bytes per second that can be moved between its memory and its arithmetic. Rates are quoted in *FLOPS*, floating-point operations per second, with the usual prefixes: a teraFLOPS is $10^{12}$ operations a second.
+
+The authors of the model name two sources for the pair: "Peak floating-point performance can be found using the hardware specifications or microbenchmarks", and for memory they "wrote a series of progressively optimized microbenchmarks designed to determine sustainable DRAM bandwidth". This chapter uses the maker's specifications, which err in a known direction: a printed peak is what the hardware could do with nothing in its way, so a roof drawn from it is, granted the halving described below, the highest that roof could stand. Lab 2b measures the pair instead.
+
+| As printed by the maker | H100 SXM | H200 SXM |
+| --- | --- | --- |
+| FP32 | 67 teraFLOPS | 67 TFLOPS |
+| FP16 Tensor Core, *with sparsity* | 1,979 teraFLOPS | 1,979 TFLOPS |
+| GPU memory | 80 GB | 141 GB |
+| GPU memory bandwidth | 3.35 TB/s | 4.8 TB/s |
+
+**Exhibit 2.1.** Two cards, from NVIDIA's own pages (read 26 November 2026): the H100's specification table and the H200's data sheet, whose columns are marked "Preliminary specifications. May be subject to change." The tensor-core rows carry the footnote "With sparsity" on both.
+
+Two things in the table want care. First, the two cards' rows for arithmetic are identical; they differ in memory alone. Second, the tensor-core figure is printed for sparse arithmetic only, and for these cards no dense figure is printed. For its later systems the maker prints the rule — "Dense performance is $\tfrac{1}{2}$ sparse spec shown" — and *this volume applies that rule to these cards, as its own reading*: where a dense half-precision rate is needed it takes half the printed figure, 989.5 teraFLOPS, and says so. The single-precision row carries no footnote. (Tensor cores are the units built for matrix multiplication; Chapter 7 treats them.)
+
+> **Definition 2.2 (Ridge point).** The *ridge point* of a machine is the quotient $\rho = \pi / \beta$, in operations per byte: the number of operations the machine can perform in the time its memory takes to deliver one byte.
+
+The name is the model's: "the ridge point, where the diagonal and horizontal roofs meet, offers an insight into the overall performance of the computer. The x-coordinate of the ridge point is the minimum operational intensity required to achieve maximum performance" (Williams, Waterman and Patterson). NVIDIA's performance guide has the same quantity under a blunter name: "the ratio of a processor's math and memory bandwidths, is sometimes called ops:byte ratio", and works it for an older card, which "has a peak math rate of 125 FP16 Tensor TFLOPS, an off-chip memory bandwidth of approx. 900 GB/s, and an on-chip L2 bandwidth of 3.1 TB/s, giving it a ops:byte ratio between 40 and 139".
+
+| Ridge point, operations per byte | H100 SXM | H200 SXM |
+| --- | --- | --- |
+| single precision, 67 teraFLOPS | 20.00 | 13.96 |
+| half precision, tensor cores, printed figure | 590.7 | 412.3 |
+| half precision, tensor cores, halved (our dense reading) | 295.4 | 206.1 |
+
+**Exhibit 2.2.** Ridge points of the two cards (lab 2a). The last row is the one the chapter works with: about three hundred operations per byte, and about two hundred.
+
+### 2.2 Part Two — One Number Describes a Kernel
+
+> **Definition 2.3 (Operational intensity).** The *operational intensity* of a kernel that performs $W$ operations and moves $Q$ bytes to and from memory is $I = W / Q$, in operations per byte.
+
+The definition is the paper's: "we use the term operational intensity to mean operations per byte of DRAM traffic. We define total bytes accessed as those that go to the main memory after they have been filtered by the cache hierarchy." The quantity is more often called *arithmetic intensity* — NVIDIA's guide uses that name — and the authors explain why they did not: the older terms "measure traffic between the processor and cache, whereas we want to measure traffic between the caches and DRAM", and "we think the model will work with kernels where the operations are not arithmetic". This volume keeps the paper's word, and takes "memory" to be the device's memory: $Q$ counts the bytes that travel between device memory and the processor, not bytes found in a nearer store. The paper itself allows the choice ("Fallacy: The Roofline model must use DRAM bandwidth").
+
+> **Model — Box 2.1: the roofline's cost model**
+> *Counted*: $W$, the floating-point operations a kernel performs, a multiplication and an addition counting one each; and $Q$, the bytes it moves to and from device memory. *The machine*: at most $\pi$ operations per second, at most $\beta$ bytes per second, and the two kinds of work may overlap perfectly. *Ignored*: everything else — the cost of launching, of instructions that are not arithmetic, of waiting for anything but memory, and every way a real kernel falls short of either limit. The model therefore yields bounds, never predictions.
+
+> **Proposition 2.4 (The roofline bound).** Under the model of Box 2.1, a kernel with $W$ operations and $Q$ bytes takes time
+>
+> $$t \ge \max\!\left(\frac{W}{\pi},\ \frac{Q}{\beta}\right),$$
+>
+> and its rate of arithmetic $W/t$ satisfies
+>
+> $$\frac{W}{t} \le \min\bigl(\pi,\ \beta I\bigr), \qquad I = \frac{W}{Q}.$$
+
+*Proof.* The kernel's $W$ operations cannot be performed in less than $W/\pi$, nor its $Q$ bytes moved in less than $Q/\beta$; it is finished only when both are done, so $t$ is at least the larger. Dividing $W$ by each lower bound on $t$ gives $W/t \le \pi$ and $W/t \le W\beta/Q = \beta I$. ∎
+
+The second form is the paper's formula, "Attainable GFlops/sec = Min(Peak Floating Point Performance, Peak Memory Bandwidth x Operational Intensity)". The first is how NVIDIA's guide states it: the time is the greater of a memory time and a math time, and "If math time is longer we say that a function is math limited, if memory time is longer then it is memory limited."
+
+> **Definition 2.5 (Memory bound; compute bound).** On a given machine a kernel is *memory bound* if $\beta I < \pi$, that is, if its operational intensity is below the machine's ridge point, $I < \rho$; it is *compute bound* if $I \ge \rho$.
+
+> **The Bill — Box 2.2: saxpy on the H100**
+> From Box 1.4: $W = 2$ and $Q = 12$ per element, so $I = 1/6$. The ridge point is about $295$ (halved figure) and $1/6$ is below it by a factor of some $1{,}800$: the kernel is memory bound. The memory can feed it $\beta I = 3.35 \times 10^{12} / 6$, that is, $0.558$ teraFLOPS. On a card whose peak is taken as $989.5$ teraFLOPS that is $0.056\%$ of the peak; even against the footnote-free single-precision $67$ it is $0.83\%$. The remaining arithmetic is not slow. It is unused.
+
+### 2.3 Part Three — The Drawing
+
+Plot operational intensity along the horizontal axis and attainable rate up the vertical, both logarithmic. The bound $W/t \le \pi$ is a horizontal line. The bound $W/t \le \beta I$ rises in proportion to $I$, which on logarithmic axes is a straight line of unit slope. The lower of the two at each $I$ is the roof: a slope from the left, a flat top, and between them the ridge point, at $I = \rho$. A kernel is a column standing at its own $I$; in the authors' words, "either it hits the flat part of the roof, which means performance is compute bound, or it hits the slanted part of the roof, which means performance is ultimately memory bound."
+
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}
+\begin{loglogaxis}[width=13cm,height=8.2cm,xlabel={operational intensity $I$ (operations per byte)},ylabel={attainable rate (teraFLOPS)},xmin=0.1,xmax=10000,ymin=0.2,ymax=3000,legend pos=south east,legend style={font=\footnotesize,draw=none},legend cell align=left]
+\addplot[roof,black!45] coordinates {(0.1,0.48) (206.15,989.5) (10000,989.5)};
+\addlegendentry{H200 SXM: $\beta = 4.8$ TB/s}
+\addplot[roof] coordinates {(0.1,0.335) (295.37,989.5) (10000,989.5)};
+\addlegendentry{H100 SXM: $\beta = 3.35$ TB/s}
+\addplot[ceil] coordinates {(20,67) (10000,67)};
+\addlegendentry{a ceiling: single precision, no tensor cores}
+\addplot[drop] coordinates {(295.37,0.2) (295.37,989.5)};
+\addplot[drop] coordinates {(206.15,0.2) (206.15,989.5)};
+\node[kern] at (axis cs:0.1667,0.558) {};
+\node[lbl,anchor=north west] at (axis cs:0.18,0.52) {1};
+\node[kern] at (axis cs:1,3.35) {};
+\node[lbl,anchor=north west] at (axis cs:1.08,3.1) {2};
+\node[kern] at (axis cs:62.06,207.9) {};
+\node[lbl,anchor=north west] at (axis cs:67,195) {3};
+\node[kern] at (axis cs:1024,989.5) {};
+\node[lbl,anchor=south] at (axis cs:1024,1100) {4};
+\node[kern] at (axis cs:1365.3,989.5) {};
+\node[lbl,anchor=south] at (axis cs:1420,1100) {5};
+\node[kern] at (axis cs:1985.9,989.5) {};
+\node[lbl,anchor=south] at (axis cs:2150,1100) {6};
+\node[lbl,anchor=south east] at (axis cs:200,0.22) {$\rho = 206$};
+\node[lbl,anchor=south west] at (axis cs:305,0.22) {$\rho = 295$};
+\end{loglogaxis}
+\end{tikzpicture}
+```
+
+**Exhibit 2.3.** Two roofs from the maker's printed figures, the flat part at half the printed tensor-core figure (our dense reading; Exhibit 2.1). On the H100's roof: 1, saxpy and the plain optimizer step; 2, decode, one request; 3, decode, 64 requests; 4, prefill, 2048 tokens; 5, matrix multiplication, $n = 4096$; 6, a training step, 65,536 tokens (Exhibit 2.5). The dotted lines mark the two ridge points. Every kernel is drawn on the roof; a real one lies beneath it.
+
+Three properties of the instrument matter in use.
+
+*It bounds; it does not predict.* A kernel lies under the roof, often far under, and never above. The authors' defence of that modesty — "A model need not be perfect, just insightful" — places the model in the tradition of bound-and-bottleneck analysis, of which they name the best-known instance: "The best-known example is surely Amdahl's Law".
+
+*It belongs to the machine.* "Note that these limits are created once per multicore computer, not once per kernel." The roof is drawn once; every kernel is a column beneath the same one.
+
+*It admits lower ceilings.* An optimization not made is a lower roof: "We can think of each of these optimizations as a 'performance ceiling' below the appropriate Roofline, meaning that you cannot break through a ceiling without performing the associated optimization." The dashed line of Exhibit 2.3 is one: single-precision arithmetic that does not use the tensor cores cannot rise above 67 teraFLOPS on either card, whatever is done about memory. Later chapters add others (an access pattern that defeats coalescing lowers the slope; Chapter 5).
+
+**Two roofs.** The H200's arithmetic rows are the H100's; its bandwidth is $4.8/3.35 = 1.433$ times greater. Its roof therefore has the same flat part and a slope raised by that factor, and its ridge point lies to the left, at about $206$ where the H100's is at about $295$. For a compute-bound kernel the later card is, by these figures, no faster at all; for a memory-bound one it is faster by up to $43\%$. Its data sheet makes the claim in those terms: the H200 offers memory "at 4.8 terabytes per second (TB/s) — that's nearly double the capacity of the NVIDIA H100 Tensor Core GPU with 1.4X more memory bandwidth."
+
+### 2.4 Part Four — Work Beneath the Roof
+
+The work a transformer mostly consists of is the multiplication of the activations of some tokens by a matrix of weights. Let the matrix be $d \times d$, stored in half precision (two bytes a weight), and let $T$ tokens pass through it together. What $T$ is depends on the workload, and nothing else will be varied.
+
+> **Proposition 2.6 (The intensity of a layer).** A $d \times d$ layer in half precision applied to $T$ tokens, the weights read once and each token's $d$ activations read once and its $d$ results written once, has
+>
+> $$W = 2Td^{2}, \qquad Q = 2d^{2} + 4Td, \qquad I(T) = \frac{Td}{d + 2T}.$$
+>
+> $I(T)$ increases with $T$, and $I(T) < T$ and $I(T) < d/2$ for every $T$.
+
+*Proof.* Each token meets each of the $d^{2}$ weights in one multiplication and one addition: $W = 2Td^{2}$. The weights are $2d^{2}$ bytes, read once however many tokens there are; the activations in and out are $2Td$ bytes each. Dividing, $I = 2Td^{2}/(2d^{2} + 4Td) = Td/(d + 2T)$. Writing $I = T \cdot d/(d+2T)$ shows $I < T$; writing $I = (d/2) \cdot 2T/(d+2T)$ shows $I < d/2$; and $dI/dT = d^{2}/(d+2T)^{2} > 0$. ∎
+
+So while $T$ is small beside $d/2$ the intensity of the layer is very nearly $T$ itself: *the number of tokens passing through together*. The weights are read once for all of them, so the bytes hardly grow while the operations grow in proportion. Only when the tokens are many do their own activations become the traffic, and the intensity levels off below $d/2$.
+
+| $T$ | $I(T)$ | What $T$ might be |
+| --- | --- | --- |
+| 1 | 1.0 | decode, one request |
+| 8 | 8.0 | decode, 8 requests in the batch |
+| 64 | 62.1 | decode, 64 requests |
+| 256 | 227.6 | decode, 256 requests |
+| 2048 | 1024.0 | prefill of a prompt of 2048 tokens |
+| 8192 | 1638.4 | prefill of a prompt of 8192 tokens |
+| 65,536 | 1985.9 | training: 32 sequences of 2048 tokens |
+
+**Exhibit 2.4.** One layer of width $d = 4096$ in half precision: $I(T) = Td/(d + 2T)$, with limit $d/2 = 2048$ (lab 2a). The layer reaches the H100's ridge point at $T = 345$ and the H200's at $T = 229$ (halved figure).
+
+**A matrix multiplication.** The plain case first: two $n \times n$ matrices multiplied, $2n^{3}$ operations. What it costs in bytes depends entirely on how it is done.
+
+> **The Bill — Box 2.3: one multiplication, two bills**
+> $n = 4096$, half precision, $W = 2n^{3}$ in both. *Carelessly*: every operand is fetched from device memory each time it is used — $2n^{3}$ fetches of two bytes, and $n^{2}$ results written — so $Q = 4n^{3} + 2n^{2}$ and $I = 0.4999$. *With care*, at best: each element of the two operands is brought from memory once and kept at hand, and each result written once, so $Q = 6n^{2}$ and $I = n/3 = 1365.3$; a real kernel approaches that figure and does not quite reach it. The arithmetic is identical to the last operation. The intensity differs by a factor of $2{,}731$, and on either card the first form is memory bound by a factor of several hundred while the second is compute bound. How the second is achieved — where "at hand" is — is Chapter 7.
+
+**A training step.** Many sequences pass through together: 32 sequences of 2048 tokens are $T = 65{,}536$, and $I = 1985.9$, close to the limit $d/2$ and far to the right of either ridge point. The layer is compute bound; so is the backward pass through it, which is two further multiplications of the same shape. But the step has one more stage, the optimizer's update. In its plainest form it replaces each weight $w$ by $w - \eta g$: one multiplication and one addition, two numbers read and one written. That is saxpy, with $I = 1/6$ in single precision (Box 2.2). So even the most compute-bound of workloads has, in every step, a stage at the bottom of the slope; Problem 2.3 prices a more realistic one, and Chapter 9 takes the whole step apart.
+
+**Prefill.** The first half of inference from a language model: the whole prompt is pushed through at once. A prompt of 2048 tokens is $T = 2048$ and $I = 1024$. Compute bound: on the roof, prefill stands beside training.
+
+**Decode.** The second half: one new token for each request, through the whole of the weights. For one request $T = 1$ and $I = 1.0$, on a machine whose ridge point is some three hundred: the column stands far down the slope.
+
+| Kernel | $I$ | H100 SXM | H200 SXM |
+| --- | --- | --- | --- |
+| saxpy; the plain optimizer step | 0.167 | 0.56, memory | 0.80, memory |
+| decode, 1 request | 1.000 | 3.35, memory | 4.80, memory |
+| decode, 64 requests | 62.06 | 207.90, memory | 297.89, memory |
+| prefill, 2048 tokens | 1024.0 | 989.50, compute | 989.50, compute |
+| matrix multiplication, $n = 4096$ | 1365.3 | 989.50, compute | 989.50, compute |
+| training, 65,536 tokens | 1985.9 | 989.50, compute | 989.50, compute |
+
+**Exhibit 2.5.** Where each piece of work sits, and the rate each roof allows it, in teraFLOPS, with which limit binds (lab 2a; flat part at the halved figure). Under the slope the later card allows $1.433$ times more; under the flat, the same.
+
+The decode step can be bounded without drawing anything.
+
+> **Proposition 2.7 (The decode bound).** Let a model's weights occupy $P$ bytes in half precision, and let a decode step for a batch of $B$ requests read every weight once and perform two operations per weight per request. Then, counting the weights' traffic alone, the step has $W = PB$, $Q = P$ and $I = B$; it takes time at least $\max(P/\beta,\ PB/\pi)$; and the tokens produced per second are at most
+>
+> $$\min\!\left(\frac{B\beta}{P},\ \frac{\pi}{P}\right).$$
+>
+> The step is memory bound exactly while $B < \rho$.
+
+*Proof.* $P$ bytes are $P/2$ weights, each met by each of the $B$ requests in two operations: $W = 2 \cdot (P/2) \cdot B = PB$. The traffic counted is the weights, $Q = P$. Proposition 2.4 gives the time; the step yields $B$ tokens, so the rate of tokens is at most $B/\max(P/\beta, PB/\pi) = \min(B\beta/P,\ \pi/P)$. The first term is the smaller exactly when $B\beta < \pi$. ∎
+
+| Weights, half precision | H100 SXM | H200 SXM |
+| --- | --- | --- |
+| 8 billion, 16 GB | 4.78 ms; 209.4 steps/s | 3.33 ms; 300.0 steps/s |
+| 30 billion, 60 GB | 17.91 ms; 55.8 steps/s | 12.50 ms; 80.0 steps/s |
+
+**Exhibit 2.6.** The decode bound $P/\beta$: the least time a step can take, and the most steps a second, from the printed bandwidths alone (lab 2a). For one request, steps a second are tokens a second.
+
+Three pieces of folklore are corollaries.
+
+*Decode is memory bound.* Its intensity is the batch size, and a single request stands at $I = 1$ against a ridge point of some three hundred.
+
+*Batching decode is at first nearly free, and then stops paying.* While $B < \rho$ the step's time is $P/\beta$, which does not depend on $B$: the weights are read once for the whole batch, and tokens per second grow in proportion to $B$. For 8 billion weights on the H100 that is $209.4 \times B$ tokens a second. At $B = \rho$ — about $295$ on the H100 and $206$ on the H200, by the halved figure — the column reaches the flat part; thereafter the rate of tokens is $\pi/P$, which for that model is $61{,}844$ tokens a second on either card, and a larger batch buys nothing but latency. (Exhibit 2.4 puts the layer's own crossing a little later, at $T = 345$ and $229$: the difference is the activations' traffic, which Proposition 2.6 counts and this bound omits.)
+
+*Prefill and decode behave like different programs.* They are under different parts of the same roof. Whatever raises $\beta$ helps decode and does nothing for prefill; whatever raises $\pi$ does the reverse.
+
+**What was left out.** Proposition 2.7 counts the weights alone. At decode each request also reads its own stored context in the attention layers. That traffic is not shared as the weights are: every request brings its own, so a batch does not raise its intensity as it raises the weights', and a batched column stands further left than it is drawn. That traffic, and the price of reaching it, is the matter of Chapters 5 and 10. And every kernel here has been set on the roof. Attention in its plain form is a heavy mover of bytes and sits well down the slope; bringing it under the flat part is the work of Chapter 8.
+
+**Exhibit 2.7.** *Awaiting the device run.* Lab 2b measures a machine's two numbers on the device it runs on — memory bandwidth from two kernels that do little or no arithmetic, the rate of arithmetic from a kernel that evaluates a polynomial of degree $k$ at every element, $2k$ operations for 8 bytes — and walks $k$ from 1 to 4096, an intensity of $1/4$ to $1024$, to show the slope give way to the flat. The lab is authored, its kernels compile and compute correctly on the host, and it has not yet been run on a device; no figure from it is quoted here until it has.
+
+### 2.5 The Bill
+
+A machine is two numbers, $\pi$ and $\beta$, and their quotient $\rho = \pi/\beta$, the ridge point. A kernel is one number, $I = W/Q$, its operational intensity, also called arithmetic intensity. The kernel's rate is at most $\min(\pi, \beta I)$ (Proposition 2.4): memory bound under the slope, where $I < \rho$, and compute bound under the flat. The roof is a bound and belongs to the machine. By the maker's printed figures and this volume's halving of the tensor-core row, $\rho \approx 295$ for the H100 and $\approx 206$ for the H200, whose arithmetic is the same and whose memory is faster. A layer's intensity is very nearly the number of tokens through it together while that number is small beside $d/2$, and never more than $d/2$ (Proposition 2.6): one for a single decoding request, the batch size for a batch, 1024 for a prompt of 2048 tokens prefilled, 1986 in training. And the small kernel's bill: $I = 1/6$, and on a card of a thousand teraFLOPS, room for $0.558$.
+
+**The register.** *Debts issued*: attention will be brought under the flat part of the roof (payable in Chapter 8); how a matrix multiplication is taken from $I = 1/2$ to $I = n/3$ (Chapter 7); the optimizer's step priced within a whole training step (Chapter 9); the stored context a decoding request reads (Chapters 5 and 10). *Debts paid*: Chapter 1's, that a generated token's wait on memory would be made a computable bound (Proposition 2.7). *The audio chapter*: 4,428 spoken words. *The Bench*: lab 2a (roofs by hand; a pencil lab, run — every computed figure above is from its output) and lab 2b (both numbers, measured; a device lab, authored and unverified — Exhibit 2.7 awaits it).
+
+### 2.6 Problems
+
+#### Tier I
+
+> **Problem 2.1 (The maker's own example).** NVIDIA's guide gives an older card "a peak math rate of 125 FP16 Tensor TFLOPS, an off-chip memory bandwidth of approx. 900 GB/s, and an on-chip L2 bandwidth of 3.1 TB/s". Compute the two ridge points and confirm the guide's "between 40 and 139". Which of the two corresponds to the $\beta$ of this chapter, and for what kind of kernel would the other be the right one?
+
+> **Problem 2.2 (Leaving the slope).** A kernel reads one single-precision number per element, evaluates a polynomial of degree $k$ at it by Horner's rule — $k$ multiplications and $k$ additions — and writes one single-precision result. State its bill and its intensity. On the H100, using the single-precision row of Exhibit 2.1, at what degree does it cease to be memory bound?
+
+> **Problem 2.3 (A more realistic update).** An optimizer's update of the Adam kind, in single precision, reads for each weight the weight, its gradient and two running averages, performs some twelve operations, and writes back the weight and both averages. (a) State its bill and intensity. (b) What rate of arithmetic does the H100's roof allow it, and what is the least time one update of a billion weights can take? (c) By what factor is that time shorter on the H200?
+
+#### Tier II
+
+> **Problem 2.4 (When a layer reaches the ridge).** For the layer of Proposition 2.6: (a) find the number of tokens $T_{\rho}$ at which $I(T) = \rho$; (b) show that if $d \le 2\rho$ the layer is memory bound for every $T$; (c) evaluate $T_{\rho}$ for $d = 4096$ on both cards, and the least width for which (b) does not apply on the H100, with the halved figure throughout.
+
+> **Problem 2.5 (Sabotage: the memo).** A memorandum recommends replacing H100 cards with H200 cards for a training workload. Its argument: "Memory bandwidth rises from 3.35 to 4.8 TB/s, a factor of 1.43. Our profile shows the cards' arithmetic units idle much of the time, so we are memory bound, and training will run 43% faster." The profile also shows that $95\%$ of a step's time is spent in the layers' multiplications, forward and backward, at tens of thousands of tokens a step, and $5\%$ in the optimizer's update. (a) Find the fault in the argument, using Exhibit 2.5. (b) Under the roofline's model, bound the speed-up the replacement can give. (c) Name a workload for which the memorandum's figure would be attainable.
+
+#### Tier III
+
+> **Problem 2.6 (Two memories, two roofs ($\ast$)).** Suppose a machine has, besides device memory with bandwidth $\beta$, a nearer store with a greater bandwidth $\beta' > \beta$ and a small capacity, and that a kernel's traffic can be arranged so that a fraction $f$ of its bytes are served from the nearer store. Write the kernel's time bound in the manner of Proposition 2.4, define an effective bandwidth, and say how the roof and the ridge point move as $f$ goes from 0 to 1. Relate the two ends to Problem 2.1 and to the two bills of Box 2.3.
+
+### 2.7 Hints
+
+> **Hint (Problem 2.1).** Mind the prefixes: one of the bandwidths is in gigabytes and the other in terabytes.
+
+> **Hint (Problem 2.2).** Only the read and the write move bytes; the polynomial is evaluated in registers.
+
+> **Hint (Problem 2.3).** Count reads and writes separately. The least time is the traffic divided by the bandwidth.
+
+> **Hint (Problem 2.4).** Set $I(T)$ equal to $\rho$, and ask when a solution exists.
+
+> **Hint (Problem 2.5).** Idle arithmetic units show that something is waiting; they do not show which stage. Treat the two stages of the step separately, as Amdahl would.
+
+> **Hint (Problem 2.6).** The bytes from each store take their own time, and the two times add.
+
+### 2.8 Solutions
+
+> **Solution (Problem 2.1).** $125 \times 10^{12} / (900 \times 10^{9}) = 138.9$ and $125 \times 10^{12} / (3.1 \times 10^{12}) = 40.3$ operations per byte: the guide's "between 40 and 139". The first uses the bandwidth of the card's main memory and is the $\rho$ of this chapter. The second is the right ridge point for a kernel whose operands are served from the on-chip cache — a roofline drawn with the nearer memory, as the paper allows — and it is lower: against a faster memory, fewer operations per byte suffice to keep the arithmetic busy.
+
+> **Solution (Problem 2.2).** $W = 2k$ and $Q = 8$ per element, so $I = k/4$. With $\pi = 67$ teraFLOPS and $\beta = 3.35$ TB/s the ridge point is $20$, and $k/4 \ge 20$ first at $k = 80$. Below degree 80 the kernel is memory bound and its time does not depend on $k$; above, its time grows in proportion to $k$. This is the kernel of lab 2b, whose measured knee may be expected to come earlier: its loop also counts and branches, work the bill does not include.
+
+> **Solution (Problem 2.3).** (a) Four numbers read and three written, 28 bytes; 12 operations; $I = 12/28 = 0.429$. Memory bound on either reading of the roof: by a factor of 47 against the single-precision ridge point of 20, and of 689 against the tensor cores' 295. (b) $\beta I = 3.35 \times 12/28 = 1.436$ teraFLOPS. A billion weights are 28 GB of traffic, which at 3.35 TB/s takes at least $8.36$ ms. (c) On the H200 the same traffic takes at least $5.83$ ms: shorter by the ratio of the bandwidths, $1.433$, the kernel being under the slope on both.
+
+> **Solution (Problem 2.4).** (a) $Td/(d+2T) = \rho$ gives $Td = \rho d + 2\rho T$, so
+>
+> $$T_{\rho} = \frac{\rho d}{d - 2\rho} .$$
+>
+> (b) By Proposition 2.6, $I(T) < d/2$ for every $T$; if $d \le 2\rho$ then $I(T) < \rho$ always, and the layer never leaves the slope. (Equivalently, $T_{\rho}$ has no positive value.) A narrow layer is memory bound at any batch. (c) With $d = 4096$: $T_{\rho} = 345.2$ on the H100 ($\rho = 295.4$) and $229.2$ on the H200 ($\rho = 206.1$). On the H100 the condition $d > 2\rho$ requires a width above $590.7$.
+
+> **Solution (Problem 2.5).** (a) The memorandum infers from idle arithmetic units that the whole step is memory bound. Exhibit 2.5 places a layer's multiplication at tens of thousands of tokens at $I \approx 2000$, far to the right of both ridge points: compute bound, and allowed the same $989.5$ teraFLOPS by either roof. Only the optimizer's update is under the slope. (Idle units during the multiplications would mean those kernels lie beneath the roof for some reason the roof does not show; faster memory is not thereby indicated.) (b) Normalise the step's time to 1. At best the memory-bound $5\%$ shrinks by the ratio of the bandwidths and the compute-bound $95\%$ does not shrink: the new time is at least $0.95 + 0.05/1.4328 = 0.9849$, a speed-up of at most $1.0153$. The replacement can buy about one and a half percent, not forty-three. This is Amdahl's law with the roofline saying which part is which. (c) Decoding at a batch below the later card's ridge point — 64 requests, say — is memory bound on both cards, and there the factor $1.433$ is attainable in full.
+
+### 2.9 The Reading
+
+Each entry was read at the page; the entry says in what.
+
+- S. Williams, A. Waterman and D. Patterson, ["Roofline: An Insightful Visual Performance Model for Floating-Point Programs and Multicore Architectures"](https://www2.eecs.berkeley.edu/Pubs/TechRpts/2008/EECS-2008-134.html), Technical Report EECS-2008-134 of the University of California at Berkeley, 17 October 2008; published in *Communications of the ACM* 52(4), April 2009. Read whole in the authors' manuscript, which is what the quotations here are from; the typeset article was not available to be read. Sections 3 and 4 are the model and suffice; the appendix on measuring bandwidth repays a second visit before lab 2b.
+- NVIDIA, [*GPU Performance Background User's Guide*](https://docs.nvidia.com/deeplearning/performance/dl-performance-gpu-background/index.html); read its section "Understanding Performance". This is the maker's own account of the same argument, worked for one card, and its names for things are math limited, memory limited, arithmetic intensity, and the ops:byte ratio.
+- NVIDIA, the [H100](https://www.nvidia.com/en-us/data-center/h100/) and [H200](https://www.nvidia.com/en-us/data-center/h200/) product pages and the H200 data sheet (November 2024). Read the footnotes first.
+- J. D. McCalpin, ["STREAM: Sustainable Memory Bandwidth in High Performance Computers"](https://www.cs.virginia.edu/stream/ref.html), the benchmark's reference page. The remark quoted in Part One is in its opening paragraphs.
+
+## Chapter 3. Threads, Blocks and Warps
+
+*Companion to Chapter Three. The execution model: the programmer's two levels, the thread block and the grid, and the bargain between them — cooperation within a block, independence between blocks; the four built-in variables by which a thread finds its work; the streaming multiprocessor, how blocks are dealt to it, and why switching between its threads costs nothing; the warp, thirty-two threads executing one common instruction at a time; divergence, modelled and priced; and occupancy, with its four budgets worked through the maker's own examples, one of which a simple model fails to reproduce.*
+
+### 3.1 Part One — The Grid and the Block
+
+**A million threads.** "When an application launches a kernel, it does so with many threads, often millions of threads" (*CUDA Programming Guide*). On the host a thread is a heavy thing: "Threads on a CPU are generally heavyweight entities. The operating system must swap threads on and off CPU execution channels to provide multithreading capability. Context switches (when two threads are swapped) are therefore slow and expensive. By comparison, threads on GPUs are extremely lightweight" (*CUDA C++ Best Practices Guide*, §5.1). The lightness has two sources, which Part Two supplies. First comes the organization that makes it possible, three levels deep: two chosen by the programmer, one imposed by the hardware.
+
+> **Definition 3.1 (Thread block; grid; execution configuration).** The threads of a launch are organized into equal *thread blocks*, and the blocks into a *grid*. The *execution configuration* of a launch is what it states of its own shape: first the dimensions of the grid, in blocks, and the dimensions of a block, in threads (two further, optional parts are met in later chapters). A block or a grid may have one, two or three dimensions.
+
+There are two levels because of a bargain. Threads that are to work together need a memory all of them can reach quickly and a way of making all of them wait at an agreed point; neither can be provided across a whole device. So the model provides them within a block, and forbids them between blocks:
+
+- *Within a block, cooperation.* "Threads within a block can cooperate by sharing data through some shared memory and by synchronizing their execution to coordinate memory accesses." Hence a limit of size: "There is a limit to the number of threads per block, since all threads of a block are expected to reside on the same streaming multiprocessor core and must share the limited memory resources of that core. On current GPUs, a thread block may contain up to 1024 threads."
+- *Between blocks, independence.* "Thread blocks are required to execute independently. It must be possible to execute blocks in any order, in parallel or in series. This independence requirement allows thread blocks to be scheduled in any order and across any number of cores […] enabling programmers to write code that scales with the number of cores."
+
+(Both from the *CUDA C++ Programming Guide* 12.9, §5.2.) Shared memory and the barrier are used from Chapter 5 on; this chapter needs only the line they draw.
+
+**How a thread finds its work.** Four built-in variables locate a thread; a fifth, `warpSize`, holds the size of a warp. "Built-in variables specify the grid and block dimensions and the block and thread indices. They are only valid within functions that are executed on the device" (§10.4). Each has three components, `x`, `y` and `z`; a dimension left unspecified at the launch is 1, and the indices count from zero.
+
+| On the page | As spoken | What it holds |
+| --- | --- | --- |
+| `threadIdx` | thread index | the index of this thread within its block; differs from thread to thread |
+| `blockIdx` | block index | the index of this thread's block within the grid; differs from block to block |
+| `blockDim` | block dimensions | the dimensions of a block, in threads; the same for every thread |
+| `gridDim` | grid dimensions | the dimensions of the grid, in blocks; the same for every thread |
+
+**Exhibit 3.1.** The four built-in variables. The two indices are of type `uint3`, the two dimensions of type `dim3` (the *CUDA C++ Programming Guide* 12.9, §10.4).
+
+> **Definition 3.2 (Global index).** Along each axis, a thread's *global index* is its block's index times the block's dimension plus its own index within the block: along $x$, $\texttt{blockIdx.x} \times \texttt{blockDim.x} + \texttt{threadIdx.x}$, and likewise along $y$ and $z$.
+
+This is the one line of arithmetic that opens nearly every kernel; the guides give it only as code. Thread 188 of block 2, with blocks of 256, has global index $2 \times 256 + 188 = 700$. In two dimensions the line is written twice, and the two results are then folded into one position in memory: with rows of $w$ elements, the element at column $x$ and row $y$ lies at position $y\,w + x$. More than one dimension "is for convenience only and does not affect performance"; within a block the threads are simply numbered, "the first index x moves the fastest, followed by y and then z", so that in a block of dimensions $(D_x, D_y)$ "the thread ID of a thread of index (x, y) is (x + y Dx)". The *thread ID* is that single number, and is not the thread index.
+
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+% a grid of 3 by 2 blocks, each of 4 by 4 threads
+\foreach \gx in {0,1,2} {
+  \foreach \gy in {0,1} {
+    \draw[thick] (\gx*22,-\gy*22) rectangle (\gx*22+20,-\gy*22-20);
+    \foreach \tx in {0,1,2,3} {
+      \foreach \ty in {0,1,2,3} {
+        \draw[black!45] (\gx*22+\tx*5,-\gy*22-\ty*5) rectangle (\gx*22+\tx*5+5,-\gy*22-\ty*5-5);
+      }
+    }
+  }
+}
+% the highlighted thread: block (2,1), thread (1,2)
+\fill[black!55] (44+5,-22-10) rectangle (44+10,-22-15);
+\node[lbl,anchor=south] at (10,1) {block index (0, 0)};
+\node[lbl,anchor=south] at (54,1) {block index (2, 0)};
+\node[lbl,anchor=north] at (54,-43) {block index (2, 1)};
+\node[lbl,anchor=west] at (70,-12) {a grid of $3 \times 2$ blocks,};
+\node[lbl,anchor=west] at (70,-17) {each of $4 \times 4$ threads};
+\node[lbl,anchor=west] at (70,-29) {the shaded thread: block index $(2,1)$,};
+\node[lbl,anchor=west] at (70,-34) {thread index $(1,2)$;};
+\node[lbl,anchor=west] at (70,-39) {$x = 2 \times 4 + 1 = 9$, $y = 1 \times 4 + 2 = 6$};
+\end{tikzpicture}
+```
+
+**Exhibit 3.2.** A grid of blocks in two dimensions, and one thread finding its global index along each axis.
+
+> **Kernel — Box 3.1: an outer product, one thread to an element**
+> ```cuda
+> extern "C" __global__
+> void outer(const float* a, const float* b, float* z, const int width, const int height)
+> {
+>     // z[y][x] = a[y] * b[x]: one thread to an element of the result.
+>     int x = blockIdx.x * blockDim.x + threadIdx.x;
+>     int y = blockIdx.y * blockDim.y + threadIdx.y;
+>     if (x < width && y < height) {
+>         z[y * width + x] = a[y] * b[x];
+>     }
+> }
+> ```
+>
+> The launch, from C++ on the host: a grid of blocks of 16 by 16 threads, enough along each axis to cover the result.
+>
+> ```cuda
+> dim3 block(16, 16);
+> dim3 grid((width + 15) / 16, (height + 15) / 16);
+> outer<<<grid, block>>>(a, b, z, width, height);
+> ```
+>
+> At the Bench, from Python, the execution configuration is the first two arguments:
+>
+> ```python
+> outer(((width + 15) // 16, (height + 15) // 16), (16, 16),
+>       (a, b, z, numpy.int32(width), numpy.int32(height)))
+> ```
+
+For a result 1000 wide and 777 high the launch of Box 3.1 is a grid of $63 \times 49 = 3087$ blocks and $790{,}272$ threads, of which $13{,}272$ find no element and are stopped by the guard. "Launching extra threads in a block that do no work does not incur a large overhead cost, however launching thread blocks in which no threads do work should be avoided."
+
+| Limit | Value |
+| --- | --- |
+| Maximum number of threads per block | 1024 |
+| Maximum x- or y-dimension of a block | 1024 |
+| Maximum z-dimension of a block | 64 |
+| Maximum x-dimension of a grid of thread blocks | $2^{31}-1$ |
+| Maximum y- or z-dimension of a grid of thread blocks | 65535 |
+| Warp size | 32 |
+| Number of 32-bit registers per multiprocessor | 64 K |
+| Maximum number of 32-bit registers per thread | 255 |
+
+**Exhibit 3.3.** Limits that are the same for every compute capability the table lists, from 5.0 to 12.0 (the *CUDA C++ Programming Guide* 12.9, Table 28; "K" there is 1024). Limits that vary with the device — resident blocks, warps and threads per multiprocessor, shared memory — are taken up in Part Five.
+
+### 3.2 Part Two — The Streaming Multiprocessor
+
+> **Definition 3.3 (Streaming multiprocessor).** "The NVIDIA GPU architecture is built around a scalable array of multithreaded Streaming Multiprocessors (SMs)" (*CUDA C++ Programming Guide* 12.9, Chapter 7). A *streaming multiprocessor* is the unit of which a device is an array: arithmetic units, a file of registers (the *register file*), a data cache from which the small fast memory shared by the threads of a block is carved, and schedulers.
+
+| One multiprocessor consists of | Capability 7.0 | Capability 9.0 |
+| --- | --- | --- |
+| cores for single-precision arithmetic | 64 | 128 |
+| cores for double-precision arithmetic | 32 | 64 |
+| cores for integer arithmetic | 64 | 64 |
+| tensor cores | 8 | 4 |
+| special function units | 16 | 16 |
+| warp schedulers | 4 | 4 |
+
+**Exhibit 3.4.** What a streaming multiprocessor consists of, for two compute capabilities (the *CUDA C++ Programming Guide* 12.9, §20.6.1 and §20.8.1). The guide gives capability 9.0 as the "NVIDIA H100 Tensor Core GPU architecture" and 7 as Volta (capability 7.5 has 2 cores for double precision); the tensor cores of 9.0 are "fourth-generation", and the guide does not compare a core of one generation with another's.
+
+A *compute capability* is the version number by which the maker identifies a generation of device; "Devices with the same major revision number share the same fundamental architecture." What Exhibit 3.4 shows is the second machine of Chapter 1 in a single cell: arithmetic, registers, a modest cache, and little else. The guide confirms the rest of that picture: "Unlike CPU cores, they [instructions] are issued in order and there is no branch prediction or speculative execution."
+
+**How blocks reach multiprocessors.** "When a CUDA program on the host CPU invokes a kernel grid, the blocks of the grid are enumerated and distributed to multiprocessors with available execution capacity. The threads of a thread block execute concurrently on one multiprocessor, and multiple thread blocks can execute concurrently on one multiprocessor. As thread blocks terminate, new blocks are launched on the vacated multiprocessors."
+
+> **Trace — Box 3.2: a grid dealt to the multiprocessors**
+> The cast: a launch of 3907 blocks of 256 threads; a device of some number of streaming multiprocessors; the scheduler.
+>
+> 1. The scheduler assigns a block to a multiprocessor. All the block's threads will run there, and, in all but unusual cases, run to completion there.
+> 1. It assigns further blocks, to other multiprocessors or to the same one: a multiprocessor may hold several blocks.
+> 1. It continues "as long as SMs have sufficient hardware resources unoccupied by other thread blocks". A multiprocessor holds at most so many threads at a time: "Modern NVIDIA GPUs can support up to 2048 active threads concurrently per multiprocessor".
+> 1. "If at some point no SM has the capacity to accept another thread block, the scheduler will wait until the SMs complete previously assigned thread blocks." The blocks not yet assigned are not running.
+> 1. A block finishes; its multiprocessor has room; the scheduler assigns it another. "This process continues until all thread blocks have been scheduled and executed."
+> 1. Which block goes where, and in what order, "cannot be controlled or queried by the application".
+
+So the threads of a launch are never all alive at once. On a device with 80 multiprocessors — the best-practices guide's example — at most $80 \times 2048 = 163{,}840$ threads are resident, "more than 160,000 concurrently active threads"; of the $1{,}000{,}192$ threads of the launch in Box 3.2 that is at most $16.4\%$ at any moment. That, on this volume's reading, is the first source of a device thread's lightness: most of the threads of a launch, at any instant, have not begun.
+
+> **Definition 3.4 (Hardware multithreading).** A multiprocessor keeps the state of every resident thread in hardware for the whole of the thread's life, and at each instruction chooses among those that are ready. "The execution context (program counters, registers, and so on) for each warp processed by a multiprocessor is maintained on-chip during the entire lifetime of the warp. Therefore, switching from one execution context to another has no cost, and at every instruction issue time, a warp scheduler selects a warp that has threads ready to execute its next instruction (the active threads of the warp) and issues the instruction to those threads" (§7.2).
+
+That is the second source, and the mechanism behind the stratagem of Chapter 1: "Because separate registers are allocated to all active threads, no swapping of registers or other state need occur when switching among GPU threads." The guide gives the two waits that are thereby filled. After an arithmetic instruction, on devices of capability 7.x, a result is ready in "typically 4 clock cycles". But "If some input operand resides in off-chip memory, the latency is much higher: typically hundreds of clock cycles." A wait is *hidden* when the schedulers have another warp's instruction to issue at every cycle of it. It is hidden only if other warps are resident, which is the subject of Part Five.
+
+### 3.3 Part Three — The Warp
+
+> **Definition 3.5 (Warp; warp lane).** "The multiprocessor creates, manages, schedules, and executes threads in groups of 32 parallel threads called *warps*" (§7.1). A thread's place within its warp, numbered 0 to 31, is its *warp lane*.
+
+> **Proposition 3.6 (How a block is cut into warps).** A block of $T$ threads is partitioned into $\lceil T/32 \rceil$ warps; the thread whose thread ID is $t$ lies in warp $\lfloor t/32 \rfloor$, lane $t \bmod 32$. If $T$ is not a multiple of 32, the last warp has $32\lceil T/32 \rceil - T$ lanes that hold no thread.
+
+*Proof.* "The way a block is partitioned into warps is always the same; each warp contains threads of consecutive, increasing thread IDs with the first warp containing thread 0" (§7.1). Threads $0$ to $31$ therefore form warp 0, threads $32$ to $63$ warp 1, and in general thread $t$ lies in warp $\lfloor t/32 \rfloor$; that its lane is $t \bmod 32$ is the natural reading of "consecutive, increasing", the guide saying only that lanes are assigned "in a predictable fashion". The last thread, $T-1$, lies in warp $\lfloor (T-1)/32 \rfloor$, so there are $\lfloor (T-1)/32 \rfloor + 1 = \lceil T/32 \rceil$ warps, with $32\lceil T/32\rceil$ lanes among them. ∎
+
+A block of 256 threads is 8 warps; a block of 100 is 4 warps, the last holding 4 threads and 28 empty lanes (lab 3c). In a block of 16 by 16, the thread of index $(5, 3)$ has thread ID $5 + 3 \times 16 = 53$, and lies in warp 1 at lane 21. Hence the first rule for the size of a block: "The number of threads per block should be a multiple of 32 threads, because this provides optimal computing efficiency and facilitates coalescing" (*Best Practices Guide*, §13.3); the current guide adds that a size of 256 "is quite often a good value to start with".
+
+> **Definition 3.7 (Single-instruction, multiple-thread).** "A warp executes one common instruction at a time" (§7.1): one instruction is issued, and every participating thread of the warp performs it, each on its own data. This is *single-instruction, multiple-thread* execution, SIMT. The threads of a warp that take part in the current instruction are *active*; the others are *inactive*.
+
+Yet each thread remains, to the programmer, an independent program: "Individual threads composing a warp start together at the same program address, but they have their own instruction address counter and register state and are therefore free to branch and execute independently." The two facts are reconciled in Part Four, at a price. The guide's comparison with the vector instructions of a host is exact about the difference: "SIMD vector organizations expose the SIMD width to the software, whereas SIMT instructions specify the execution and branching behavior of a single thread." The kernel is written for one thread and never mentions the number 32. And from that:
+
+"For the purposes of correctness, the programmer can essentially ignore the SIMT behavior; however, substantial performance improvements can be realized by taking care that the code seldom requires threads in a warp to diverge. In practice, this is analogous to the role of cache lines in traditional code: Cache line size can be safely ignored when designing for correctness but must be considered in the code structure when designing for peak performance."
+
+Why a warp at all, the guides do not argue. The reading offered here is this volume's: the costly part of a processor is not its arithmetic but what directs it — fetching an instruction, decoding it, keeping the program's place — and in a warp that is provided once for thirty-two lanes. It is the bargain of Chapter 1 carried through: spend on arithmetic, and share the rest.
+
+### 3.4 Part Four — When Threads Disagree
+
+> **Definition 3.8 (Divergence).** The threads of a warp *diverge* when, at a branch that depends on data, they do not all take the same path. "If threads of a warp diverge via a data-dependent conditional branch, the warp executes each branch path taken, disabling threads that are not on that path. Branch divergence occurs only within a warp; different warps execute independently regardless of whether they are executing common or disjoint code paths" (§7.1). A thread not on the path being executed is *masked off*.
+
+> **Kernel — Box 3.3: a kernel with a branch**
+> ```cuda
+> extern "C" __global__
+> void two_paths(const float* x, const int* path, float* y, const int n, const int k)
+> {
+>     int i = blockIdx.x * blockDim.x + threadIdx.x;
+>     if (i < n) {
+>         const float v = x[i];
+>         float acc = 1.0f;
+>         if (path[i] == 0) {
+>             // path A: multiply and add, k times
+>             for (int j = 0; j < k; ++j) {
+>                 acc = acc * v + 1.0f;
+>             }
+>         } else {
+>             // path B: add and take a square root, k times
+>             for (int j = 0; j < k; ++j) {
+>                 acc = sqrtf(acc + v);
+>             }
+>         }
+>         y[i] = acc;
+>     }
+> }
+> ```
+>
+> Each thread reads a flag and takes one of two paths, each a loop of $k$ turns: work enough down either path that the compiler cannot make the branch disappear. This is the kernel of lab 3b, and the trace that follows is of one of its warps.
+
+> **Trace — Box 3.4: one warp through a branch**
+> The cast: one warp, its 32 threads in lanes 0 to 31; a kernel with a branch, a first path and a second, which rejoin. Each thread attends to one position of a batch of sequences; lanes 0 to 19 hold real tokens and take the first path, lanes 20 to 31 hold padding and take the second.
+>
+> 1. All 32 threads perform the test: one common instruction. Twenty want the first path, twelve the second.
+> 1. The warp cannot issue two instructions. It takes the first path, and issues its instructions in turn. Lanes 0 to 19 perform them; lanes 20 to 31 are masked off, and their arithmetic is idle.
+> 1. The first path ends. The warp takes the second path. Lanes 20 to 31 perform its instructions; lanes 0 to 19 are masked off.
+> 1. The paths rejoin. All 32 threads are at the same instruction, and the warp proceeds as one — in the model; on devices with independent thread scheduling it need not do so at once (below).
+>
+> The warp has spent the time of the first path *and* the time of the second.
+
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\node[lbl,anchor=east] at (-2,6) {lanes 0 to 19};
+\node[lbl,anchor=east] at (-2,0) {lanes 20 to 31};
+\node[act,minimum width=12mm] at (6,6) {test};
+\node[act,minimum width=12mm] at (6,0) {test};
+\node[act,minimum width=40mm] at (33,6) {first path};
+\node[wait,minimum width=40mm] at (33,0) {masked off};
+\node[wait,minimum width=40mm] at (74,6) {masked off};
+\node[act,minimum width=40mm] at (74,0) {second path};
+\node[act,minimum width=14mm] at (102,6) {on};
+\node[act,minimum width=14mm] at (102,0) {on};
+\draw[flow] (0,-6) -- (110,-6);
+\node[lbl,anchor=north] at (55,-7) {time};
+\end{tikzpicture}
+```
+
+**Exhibit 3.5.** The warp of Box 3.4. Shaded: lanes at work. Dashed: lanes masked off. With paths of equal cost, half of the warp's arithmetic is used between the test and the rejoining (lab 3c).
+
+> **Model — Box 3.5: the cost of a branch**
+> A kernel has a branch with paths $1, \dots, m$; path $j$ takes time $c_j$ when a warp executes it. *Counted*: for each warp, the time of every path that at least one of its threads takes. *Ignored*: the test itself; any saving the hardware makes by regrouping the threads of a warp, and any further cost when a warp stays diverged after the paths rejoin; predication, by which a short branch is not a branch at all; that a path which waits on memory is not slowed in proportion by idle lanes, masked lanes asking for no bytes; the cost of arranging the data; and everything outside the branch. It is a model of instructions issued. The model is the guide's sentence made arithmetic: "the different executions paths have to be serialized, increasing the total number of instructions executed for this warp" (§8.4.2).
+
+> **Proposition 3.9 (A warp pays for every path any of its threads takes).** Under the model of Box 3.5, a warp whose threads take the set $S$ of paths spends $\sum_{j \in S} c_j$ at the branch. In particular, for two paths of costs $a$ and $b$: a warp of one mind spends $a$ or $b$, and a warp with threads on both spends $a + b$, whatever the numbers on each.
+
+*Proof.* The warp issues one common instruction at a time, so the instructions of two paths cannot be issued together; each path with a thread on it is executed once, in turn, the other threads masked off. The time is the sum over the paths taken, and does not depend on how many threads take each. ∎
+
+> **Corollary 3.10 (Arrangement).** Let half the threads of a launch take each of two paths. Arranged so that every warp is of one mind, the warps spend on average $(a+b)/2$; arranged so that every warp holds both, each spends $a + b$: exactly twice as long, whatever $a$ and $b$. Let instead a fraction $p$ of the threads take the second path. Arranged by path, each path's threads filling whole warps, the average is $(1-p)\,a + p\,b$; scattered so that every warp holds threads on both paths, it is $a + b$.
+
+*Proof.* In the first arrangement half the warps spend $a$ and half $b$; in the second each spends $a+b$ by Proposition 3.9; the ratio is $2$. The general case is the same count with weights $1-p$ and $p$. ∎
+
+Divergence is therefore a property not of the data but of its arrangement among the warps. With one thread in thirty-two on a second path of equal cost, scattering the dissenters doubles the time spent at the branch; if the second path costs four times the first, the factor is $4.57$ (lab 3c). The guide's own remedy is arrangement: "the controlling condition should be written so as to minimize the number of divergent warps", and "A trivial example is when the controlling condition only depends on (threadIdx / warpSize) […] In this case, no warp diverges since the controlling condition is perfectly aligned with the warps" (§8.4.2).
+
+Three qualifications.
+
+*Predication.* A short branch may not be a branch. "For branches including just a few instructions, warp divergence generally results in marginal performance losses. For example, the compiler may use predication to avoid an actual branch. Instead, all instructions are scheduled, but a per-thread condition code or predicate controls which threads execute the instructions" (*Best Practices Guide*, §15.1). The model of Box 3.5 is for branches with real work down each path.
+
+*Loops.* A loop is a branch too: the guide's list of what can make the threads of a warp diverge is "(if, switch, do, for, while)". If the threads of a warp need different numbers of turns of a loop, the warp runs for as long as its longest-running thread, the others masked off. One long sequence among thirty-one short ones, one thread to a sequence, holds the warp for the long one's time, in a training batch and at inference alike (Chapter 10).
+
+*Independent thread scheduling.* On later devices the picture is looser. "Starting with the NVIDIA Volta architecture, Independent Thread Scheduling allows full concurrency between threads, regardless of warp. With Independent Thread Scheduling, the GPU maintains execution state per thread, including a program counter and call stack […] A schedule optimizer determines how to group active threads from the same warp together into SIMT units. This retains the high throughput of SIMT execution as in prior NVIDIA GPUs, but with much more flexibility: threads can now diverge and reconverge at sub-warp granularity" (§7.1). The elided clause is that the device "can yield execution at a per-thread granularity, either to make better use of execution resources or to allow one thread to wait for data to be produced by another". For correctness the consequence is plain: code that assumed the threads of a warp to keep step at every instruction is no longer valid. For cost, this volume's reading is that the branch is not made free — an instruction is still issued to a group of threads that agree — and that the model of Box 3.5 becomes a floor: "Starting with the Volta architecture, Independent Thread Scheduling allows a warp to remain diverged outside of the data-dependent conditional block" (*Best Practices Guide*, §15.1). And the current guide advises against leaning on the hardware's particulars at all: "Exploiting knowledge of how warp execution is actually mapped to real hardware is discouraged."
+
+**Exhibit 3.6.** *Awaiting the device run.* Lab 3b times one kernel with a two-way branch under two sets of flags: half the threads on each path, arranged three ways (sorted, alternating by warp, alternating by thread); and one thread in thirty-two on the second path, arranged two ways (grouped, scattered). Within each set the work is the same. Two further runs, every thread on the first path and every thread on the second, measure what each path costs alone, so that the model of Box 3.5 gives a figure to set beside every timing; and a run at half the turns checks that the kernel is bound by its arithmetic and not by memory. The lab is authored, its kernel compiles and computes correctly on the host (which runs threads one after another, and so cannot show divergence), and it has not yet been run on a device; no figure from it is quoted here until it has.
+
+### 3.5 Part Five — Occupancy
+
+> **Definition 3.11 (Occupancy).** "Occupancy is the ratio of the number of active warps per multiprocessor to the maximum number of possible active warps" (*Best Practices Guide*, §13.1).
+
+It matters because of Part Two: "executing other warps when one warp is paused or stalled is the only way to hide latencies and keep the hardware busy." A block is admitted to a multiprocessor only while four budgets all have room, and their sizes are not the same on every device: "These limits as well the amount of registers and shared memory available on the multiprocessor are a function of the compute capability of the device" (§7.2).
+
+> **Model — Box 3.6: a simple model of occupancy**
+> A multiprocessor has a maximum number of resident threads, a maximum number of resident blocks, a file of registers and an amount of shared memory. A block of $T$ threads, whose kernel uses $r$ registers a thread and $s$ bytes of shared memory a block, takes $\lceil T/32\rceil$ warps; registers are charged per warp, $32r$ rounded up to a multiple of 256 ("register allocations are rounded up to the nearest 256 registers per warp", which the guide says of capability 7.0, adding that the granularity varies). The number of blocks admitted is the least of the four quotients, each rounded down, and the occupancy is the warps so admitted over the maximum number of warps. *Ignored*: every other rule of allocation the hardware may have (Remark 3.12 finds one). The guide's warning is part of the model: "the exact relationship between register usage and occupancy can be difficult to determine."
+
+| Device of the example | Threads a block | Registers a thread | The model | The guide |
+| --- | --- | --- | --- | --- |
+| capability 10.0 | 768 | — | 2 blocks, 75.0%, by threads | 2 blocks, 75% |
+| capability 10.0 | 32 | — | 32 blocks, 50.0%, by blocks | 32 blocks, 50% |
+| capability 7.0 | 128 | 37 | 12 blocks, 75.0%, by registers | 12 blocks, 75% |
+| capability 7.0 | 320 | 37 | 5 blocks, 78.1%, by registers | "only four", 63% |
+| capability 6.x | 512 | 64 | 2 blocks, 32 warps | 2 blocks, 32 warps |
+| capability 6.x | 512 | 65 | 1 block, 16 warps | 1 block, 16 warps |
+
+**Exhibit 3.7.** The maker's own worked examples, by the model of Box 3.6 (lab 3c), taking 2048 resident threads, 32 resident blocks and 65,536 registers to a multiprocessor throughout. The guides state the first two for capability 10.0 and 2048 threads for 7.0; for the rest they are assumed here, and they do not bind in those rows. Sources: the current guide, §2.3.7; the *Best Practices Guide*, §13.1.1; the 12.9 guide, §8.2.3.
+
+The first two rows are the budgets of threads and of blocks. Blocks of 768 threads: two fit under 2048 and a third does not, so $1536/2048 = 75\%$ — capacity lost because blocks come whole. Blocks of 32 threads: the allowance of 32 blocks is exhausted at 1024 threads, $50\%$. The rule of thumb of the *Best Practices Guide* lies between: "Between 128 and 256 threads per block is a good initial range for experimentation".
+
+The remaining rows are the budget of registers, which the programmer does not directly control: the compiler decides how many registers a thread needs. $65{,}536$ registers among $2048$ threads is 32 apiece, so "for a multiprocessor to have 100% occupancy, each thread can use at most 32 registers"; a kernel needing 64 fills half. The trade is real: a kernel that keeps more values in hand admits fewer threads. The sharpest instance is the last pair of rows: at 64 registers a thread two blocks of 512 need $2 \times 512 \times 64$ registers, "which exactly matches the number of registers available on the multiprocessor. But as soon as the kernel uses one more register, only one block (i.e., 16 warps) can be resident".
+
+> **Remark 3.12 (The row the model gets wrong, and the rule that mends it).** For blocks of 320 threads at 37 registers the model of Box 3.6 admits five blocks, 12,800 registers each, and the guide says "only four 320-thread blocks can reside on a multiprocessor". The model is this volume's reading of two sentences of the guide, and it lacks a rule that the maker's own occupancy calculator states: "Registers are allocated in each sub-partition. The max number of warps that can fit on an SM is equal to the max number of warps per sub-partition x number of sub-partitions" (NVIDIA, *cuda_occupancy.h*), with four sub-partitions on the devices of these examples. So the 65,536 registers are four files of 16,384; at 1280 registers a warp each holds 12 warps, 48 in all; and blocks of 10 warps come whole, so four are admitted: 40 warps of 64, $62.5\%$, the guide's $63\%$. With that rule the model reproduces all seven of the guides' figures and changes none of the other six (lab 3c). The lesson is the guide's own — "the exact relationship between register usage and occupancy can be difficult to determine" — and for a kernel that matters the runtime will say: the function
+>
+> ```cuda
+> cudaOccupancyMaxActiveBlocksPerMultiprocessor
+> ```
+>
+> returns "the maximum number of active blocks per streaming multiprocessor for the device function".
+
+The fourth budget is shared memory, charged per block; the current guide's example is a kernel using 100 KB a block, of which a multiprocessor with 233,472 bytes admits two. It is priced when shared memory is used (Chapter 5).
+
+**Which kernels care.** The *Best Practices Guide* warns that "Higher occupancy does not always equate to higher performance", there being "a point above which additional occupancy does not improve performance. However, low occupancy always interferes with the ability to hide memory latency, resulting in performance degradation." The two waits of Part Two say where the point lies. On devices of capability 7.x, to cover an arithmetic wait of 4 cycles with 4 warp schedulers, "16 active warps per multiprocessor […] are required": a compute-bound kernel, its operands at hand, needs few. A wait for device memory is "hundreds of clock cycles", and a memory-bound kernel is by definition one that waits for memory: under the slope of the roof of Chapter 2, resident warps are what keep the memory busy.
+
+**Exhibit 3.8.** *Awaiting the device run.* Lab 3a has every thread of a launch record its block index and thread index, in one dimension and in two, and checks the bookkeeping against Definition 3.2; it then reports such limits as the device itself states — threads to a block, the dimensions of a block and of a grid, the warp size, resident threads to a multiprocessor — the number of its streaming multiprocessors, and the registers per thread that the compiler reports for each of the lab's kernels. Authored, rehearsed on the host, not yet run on a device.
+
+**A second way of writing kernels.** The current guide describes, beside SIMT, a *tile programming model*: "In tile programming, the programmer writes code at the level of an entire thread block, describing operations on multidimensional collections of data called tiles." The programmer gives only the grid; "the number of threads per block is determined by the compiler". And "because the block follows a single control flow, there is no concept of warp divergence." It does not replace what this chapter describes; it rests on it. Chapter 12 takes it up.
+
+### 3.6 The Bill
+
+A launch is organized three levels deep. The execution configuration names a grid of equal thread blocks of at most 1024 threads; within a block threads may cooperate, so a block lives on one streaming multiprocessor; between blocks they may not, so blocks run in any order. A thread finds its global index from its block index, the block dimensions and its thread index (Definition 3.2). The device is an array of streaming multiprocessors, to which blocks are dealt as room allows; resident threads keep their registers for life, so switching among them costs nothing, and the wait for memory is hidden behind other warps' instructions. A block is cut into warps of 32 (Proposition 3.6), and a warp executes one common instruction at a time. When its threads disagree it pays for every path any of them takes (Proposition 3.9); the same data arranged so that warps agree takes half the time of the same data arranged so that they do not (Corollary 3.10). Occupancy is the fraction of a multiprocessor's warps that are resident, limited by four budgets, and it matters most where the wait is longest. Nothing in this chapter moved a byte more or did an operation more. What it priced is idleness: lanes masked off, lanes never filled, a multiprocessor with nobody to turn to.
+
+**The register.** *Debts issued*: shared memory and the barrier by which the threads of a block cooperate (payable in Chapter 5); coalescing, the second reason for blocks that are multiples of 32 (Chapter 5); the tile programming model (Chapter 12); a batch of sequences of unequal length, one thread to a sequence (Chapter 10). *Debts paid*: Chapter 1's, that warps and what happens when their threads differ would be treated properly. *The audio chapter*: 6,671 spoken words. *The Bench*: lab 3a (who am I?; device, authored and unverified — Exhibit 3.8 awaits it), lab 3b (divergence, in a timing; device, authored and unverified — Exhibit 3.6), lab 3c (warps and occupancy, by hand; pencil, run), lab 3d (the transposed index; pencil, run).
+
+### 3.7 Problems
+
+#### Tier I
+
+> **Problem 3.1 (Finding one's place).** A result 1000 elements wide is computed by a launch with blocks of 16 by 16 threads. For the thread of thread index $(9, 2)$ in the block of block index $(3, 1)$: (a) what are its global indices $x$ and $y$; (b) at what position in memory, counting rows of 1000, does its element lie; (c) what is its thread ID within its block, and in which warp and lane does it run?
+
+> **Problem 3.2 (Warps and lanes).** How many warps are there in a block of (a) 96, (b) 100, (c) 320 and (d) 1024 threads, and how many lanes hold no thread? Which of these sizes does the rule that a block be a multiple of the warp size advise against, and why?
+
+> **Problem 3.3 (Four budgets).** On the device of Exhibit 3.7 (2048 resident threads, 32 resident blocks, 65,536 registers to a multiprocessor), and by the model of Box 3.6, find the blocks admitted, the budget that binds and the occupancy for a kernel launched with (a) blocks of 256 threads at 32 registers a thread; (b) blocks of 256 at 64 registers; (c) blocks of 512 at 40 registers.
+
+#### Tier II
+
+> **Problem 3.4 (One dissenter).** A kernel has a branch whose first path costs $a$ and whose second costs $b$. One thread in every 32 takes the second path. (a) By the model of Box 3.5, find the average time a warp spends at the branch when the dissenting threads are gathered into warps of their own, and when there is exactly one in every warp. (b) Show that scattering is the slower by the factor $32(a+b)/(31a+b)$, and evaluate it for $b = a$, $b = 4a$ and $b = a/4$. (c) For what kind of branch is gathering the dissenters most worth its trouble?
+
+> **Problem 3.5 (Sabotage: the transposed index).** The kernel of Box 3.1 is rewritten with one line changed:
+>
+> ```cuda
+> z[x * width + y] = a[y] * b[x];
+> ```
+>
+> Its author tests it on a result 64 wide and 64 high, with the two input vectors equal, compares every element with the right answer, and finds no difference. (a) Why does that test pass? (b) The kernel is then used on a result 70 wide and 45 high. Which threads write within the result, and which beyond it? How many elements of the result are never written? What is the furthest position written? (c) State a test that would have exposed the fault.
+
+#### Tier III
+
+> **Problem 3.6 (A condition aligned with the warps ($\ast$)).** In a one-dimensional launch with blocks of 256 threads, a kernel branches on a condition computed from the thread index alone. For each condition say which warps diverge: (a) the thread index is odd; (b) the thread index is at least 128; (c) the thread index divided by 32, rounded down, is odd; (d) the thread index is at least 100. Then state, and prove, a condition on a function $f$ of the thread index under which no warp diverges at a branch on $f$, and relate it to the guide's "trivial example".
+
+### 3.8 Hints
+
+> **Hint (Problem 3.1).** Definition 3.2 along each axis; then Proposition 3.6, with the thread ID from the guide's formula for a block of two dimensions.
+
+> **Hint (Problem 3.2).** Round up to whole warps.
+
+> **Hint (Problem 3.3).** Charge registers by the warp, and round each warp's charge up before multiplying.
+
+> **Hint (Problem 3.4).** Count the warps of each kind in each arrangement; a warp with a dissenter pays for both paths.
+
+> **Hint (Problem 3.5).** What does the changed line compute when the result is square? And when it is wider than it is high, how large can $x \times \mathit{width} + y$ become?
+
+> **Hint (Problem 3.6).** Consider the thread indices that make up one warp.
+
+### 3.9 Solutions
+
+> **Solution (Problem 3.1).** (a) $x = 3 \times 16 + 9 = 57$ and $y = 1 \times 16 + 2 = 18$. (b) Position $y \times 1000 + x = 18{,}057$. (c) In a block of dimensions $(16, 16)$ the thread ID of index $(9, 2)$ is $9 + 2 \times 16 = 41$; by Proposition 3.6 it runs in warp $\lfloor 41/32 \rfloor = 1$ at lane $41 \bmod 32 = 9$.
+
+> **Solution (Problem 3.2).** (a) 3 warps, none empty. (b) 4 warps, 28 lanes empty. (c) 10 warps, none empty. (d) 32 warps, none empty. The rule that a block be a multiple of the warp size advises against 100: 28 of its fourth warp's 32 lanes carry nothing for the whole kernel, arithmetic paid for and unused.
+
+> **Solution (Problem 3.3).** A block of 256 threads is 8 warps; one of 512 is 16. (a) $32 \times 32 = 1024$ registers a warp, already a multiple of 256; 8192 a block; registers would admit 8 blocks, threads admit $2048/256 = 8$, blocks 32: 8 blocks, 64 warps, occupancy $100\%$, threads and registers binding together. (b) 2048 registers a warp, 16,384 a block: registers admit 4 blocks; 32 warps, $50\%$, registers binding. (c) $40 \times 32 = 1280$ registers a warp, 20,480 a block: registers admit 3 blocks where threads would admit 4; 48 warps, $75\%$, registers binding.
+
+> **Solution (Problem 3.4).** (a) Gathered: of every 32 warps, 31 hold only threads of the first path and spend $a$, and one holds only dissenters and spends $b$; the average is $(31a + b)/32$. Scattered: every warp has threads on both paths and by Proposition 3.9 spends $a + b$. (b) The ratio is $(a+b)\big/\bigl((31a+b)/32\bigr) = 32(a+b)/(31a+b)$: for $b = a$ it is $2$; for $b = 4a$, $160/35 = 4.57$; for $b = a/4$, $40/31.25 = 1.28$. (c) When the rare path is the expensive one. A cheap rare path costs every warp little; an expensive rare path, scattered, is paid for by every warp in full, though one thread in thirty-two needs it.
+
+> **Solution (Problem 3.5).** (a) With $\mathit{width} = \mathit{height}$ the changed line writes the product $a_y b_x$ at the position of row $x$, column $y$: the transpose of the right result. Every position is still written exactly once; and when the two vectors are equal the right result is symmetric, $a_y a_x = a_x a_y$, so its transpose is itself. The test compares a symmetric matrix with its transpose. (b) A thread at column $x$, row $y$ writes position $70x + y$, with $0 \le x \le 69$ and $0 \le y \le 44$. The result has $70 \times 45 = 3150$ positions, and $70x + y < 3150$ exactly when $x \le 44$. So the $45 \times 45 = 2025$ threads with $x \le 44$ write within the result (all but the 45 with $x = y$ to wrong places), and the $25 \times 45 = 1125$ threads with $x \ge 45$ write beyond it, as far as position $70 \times 69 + 44 = 4874$. No two threads write the same position, since $y < 70$; so of the 3150 elements of the result, $3150 - 2025 = 1125$ are never written. (c) Any test on a result that is not square, or on a square result with two different vectors; and a check, with a sentinel, that nothing was written beyond the end. *Demonstrated* (lab 3d, on the host): on 70 by 45, 1125 elements never written and 1125 written past the end, the furthest at position 4874; on 64 by 64 with equal vectors, no element differing from the right answer.
+
+### 3.10 The Reading
+
+Each entry was read at the page; the entry says in what.
+
+- NVIDIA, [*CUDA Programming Guide*](https://docs.nvidia.com/cuda/cuda-programming-guide/) (the current edition; v13.5 was read): §1.2.2 for thread blocks, grids, warps and the hardware model; §2.3 for the built-in variables and for occupancy by example; §3.2.2 for the hardware's own account. It also introduces the tile programming model, §1.2.2.3 and §2.4. Read as web pages, relayed in short fragments.
+- NVIDIA, [*CUDA C++ Programming Guide*, Release 12.9](https://docs.nvidia.com/cuda/archive/12.9.1/pdf/CUDA_C_Programming_Guide.pdf) (9 June 2025): Chapter 7, "Hardware Implementation", three pages and the best short statement of the warp; §5.2 for the thread hierarchy; §8.2.3 and §8.4.2 on resident warps and on control flow; Table 28 for the limits. Read directly, page by page.
+- NVIDIA, [*CUDA C++ Best Practices Guide*, Release 12.9](https://docs.nvidia.com/cuda/archive/12.9.1/pdf/CUDA_C_Best_Practices_Guide.pdf) (31 May 2025): Chapter 13, on execution configurations, for occupancy and the rules of thumb; §15.1 on branching; §5.1 for the comparison of host and device threads. Read directly.
+- NVIDIA, [*CUDA Runtime API Reference Manual*](https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__OCCUPANCY.html), the section on occupancy, for the calculator named in Remark 3.12; and the header *cuda_occupancy.h*, in NVIDIA's repository of CUDA headers, for the rule the remark quotes. Read as web pages.
+
+## Chapter 4. The Launch
+
+*Companion to Chapter Four. The host's side of a kernel: the context; the asynchronous launch and the stream it is written into; the points at which the host waits, written and unwritten; a model in which the slower of host and device sets the pace, fitted to a published experiment; the CUDA graph, which captures a step's launches and replays them with one call, and what it requires; and the data loader that feeds a training loop. A training step and a decoding step are each drawn as launches.*
+
+### 4.1 Part One — The Host Does Not Wait
+
+**Two point nine microseconds.** In 2019 Alan Gray published, on NVIDIA's developer pages, a kernel that the device ran in 2.9 microseconds, launched twenty to a step for a thousand steps, three ways, and the time each way per kernel, "including overheads": with a synchronization after every launch, 9.6 microseconds, "much higher that the kernel execution time"; with the synchronization moved "out of the innermost loop, such that it only occurs after every timestep", 3.8; with the twenty launches captured as a graph, launched once a step and still synchronized once a step, 3.4 (a Tesla V100, CUDA 10.1). The chapter accounts for the three differences, on a model that it owns and Gray does not.
+
+> **Definition 4.1 (Context).** "A CUDA context is analogous to a CPU process. All resources and actions performed within the driver API are encapsulated inside a CUDA context" (*CUDA C++ Programming Guide* 12.9, §21.1). The runtime creates one for each device, "initialized at the first runtime function which requires an active context on this device", and "shared among all the host threads of the application" (§6.2.1).
+
+The first use of a device is therefore slow — "It may take several seconds when calling a CuPy function for the first time in a process" — and a kernel's first launch also pays for its compilation; every lab of the Bench runs a kernel once before timing it.
+
+> **Definition 4.2 (Asynchronous launch; stream).** A kernel launch is *asynchronous*: it is one of the functions that, in the guide's words, "return control to the host thread before the device completes the requested task. Using asynchronous calls, many device operations can be queued up together to be executed by the CUDA driver when appropriate device resources are available" (§6.2.8.1). The queue is a *stream*: "a sequence of commands (possibly issued by different host threads) that execute in order" (§6.2.8.5). To put work into a stream is to *enqueue* it. Launches that name no stream go to the *default stream*. (Not every call is asynchronous: "The cudaMemcpy API is synchronous.")
+
+The current guide adds that an asynchronous call "may return before the asynchronous operation has started", and gives the image: "A stream operates like a work-queue into which programs can add operations"; within one, "An operation in a stream cannot leap-frog other operations." Among the operations that are asynchronous with respect to the host the older guide lists kernel launches, copies within the device's memory, and copies "performed by functions that are suffixed with Async".
+
+So the host does not run a kernel; it enqueues it — writes it down — and goes on. While the device works through the kernels of one layer the host is writing down the next. If the device needs 10 ms for a step's kernels and the host 1 ms to write them down, the host's slowness is hidden entirely: *that is why a loop in an interpreted language can drive the device*. The rule of the chapter: *the host must stay ahead of the device*. PyTorch's tuning guide states the aim in those terms: "to let the CPU run ahead of the accelerator as much as possible to make sure that the accelerator work queue contains many operations."
+
+### 4.2 Part Two — Where the Host Must Wait
+
+> **Definition 4.3 (Synchronization).** To *synchronize* is for the host to wait until work it has queued is complete. "`cudaDeviceSynchronize()` waits until all preceding commands in all streams of all host threads have completed"; a stream may be waited for alone, or merely asked whether it has finished (§6.2.8.5.3).
+
+The guide has two rules for the host, which it gives for the sake of concurrency between streams: "All independent operations should be issued before dependent operations", and "Synchronization of any kind should be delayed as long as possible." The second serves this chapter for a plainer reason, which is ours: a wait throws away the host's head start. While the host waits it enqueues nothing, and when the device finishes the queue is empty, so the device in turn waits for the host to return from its wait and write. (To wait is not, by default, to sleep: the host's thread may spin until the device is done.)
+
+Most waits are not written as waits. A value computed on the device is in device memory; any line of the host's program that needs the value must wait for every kernel ahead of it. PyTorch's list of "operations which require synchronizations":
+
+- printing a tensor that is on the device;
+- taking its value as a host number (`item`);
+- "memory copies" between host and device;
+- "python control flow which depends on results of operations performed on CUDA tensors".
+
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+% ---- top: with a print after the loss
+\node[lbl,anchor=west] at (-2,27) {\textbf{the loss printed every step}};
+\node[lbl,anchor=east] at (-2,20) {host};
+\node[lbl,anchor=east] at (-2,13) {device};
+\node[act,minimum width=16mm] at (8,20) {queue fwd};
+\node[wait,minimum width=28mm] at (31,20) {waits for the value};
+\node[act,minimum width=8mm] at (50,20) {print};
+\node[act,minimum width=20mm] at (65,20) {queue bwd, upd};
+\node[act,minimum width=40mm] at (24,13) {forward, loss};
+\node[wait,minimum width=14mm] at (53,13) {idle};
+\node[act,minimum width=44mm] at (84,13) {backward, update};
+\node[act,minimum width=16mm] at (84,20) {queue fwd};
+\node[act,minimum width=8mm] at (111,13) {\dots};
+% ---- bottom: without
+\node[lbl,anchor=west] at (-2,1) {\textbf{no value asked for}};
+\node[lbl,anchor=east] at (-2,-6) {host};
+\node[lbl,anchor=east] at (-2,-13) {device};
+\node[act,minimum width=16mm] at (8,-6) {queue fwd};
+\node[act,minimum width=20mm] at (27,-6) {queue bwd, upd};
+\node[act,minimum width=16mm] at (46,-6) {queue fwd};
+\node[act,minimum width=20mm] at (65,-6) {queue bwd, upd};
+\node[act,minimum width=40mm] at (24,-13) {forward, loss};
+\node[act,minimum width=44mm] at (67,-13) {backward, update};
+\node[act,minimum width=22mm] at (101,-13) {forward \dots};
+\draw[flow] (0,-20) -- (114,-20);
+\node[lbl,anchor=north] at (57,-21) {time};
+\end{tikzpicture}
+```
+
+**Exhibit 4.1.** A training step as launches. Above, a line that prints the loss makes the host wait for the forward pass and leaves the device idle while the host returns from its wait, prints, and queues the rest. Below, the host queues the whole step and the next, and the device's queue is never empty. Schematic: the widths are not measurements.
+
+**Inference.** Generating text has a wait in its structure: after every token the host must learn which requests have finished and decide the next batch, and for that it needs the tokens. At decode a step is short, so the wait, and the host's work that follows it while the device has nothing queued, are a large part of it. The builders of one serving engine published a profile in which "29% of the total execution time is spent on scheduling, including gathering the LLM results from the last step, scheduling the requests to run for the next step, and preparing these requests as inputs", and gave two remedies. For the scheduling: "multi-step scheduling, which performs scheduling and input preparation once and runs the model for n consecutive steps." And, separately, for the examining of each token, where the engine, "after generating each token […] moved the model output from GPU to CPU, checked the stopping criteria to determine if the request had finished, and then executed the next step": "asynchronous output processing, which overlaps the output processing with model execution. Instead of processing the output immediately, vLLM now delays it, performing the processing of the n-th step output while executing the n+1-th step. This approach assumes that no request from the n-th step has met the stopping criteria, incurring a slight overhead of executing one additional step per request" (vLLM, September 2024; the statements are of that version). Another engine's builders describe the same from the scheduler's side: "we can overlap the CPU scheduling with the GPU computation. The scheduler runs one batch ahead and prepares all the metadata required for the next batch" (SGLang, 2024). *That is why a serving engine overlaps its scheduling with the previous step*: the host, brought level by a wait it cannot remove, contrives to get ahead again.
+
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\node[lbl,anchor=west] at (-2,27) {\textbf{each token examined before the next step}};
+\node[lbl,anchor=east] at (-2,20) {host};
+\node[lbl,anchor=east] at (-2,13) {device};
+\node[wait,minimum width=18mm] at (9,20) {waits};
+\node[act,minimum width=16mm] at (27,20) {examine 1};
+\node[wait,minimum width=18mm] at (45,20) {waits};
+\node[act,minimum width=16mm] at (63,20) {examine 2};
+\node[wait,minimum width=18mm] at (81,20) {waits};
+\node[act,minimum width=18mm] at (9,13) {step 1};
+\node[wait,minimum width=16mm] at (27,13) {idle};
+\node[act,minimum width=18mm] at (45,13) {step 2};
+\node[wait,minimum width=16mm] at (63,13) {idle};
+\node[act,minimum width=18mm] at (81,13) {step 3};
+\node[lbl,anchor=west] at (-2,1) {\textbf{step $n$ examined while step $n+1$ runs}};
+\node[lbl,anchor=east] at (-2,-6) {host};
+\node[lbl,anchor=east] at (-2,-13) {device};
+\node[act,minimum width=16mm] at (26,-6) {examine 1};
+\node[act,minimum width=16mm] at (44,-6) {examine 2};
+\node[act,minimum width=16mm] at (62,-6) {examine 3};
+\node[act,minimum width=18mm] at (9,-13) {step 1};
+\node[act,minimum width=18mm] at (27,-13) {step 2};
+\node[act,minimum width=18mm] at (45,-13) {step 3};
+\node[act,minimum width=18mm] at (63,-13) {step 4};
+\node[act,minimum width=18mm] at (81,-13) {step 5};
+\draw[flow] (0,-20) -- (96,-20);
+\node[lbl,anchor=north] at (48,-21) {time};
+\end{tikzpicture}
+```
+
+**Exhibit 4.2.** A decoding loop as launches. Above, the host examines each step's tokens before queueing the next step. Below, it examines step $n$ while the device runs step $n+1$; a request that had finished at step $n$ is run for one step more than it needed. Schematic.
+
+**Timing.** "A consequence of the asynchronous computation is that time measurements without synchronizations are not accurate" (PyTorch); "a common pitfall in GPU programming is to mistakenly measure the elapsed time using CPU timing utilities" (CuPy). A clock stopped when a launch returns has timed the writing down, not the kernel. Every lab of the Bench synchronizes before it reads the clock; Problem 4.5 prices a report that did not. The runtime's finer instrument is the *event*, recorded into a stream like any other work: "An event has completed when all tasks — or optionally, all commands in a given stream — preceding the event have completed", and the time elapsed between two may be asked for (§6.2.8.8). PyTorch offers events as the alternative to synchronizing.
+
+### 4.3 Part Three — What a Launch Costs
+
+Writing a kernel down is not free: "The CPU has to launch every CUDA kernel that an inference fans out, and each launch costs on the order of microseconds of host time. For models with many small kernels, that launch overhead can exceed the actual GPU work and become the bottleneck" (NVIDIA, the TensorRT documentation).
+
+> **Model — Box 4.1: host and device as two workers in line**
+> The host needs time $h$ to enqueue one launch; the device needs time $k$ to run one kernel; the host needs time $w$ to resume after a wait. *Counted*: those three times. *Ignored*: any cost of a launch that falls on the device, any limit on the length of the queue, and everything that makes $h$, $k$ or $w$ vary from launch to launch. Like the roofline, the model is a floor under the time, and is fitted, not tested, where it has as many unknowns as there are figures.
+
+> **Proposition 4.4 (The slower sets the pace).** Under the model of Box 4.1, for a long run of launches: (i) if the host waits for each kernel before enqueuing the next, each takes $h + k + w$; (ii) if it never waits, each takes $\max(h, k)$, and the device is busy for the fraction $k / \max(h, k)$ of the time; (iii) if it waits once after every step of $m$ launches, a step takes $mh + k + w$ when $h \ge k$ and $h + mk + w$ when $h < k$.
+
+*Proof.* (i) If the host waits, the enqueuing of a launch, the running of its kernel and the host's resuming cannot overlap with each other or with their neighbours, so their times add. (ii) If it does not wait, the host finishes enqueuing the $n$th launch at time $nh$, and the device, which runs kernels in order and can start one only when it is enqueued and the last is done, finishes the $n$th at time $f_n = \max(f_{n-1}, nh) + k$. If $h \ge k$ then $f_n = nh + k$: one kernel every $h$, the device idle $h - k$ between them. If $h < k$ then $f_n = h + nk$: one kernel every $k$, the device never idle after the first. In both cases the time per kernel tends to $\max(h, k)$. (iii) Within a step the host does not wait, so the device finishes the step's last kernel at $f_m$; the host then resumes, taking $w$, and the next step begins from an empty queue. ∎
+
+| Gray's arrangement | per kernel | device busy | device idle |
+| --- | --- | --- | --- |
+| a wait after every launch | 9.6 | 30.2% | 6.7 |
+| a wait after every step of twenty | 3.8 | 76.3% | 0.9 |
+| a graph of twenty, a wait a step | 3.4 | 85.3% | 0.5 |
+
+**Exhibit 4.3.** Gray's three timings, in microseconds, against 2.9 of work on the device (his figures; the shares computed by lab 4d). Of the fall from 9.6 to 3.4, $93.5\%$ came from ceasing to wait after each kernel and $6.5\%$ from the graph.
+
+Gray's words for the changes are exact. With a wait after each launch "any overheads associated with each launch will be fully exposed"; with the wait moved out, a kernel can be launched before the last completes, "allowing launch overhead to be hidden behind kernel execution", and yet "there still exists overhead associated with multiple launches"; with the graph, "The remaining overheads are due to the necessary steps required to launch each graph on the GPU".
+
+*The course's reading*, which is a fit of Box 4.1 and no more (lab 4d). The three arrangements are cases (i) and (iii) of Proposition 4.4, and a graph launched by one call of cost $g$, with $m = 20$ and $k = 2.9$:
+
+$$h + k + w = 9.6, \qquad 20h + k + w = 20 \times 3.8 = 76, \qquad g + 20k + w = 20 \times 3.4 = 68 .$$
+
+Subtracting the first from the second, $19h = 66.4$ and $h = 3.49$; then $w = 3.21$ and $g = 6.79$. The fit is consistent with itself: $h$ exceeds $k$, as the second equation assumed, and had the device been the slower a step would have taken $h + 20k + w = 64.7$, or 3.24 a kernel, not the 3.8 measured. So on this reading the host needed about three and a half microseconds to enqueue a launch, a little over three to resume after a wait, and about seven to launch a graph of twenty kernels — two launches' worth for the work of twenty. With the wait moved out the device was still idle a quarter of the time *because the host could not enqueue as fast as the device could run*; the graph removed that, and what was left was a twentieth of one graph launch and one wait. Three unknowns from three figures test nothing; Gray puts the gaps down to "a combination of CPU and GPU launch overheads", which the model lumps into $h$; and his 2.9 is a profiler's figure where the others are a wall clock's, of which he warns that "the profiler adds some additional launch overhead".
+
+| Kernel, $k$ | Waited, $h + k + w$ | Queued, $\max(h,k)$ | Device busy |
+| --- | --- | --- | --- |
+| 1 | 8 | 4 | 25% |
+| 3 | 10 | 4 | 75% |
+| 10 | 17 | 10 | 100% |
+| 100 | 107 | 100 | 100% |
+| 10,000 | 10,007 | 10,000 | 100% |
+
+**Exhibit 4.4.** The model of Box 4.1 for an illustrative $h$ of 4 microseconds and $w$ of 3 (lab 4d); the device's share is of the queued arrangement. A program whose kernels are longer than $h$ does not see the host at all; one whose kernels are shorter is paced by it.
+
+So a program, like a kernel, is bound by one of two things. The TensorRT documentation has the name: a workload is *enqueue-bound* when the "Enqueue Time" — "the host latency to enqueue an inference, including calling H2D/D2H CUDA APIs, running host-side heuristics, and launching CUDA kernels" — exceeds the device's: "If this is longer than the GPU Compute Time, the GPU can be underutilized, and the throughput can be dominated by host-side overhead." The condition is small kernels, and many of them, and it arises in both workloads:
+
+- *Inference, a model of many small kernels*: the TensorRT sentence that opens this Part. Decoding for a small batch is the nearest case: apart from the multiplications that must read the weights (Chapter 2), each kernel of a step works on a few tokens and is soon over.
+- *Training, spread across many devices.* "When DL workloads are strong-scaled to many GPUs for performance, the time taken by each GPU operation diminishes to just a few microseconds and, in these cases, the high work submission latencies of frameworks often lead to low utilization of the GPU" (an article on PyTorch's pages, written of training).
+
+The same article has the general statement: "Processing meta-data is a fixed cost while the cost of the computational work done by the GPUs is positively correlated with batch size. For large batch sizes, CPU overhead is a negligible percentage of total run time cost, but at small batch sizes CPU overhead can become larger than GPU run time. When that happens, GPUs go idle between kernel calls."
+
+**Exhibit 4.5.** *Awaiting the device run.* Lab 4a times one kernel at two sizes, with a wait after every launch and with one wait at the end, sets the ratios beside Proposition 4.4, reports the host's cost of a launch through CuPy — the clock read when a train of launches has been enqueued and before any wait — and shows a clock stopped when the launch returns against one stopped after a synchronization.
+
+In a framework $h$ is more than the driver's share: "CPU cores process meta-data like tensor shapes in order to prepare arguments needed to launch GPU kernels" — for every kernel, every step, though the answer does not change.
+
+### 4.4 Part Four — The Captured Graph
+
+> **Definition 4.5 (CUDA graph).** "A graph is a series of operations, such as kernel launches, connected by dependencies, which is defined separately from its execution. This allows a graph to be defined once and then launched repeatedly" (§6.2.8.7). Its use has three stages: *definition*; *instantiation*, which "performs much of the setup and initialization of work with the aim of minimizing what needs to be done at launch"; and *execution*, "any number of times without repeating the instantiation."
+
+The guide gives the reason in the terms of Part Three: the host's preparation for each kernel is "an overhead cost which must be paid for each kernel that is issued. For a GPU kernel with a short execution time, this overhead cost can be a significant fraction of the overall end-to-end execution time."
+
+> **Definition 4.6 (Stream capture).** A graph may be defined by *stream capture*. A stream is placed in capture mode, and "When a stream is being captured, work launched into the stream is not enqueued for execution. It is instead appended to an internal graph that is progressively being built up" (§6.2.8.7.3); ending the capture returns the graph. Capture is not permitted on the legacy default stream — the NULL stream, which is the one CuPy uses when no other has been made current, so that lab 4b makes a stream of its own. It makes it non-blocking because, while a stream not so created is being captured, "any attempted use of the legacy stream is invalid" (§6.2.8.7.3.2).
+
+> **Kernel — Box 4.2: a step captured and replayed**
+> In C++, on the host, in the forms the current runtime reference prints (the guide of Release 12.9 and Gray's listing show earlier forms of the first call and of the instantiation): any code that launches into the stream may stand between the first call and the second.
+>
+> ```cuda
+> cudaStreamBeginCapture(stream, cudaStreamCaptureModeGlobal);
+> kernel_A<<<grid, block, 0, stream>>>(a, b);     // captured, not run
+> kernel_B<<<grid, block, 0, stream>>>(b, c);     // captured, not run
+> cudaStreamEndCapture(stream, &graph);
+>
+> cudaGraphInstantiate(&graphExec, graph, 0);     // prepared once
+> for (int step = 0; step < steps; ++step)
+>     cudaGraphLaunch(graphExec, stream);         // the whole step: one call
+> cudaStreamSynchronize(stream);
+> ```
+>
+> At the Bench, from Python (lab 4b): the stream is one made for the purpose, and the arrays exist before capture begins.
+>
+> ```python
+> stream = cupy.cuda.Stream(non_blocking=True)
+> with stream:
+>     stream.begin_capture()
+>     for _ in range(16):
+>         saxpy(grid, block, args)                # captured, not run
+>     graph = stream.end_capture()
+> for _ in range(steps):
+>     graph.launch(stream)                        # sixteen launches: one call
+> stream.synchronize()
+> ```
+
+What a replay skips, in PyTorch's words: "a graph replay skips all layers of argument setup and kernel dispatch, including Python, C++, and CUDA driver overheads. Under the hood, a replay submits the entire graph's work to the GPU with a single call to `cudaGraphLaunch`." In the model of Box 4.1 a step of $m$ kernels costs the host $mh$ launch by launch and one call's cost $g$ as a graph, so that a step takes $\max(mh, mk)$ or $\max(g, mk)$: the graph helps exactly when $h > k$ and $g < mh$ (Problem 4.4), that is, when the program is bound by the host and one call costs less than the launches it replaces. For sixteen kernels of 1 microsecond, with $h = 4$ and $g = 10$, the step falls from 64 to 16; for two hundred kernels of 100 microseconds it does not change at all (lab 4d). And the saving is host time and little else: "Kernels in a replay also execute slightly faster on the GPU, but eliding CPU overhead is the main benefit." Exhibit 4.3 is the measure of it in one experiment: the graph took 3.8 to 3.4, the host's twenty launches of 3.5 becoming one of about 7. (The guide claims a second benefit, not priced here: a graph presented whole "enables optimizations which might not be possible with the piecewise work submission mechanism of streams.")
+
+**Exhibit 4.6.** *Awaiting the device run.* Lab 4b captures a step of sixteen small launches, checks that nothing ran during the capture and that a replay does what the launches do, and times a step launch by launch against a step replayed.
+
+**What a captured graph requires.** A graph replays the same kernels with the same arguments. "For pointer arguments this means the same memory addresses are used. By filling input memory with new data (e.g., from a new batch) before each replay, you can rerun the same work on new data." Three consequences:
+
+- *New data goes to the old place*: copy it there, replay, read the result from where it was written before.
+- *Shapes are fixed.* "Dynamic shapes are prohibited. The graph assumes every tensor in the captured op sequence has the same size and layout in every replay." An engine that uses a graph at decode captures one for each of a list of batch sizes: SGLang's server has an argument for the "Explicit list of batch sizes to capture for the decode CUDA graph".
+- *No wait in the middle.* "Ops that synchronize the CPU with the GPU (e.g., `.item()` calls) are prohibited"; "Dynamic control flow (based on CPU or GPU data) is prohibited, unless it is based on GPU data and implemented via higher order operator torch.cond()". During the capture nothing ran, so there was nothing for the host to decide upon.
+
+A graph and a wait are opposites: a wait is the host insisting on a say in what happens next, and a graph is the host agreeing beforehand to have none until the recording has played. Both workloads use graphs where a step can be written down complete: at decode and at prefill, by default, in the engine just named (its page gives the defaults and no reason for them), while NVIDIA's inference runtime supports capturing one for a whole inference; in training, where PyTorch offers to graph a model's forward pass and, separately, its backward pass.
+
+### 4.5 Part Five — Feeding the Loop
+
+The device must also be given something to compute on. In training that is data, prepared on the host, and PyTorch's *data loader* prepares it by default in the loop itself: "The default setting for DataLoader is num_workers=0, which means that the data loading is synchronous and done in the main process. As a result the main training process has to wait for the data to be available to continue the execution." While the host prepares a batch it enqueues nothing. What that costs depends on whether the loop also waits for the device. If it does — if it reads its loss every step — nothing overlaps, and this is the first row of Exhibit 4.3 at a thousand times the scale. If it does not, the device runs one step while the host prepares the next batch, and the loop is a single worker: the slower of the two sets the pace. (The page says that the main process waits; that the device then idles is this chapter's inference, from Proposition 4.4.) The remedy is the same: "Setting num_workers > 0 enables asynchronous data loading and overlap between the training and data loading". The workers are separate processes, because "Within a Python process, the Global Interpreter Lock (GIL) prevents true fully parallelizing Python code across threads."
+
+> **Proposition 4.7 (Workers enough).** Let a batch take time $l$ to prepare and a step take the device time $d$. Prepared in the loop when asked for, by a loop that waits for each step's result before it asks for the next batch, a step takes $l + d$ and the device is busy $d/(l+d)$ of the time. Prepared in the loop by a loop that never waits, a step takes $\max(l, d)$. Prepared ahead by $w$ workers, a step takes $\max(d,\ l/w)$, and the device is busy throughout when $w \ge l/d$.
+
+*Proof.* If the loop waits, preparation and step alternate and their times add. If it does not, the launch returns at once and the device runs step $n$ while the host prepares batch $n+1$: this is Proposition 4.4 with $h = l$ and $k = d$. With $w$ workers each producing a batch every $l$, batches arrive every $l/w$: the same, with $h = l/w$. ∎
+
+| Loader, $l = 40$ ms; device, $d = 10$ ms | A step takes | Device busy |
+| --- | --- | --- |
+| in the loop, which waits for each step | 50 ms | 20% |
+| in the loop, which never waits | 40 ms | 25% |
+| 1 worker preparing ahead | 40 ms | 25% |
+| 2 workers | 20 ms | 50% |
+| 3 workers | 13.3 ms | 75% |
+| 4 workers | 10 ms | 100% |
+| 8 workers | 10 ms | 100% |
+
+**Exhibit 4.7.** Proposition 4.7 for an illustrative loader and device (lab 4d). Below $l/d = 4$ workers the loader sets the pace of training, whatever the card.
+
+The last link is the copy from host memory to device memory, which can be made without the host waiting only from *pinned*, or page-locked, host memory: "Host to GPU copies are much faster when they originate from pinned (page-locked) memory"; from ordinary memory "a pageable tensor must be copied to pinned memory before being sent to GPU" (PyTorch). It is not free — "Page-locking excessive amounts of memory […] may degrade system performance, since it reduces the amount of memory available to the system for paging" (the CUDA runtime manual) — and it belongs with transfers, in Chapter 5.
+
+The host must supply three things ahead of time: the kernels, written into the queue before the device is ready for them; the decisions, made a step in advance or once for all in a recording; and the data, prepared by workers while the device is busy.
+
+**Exhibit 4.8.** *Awaiting the device run.* Lab 4c runs a training loop in miniature against a loader that takes twice as long to produce a batch as the device takes to consume one, three ways — each batch prepared when asked for by a loop that waits for every step, the same by a loop that never waits, and batches prepared ahead by two loader threads — and sets the three beside Proposition 4.7, which gives $3d$, $2d$ and $d$. The three device labs of this chapter are authored, their kernels compile and compute correctly on the host, and none has yet been run on a device; no figure from them is quoted here until they have been.
+
+### 4.6 The Bill
+
+A launch is asynchronous: the host writes a kernel into a stream and returns, and the device works through the stream in order. The host must stay ahead of the device, and falls behind in three ways. It waits: to synchronize throws away its head start, and most waits are unwritten — printing a result, taking its value, copying it back, branching on it. It enqueues too slowly: each launch costs the host some microseconds, the slower of host and device sets the pace (Proposition 4.4), and a program of many small kernels is bound by the host; the CUDA graph captures a step's launches and replays them with one call, saving host time and little else, and requires fixed shapes, fixed places in memory and no waits. And it fails to feed the loop: a loader that prepares batches when asked supplies them no faster than one process can, and a quicker device idles; $l/d$ workers preparing ahead keep it fed (Proposition 4.7). The chapter's bill is paid on the wrong machine: not one operation in it was arithmetic on the device. Every cost was host time during which the device stood unused — 2.9 microseconds of work in 9.6 of time.
+
+**The register.** *Debts issued*: pinned memory and the two copies a transfer from pageable memory makes (payable in Chapter 5). *Debts paid*: none. *The audio chapter*: 5,939 spoken words. *The Bench*: lab 4a (what a launch costs), lab 4b (a graph captured and replayed) and lab 4c (the starved device) are device labs, authored and unverified — Exhibits 4.5, 4.6 and 4.8 await them; lab 4d (ahead of the device, by hand) is a pencil lab, run.
+
+### 4.7 Problems
+
+#### Tier I
+
+> **Problem 4.1 (Three figures).** From Gray's four figures — 2.9, 9.6, 3.8 and 3.4 microseconds — find, for each of the three arrangements, the fraction of the time for which the device was working. Of the whole improvement from the first arrangement to the third, what share was got by ceasing to wait, and what share by the graph?
+
+> **Problem 4.2 (Find the waits).** Each line is in a training loop, after the loss has been computed on the device. Which of them make the host wait for the device, and why? (a) The loss is added to a running total kept on the device. (b) The loss is printed. (c) The loop stops if the loss is not a number. (d) The backward pass is launched. (e) Every hundredth step, the loss is copied to the host and written to a log.
+
+> **Problem 4.3 (Workers enough).** A batch takes 40 ms to prepare and the device 10 ms to train on it. What does a step take, and for what fraction of it is the device busy, with the batch prepared in the loop, by a loop that waits for each step's result; by a loop that never waits; with one worker preparing ahead; with three; with four? How many workers are needed if a faster card halves the device's time?
+
+#### Tier II
+
+> **Problem 4.4 (When a graph helps).** In the model of Box 4.1, a step consists of $m$ kernels of time $k$ each; launch by launch the host needs $h$ for each, and as a graph a single call of cost $g$ for all. (a) Find the time of a step each way when the host never waits. (b) Show that the graph shortens the step if and only if $h > k$ and $g < mh$, and that the most it can save is the factor $h/k$. (c) Evaluate both ways for $m = 16$, $k = 1$ and for $m = 200$, $k = 100$, with $h = 4$ and $g = 10$ microseconds.
+
+> **Problem 4.5 (Sabotage: the benchmark).** A report claims: "Our saxpy kernel processes $2^{26}$ single-precision elements in 12 microseconds on an H100." The timing code starts a clock, launches the kernel, and stops the clock. (a) Without running anything, show from Chapter 2 that the claim cannot be true, and find the least time the kernel can take on that card. (b) What did the code measure? (c) Correct it in one line, and say why the corrected code is itself not a measurement of the kernel alone.
+
+#### Tier III
+
+> **Problem 4.6 (The price of looking late ($\ast$)).** A decoding loop examines each step's output while the next step runs, so that a request which finishes at step $n$ is run for one step more. Let a request produce $L$ tokens, let a step take the device time $d$ whether or not a finished request is in the batch, and let examining a step's output take the host time $e \le d$. Compare the time for a request to complete, and the device's work wasted, under the two arrangements of Exhibit 4.2. For what lengths $L$ is looking late the better bargain, and what does a batch in which requests finish at different steps change?
+
+### 4.8 Hints
+
+> **Hint (Problem 4.1).** A fraction of what? Each arrangement gives a time per kernel.
+
+> **Hint (Problem 4.2).** Ask of each line whether the host needs a value that exists only on the device.
+
+> **Hint (Problem 4.3).** Proposition 4.7; the number of workers needed is a ratio.
+
+> **Hint (Problem 4.4).** Proposition 4.4, applied to a whole step.
+
+> **Hint (Problem 4.5).** Chapter 2 bounds a kernel's time from below by two quotients; one of them settles it.
+
+> **Hint (Problem 4.6).** Count steps of the device and examinations by the host along each timeline.
+
+### 4.9 Solutions
+
+> **Solution (Problem 4.1).** $2.9/9.6 = 30.2\%$, $2.9/3.8 = 76.3\%$ and $2.9/3.4 = 85.3\%$. The improvement is $9.6 - 3.4 = 6.2$ microseconds a kernel, of which $9.6 - 3.8 = 5.8$, or $93.5\%$, came from ceasing to wait and $3.8 - 3.4 = 0.4$, or $6.5\%$, from the graph.
+
+> **Solution (Problem 4.2).** (a) No wait: the addition is another kernel, queued behind the loss; no value comes to the host. (b) A wait: to print the value the host must have it, and it does not exist until the forward pass has run. (c) A wait, and the one most easily missed: a branch in the host's program on a value computed by the device. (d) No wait: a launch. (e) A wait, once in a hundred steps: the copy to the host needs the value; done rarely, its cost is spread over a hundred steps.
+
+> **Solution (Problem 4.3).** In a loop that waits: $40 + 10 = 50$ ms a step, the device busy $20\%$. In a loop that never waits: $\max(40, 10) = 40$ ms, $25\%$, the loop being a single worker. One worker ahead: $\max(10, 40) = 40$ ms, $25\%$. Three: $\max(10, 13.3) = 13.3$ ms, $75\%$. Four: $10$ ms, $100\%$. With a card twice as fast, $d = 5$ ms and $l/d = 8$ workers are needed: a faster device needs a faster loader, or its speed is not seen.
+
+> **Solution (Problem 4.4).** (a) Launch by launch the host needs $mh$ and the device $mk$ for a step; never waiting, a step takes $\max(mh, mk) = m\max(h, k)$ by Proposition 4.4. As a graph the host needs $g$ and the device $mk$: a step takes $\max(g, mk)$. (b) If $h \le k$ the first is $mk$ and the second is at least $mk$: no gain. If $h > k$ the first is $mh$, and the second is less than $mh$ exactly when $g < mh$ (since $mk < mh$ already). The second is never below $mk$, so the factor saved is at most $mh/mk = h/k$. (c) $m = 16$, $k = 1$: $\max(64, 16) = 64$ against $\max(10, 16) = 16$, four times, which is $h/k$. $m = 200$, $k = 100$: $20{,}000$ either way; the program is bound by the device and the graph buys nothing.
+
+> **Solution (Problem 4.5).** (a) Saxpy moves 12 bytes an element (Box 1.4): $12 \times 2^{26} = 805{,}306{,}368$ bytes. In 12 microseconds that is $67.1$ TB/s, twenty times the 3.35 TB/s the maker prints for the card's memory. By Proposition 2.4 the kernel cannot take less than $(805 \times 10^{6}) / (3.35 \times 10^{12})$ seconds, which is 240 microseconds. (b) The launch. The call returned when the kernel had been written into the stream; the clock was stopped before the kernel had run, perhaps before it had begun. Twelve microseconds is of the right order for enqueuing one launch from Python. (c) Synchronize before stopping the clock. The corrected figure includes the launch and the host's return from the wait; for a kernel of hundreds of microseconds those are a few parts in a hundred, and for a small kernel they are most of what is measured — which is why the Bench times trains of launches under one synchronization. *Demonstrated* by arithmetic (lab 4d): 805 MB; 67.1 TB/s; 20.0 times the printed bandwidth; a least time of 240 microseconds.
+
+### 4.10 The Reading
+
+Each entry was read at the page; the entry says in what. The guide of Release 12.9 was read in its PDF, page by page; the rest were read at their makers' own web pages.
+
+- A. Gray, ["Getting Started with CUDA Graphs"](https://developer.nvidia.com/blog/cuda-graphs/), NVIDIA developer blog, 5 September 2019. Short; the experiment of Exhibit 4.3, with its code. Read twice: the second time for where each arrangement waits.
+- NVIDIA, [*CUDA C++ Programming Guide*, Release 12.9](https://docs.nvidia.com/cuda/archive/12.9.1/pdf/CUDA_C_Programming_Guide.pdf): §6.2.8, "Asynchronous Concurrent Execution", for streams, synchronization and graphs; §21.1 for contexts. The [current guide](https://docs.nvidia.com/cuda/cuda-programming-guide/) treats the same in its §2.5 and §4.2.
+- PyTorch, ["CUDA semantics"](https://docs.pytorch.org/docs/stable/notes/cuda.html), the sections on asynchronous execution and on CUDA graphs; and the [*Performance Tuning Guide*](https://docs.pytorch.org/tutorials/recipes/recipes/tuning_guide.html) for the list of operations that synchronize and for the data loader.
+- PyTorch, ["Accelerating PyTorch with CUDA Graphs"](https://pytorch.org/blog/accelerating-pytorch-with-cuda-graphs/): the host's overhead at small batches and in training on many devices.
+- The vLLM team, ["vLLM v0.6.0: 2.7x Throughput Improvement and 5x Latency Reduction"](https://vllm.ai/blog/2024-09-05-perf-update), 5 September 2024; and the SGLang team, ["SGLang v0.4: Zero-Overhead Batch Scheduler, Cache-Aware Load Balancer, Faster Structured Outputs"](https://lmsys.org/blog/2024-12-04-sglang-v0-4/), 4 December 2024. Two engines' own accounts of a host that could not keep ahead, and what was done.
+- NVIDIA, [*CUDA Runtime API Reference Manual*](https://docs.nvidia.com/cuda/cuda-runtime-api/), 13.5: stream management and graph management, for the calls of Box 4.2; and the entries on page-locked allocation, for the warning quoted in Part Five.
+- NVIDIA, [the TensorRT documentation](https://docs.nvidia.com/deeplearning/tensorrt/latest/performance/optimization.html), "Inference with CUDA Graphs", and its chapter on benchmarking for enqueue-bound workloads.

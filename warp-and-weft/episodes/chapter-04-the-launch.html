@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Launch · Warp and Weft</title>
+<script>
+(function(){try{var t=localStorage.getItem('jeeves-theme');
+if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}
+catch(e){}})();
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-9RVGRR66XM"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-9RVGRR66XM');
+</script>
+<meta name="description" content="The Launch — an episode of Warp and Weft, narrated by Jeeves.">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../../assets/jeeves-mark.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../../assets/site.css">
+<style>
+nav.bar{font-size:.9em;color:var(--accent);margin:0 0 1.4rem;
+ padding-bottom:.45em;border-bottom:1px solid var(--rule);}
+/* The bar is at most two lines: what this page is, and where one may go
+   from it. Items are set apart by the gap alone — a wrapped separator
+   character is left stranded at the end of a line, which is how the bar
+   used to look on a telephone. */
+nav.bar .brow{display:flex;gap:.35em .8em;flex-wrap:wrap;align-items:baseline;
+ min-height:1.6em;}
+nav.bar .brow + .brow{margin-top:.15em;}
+/* Room for the handle where the column runs to the edge of the screen; on a
+   wide one it sits out in the margin and the bar starts flush. */
+nav.bar.top{padding-left:2.9rem;}
+@media(min-width:49rem){nav.bar.top{padding-left:0;}}
+nav.bar .mark{flex:none;align-self:center;line-height:0;margin:0 .2em 0 0;}
+nav.bar .mark img{display:block;width:1.6em;height:1.6em;
+ border:1px solid var(--rule);border-radius:2px;}
+nav.bar .mark:hover img{border-color:var(--link);}
+nav.bar.bottom{border-bottom:none;border-top:1px solid var(--rule);
+ margin:3rem 0 0;padding-top:.55em;}
+nav.bar a{text-decoration:none;}
+nav.bar a:hover{text-decoration:underline;}
+nav.bar .grow{flex:1;}
+/* The crossing to the other register. It names the register and nothing
+   else — the chapter's own title is a click away, and was taking two lines
+   to say what the destination says for itself — and it wears the mark the
+   Desk Volume puts on its links, so that it reads as one. */
+a.xlink{color:var(--link);text-decoration:underline;
+ text-decoration-thickness:.5px;text-underline-offset:2px;}
+a.xlink::before{content:"";display:inline-block;
+ width:.72em;height:.72em;margin-right:.28em;vertical-align:-.04em;
+ background-color:currentColor;
+ -webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Cpath%20d='M432%20320h-32c-8.8%200-16%207.2-16%2016v112H64V128h144c8.8%200%2016-7.2%2016-16V80c0-8.8-7.2-16-16-16H48C21.5%2064%200%2085.5%200%20112v352c0%2026.5%2021.5%2048%2048%2048h352c26.5%200%2048-21.5%2048-48V336c0-8.8-7.2-16-16-16zM488%200H360c-21.4%200-32.1%2025.9-17%2041l35.7%2035.7L135%20320.4c-4.7%204.7-4.7%2012.3%200%2017l22.6%2022.6c4.7%204.7%2012.3%204.7%2017%200L418.3%20133.3%20454%20169c15.1%2015.1%2041%204.4%2041-17V24c0-13.3-10.7-24-23-24z'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Cpath%20d='M432%20320h-32c-8.8%200-16%207.2-16%2016v112H64V128h144c8.8%200%2016-7.2%2016-16V80c0-8.8-7.2-16-16-16H48C21.5%2064%200%2085.5%200%20112v352c0%2026.5%2021.5%2048%2048%2048h352c26.5%200%2048-21.5%2048-48V336c0-8.8-7.2-16-16-16zM488%200H360c-21.4%200-32.1%2025.9-17%2041l35.7%2035.7L135%20320.4c-4.7%204.7-4.7%2012.3%200%2017l22.6%2022.6c4.7%204.7%2012.3%204.7%2017%200L418.3%20133.3%20454%20169c15.1%2015.1%2041%204.4%2041-17V24c0-13.3-10.7-24-23-24z'/%3E%3C/svg%3E") center/contain no-repeat;}
+/* Three voices in the bar, and they should not sound alike: what one is
+   reading is stated in the page's own ink, the crossing to the other
+   register is a link and coloured as one, and the neighbours murmur. */
+nav.bar .crs{color:var(--fg);font-weight:600;}
+/* The neighbours, hard left and hard right of a line of their own. Their
+   titles are a courtesy of the wide screen; on a narrow one the direction
+   is all there is room for, and all that is wanted. */
+nav.bar .turn{display:flex;align-items:baseline;gap:.45em;max-width:47%;
+ font-size:.94em;}
+nav.bar .turn .ang{opacity:.65;}
+nav.bar .turn .t{min-width:0;overflow:hidden;text-overflow:ellipsis;
+ white-space:nowrap;}
+nav.bar .turn .ang{flex:none;}
+nav.bar .turn .l{display:none;}
+@media(min-width:38rem){nav.bar .turn .s{display:none;}
+ nav.bar .turn .l{display:inline;}}
+/* The course's name: on a telephone it is furniture, and the drawer names
+   the course at its head in any case. */
+@media(max-width:37.99rem){nav.bar .crs{display:none;}}
+/* The drawer's handle: the bare hamburger, so that it takes only the margin
+   the top bar already yields it. */
+.navbtn{position:fixed;top:.5rem;left:.5rem;z-index:60;cursor:pointer;
+ font-family:inherit;font-size:1rem;line-height:1;padding:.42em .55em;
+ color:var(--accent);background:var(--bg);border:1.5px solid var(--rule);
+ border-radius:3px;}
+.navbtn:hover{color:var(--link);border-color:var(--link);}
+.navscrim{position:fixed;inset:0;z-index:65;background:rgba(0,0,0,.45);
+ opacity:0;pointer-events:none;transition:opacity .18s;}
+.drawer{position:fixed;top:0;left:0;bottom:0;z-index:70;width:21rem;
+ max-width:86vw;overflow-y:auto;background:var(--bg);
+ border-right:1.5px solid var(--rule);padding:1rem 1.15rem .25rem;
+ transform:translateX(-102%);transition:transform .2s ease;
+ font-size:.93em;line-height:1.4;}
+body.navopen .drawer{transform:none;}
+body.navopen .navscrim{opacity:1;pointer-events:auto;}
+.drawer .dhead{font-weight:700;font-size:1.05em;margin-bottom:.1em;}
+.drawer .dhead a{text-decoration:none;}
+.drawer .dsub{color:var(--accent);font-size:.85em;margin-bottom:1.1em;}
+.drawer .dsec{font-size:.75em;letter-spacing:.14em;text-transform:uppercase;
+ color:var(--accent);font-weight:700;margin:1.4em 0 .4em;
+ padding-bottom:.25em;border-bottom:1px solid var(--rule);}
+.drawer .dsec:first-of-type{margin-top:.6em;}
+.drawer .dgrp{font-style:italic;color:var(--accent);font-size:.9em;
+ margin:.7em 0 .25em;}
+.drawer ol{list-style:none;padding:0;margin:0;}
+.drawer li{display:flex;align-items:baseline;gap:.3em;margin:.15em 0;
+ border-left:2px solid transparent;}
+.drawer li:hover{background:var(--boxbg);}
+.drawer li.cur{border-left-color:var(--link);background:var(--boxbg);flex-wrap:wrap;}
+.drawer li.cur .u{font-weight:700;}
+/* the parts of whatever you are reading, opened out beneath its row */
+.drawer ol.subs{flex-basis:100%;width:100%;margin:.1em 0 .4em .55em;
+ padding-left:.5em;border-left:1px solid var(--rule);}
+.drawer ol.subs li{display:block;border-left:none;margin:0;}
+.drawer ol.subs li:hover{background:none;}
+.drawer ol.subs a{display:block;text-decoration:none;font-weight:400;
+ color:var(--accent);font-size:.92em;line-height:1.3;padding:.18em .1em .18em .4em;}
+.drawer ol.subs a:hover{color:var(--link);}
+.drawer ol.subs a.here{color:var(--fg);font-weight:700;}
+.drawer .u{flex:1;text-decoration:none;padding:.2em .1em .2em .5em;}
+.drawer .n{color:var(--accent);font-size:.85em;margin-right:.4em;}
+/* All that remains of the old per-row crossings: the note on a unit that
+   exists in one register only. */
+.drawer .alt.off{flex:none;color:var(--accent);padding:.2em .5em;
+ white-space:nowrap;opacity:.55;font-style:italic;font-size:.78em;}
+.drawer .dfront{margin:.4em 0 0 .5em;font-size:.85em;font-style:italic;}
+.drawer .dl a{display:inline-block;margin:.15em .9em .15em 0;}
+/* The drawer's own foot, pinned to the bottom of it: whatever the contents
+   list has been scrolled to, the reader's own settings stay to hand. */
+.drawer .dfoot{position:sticky;bottom:0;display:flex;align-items:center;
+ gap:.4em .7em;flex-wrap:wrap;margin:1.3em -1.15rem 0;
+ padding:.5em 1.15rem .55em;background:var(--bg);
+ border-top:1px solid var(--rule);}
+.drawer .dfoot .lbl{font-size:.75em;letter-spacing:.14em;text-transform:uppercase;
+ color:var(--accent);font-weight:700;}
+@media print{.navbtn,.navscrim,.drawer,nav.bar{display:none;}}
+</style>
+</head><body>
+<button class="navbtn" aria-label="Contents" title="Contents" aria-expanded="false">&#9776;</button>
+<div class="navscrim"></div>
+<nav class="drawer" aria-label="Course contents">
+<div class="dhead"><a href="../index.html">Warp and Weft</a></div>
+<div class="dsub">An Audio Course in GPU Programming</div>
+<div class="dnow"><span class="now"><span class="reg listen" role="img" aria-label="Episode script" title="Episode script"></span><span>Episode script</span></span><a class="xlink" href="../desk-volume/ch04.html">Desk chapter</a></div>
+<div class="dsec">The course, evening by evening</div>
+<ol><li><a class="u" href="../episodes/chapter-01-two-kinds-of-machine.html"><span class="n">1</span>Two Kinds of Machine</a></li><li><a class="u" href="../episodes/chapter-02-the-roof.html"><span class="n">2</span>The Roof</a></li><li><a class="u" href="../episodes/chapter-03-threads-blocks-and-warps.html"><span class="n">3</span>Threads, Blocks and Warps</a></li><li class="cur"><a class="u" href="../episodes/chapter-04-the-launch.html"><span class="n">4</span>The Launch</a><ol class="subs"><li><a href="#two-point-nine-microseconds">Two Point Nine Microseconds</a></li><li><a href="#part-one-the-host-does-not-wait">Part One — The Host Does Not Wait</a></li><li><a href="#part-two-where-the-host-must-wait">Part Two — Where the Host Must Wait</a></li><li><a href="#part-three-what-a-launch-costs">Part Three — What a Launch Costs</a></li><li><a href="#part-four-the-captured-graph">Part Four — The Captured Graph</a></li><li><a href="#part-five-feeding-the-loop">Part Five — Feeding the Loop</a></li><li><a href="#the-bill">The Bill</a></li></ol></li></ol>
+<div class="dfront"><a href="../desk-volume/index.html">Desk Volume: contents &amp; front matter &rsaquo;</a></div>
+<div class="dsec">Take it away</div><div class="dl">
+<a href="../dl/warp-and-weft-v0.5.0.epub">EPUB (listen)</a>
+<a href="../dl/warp-and-weft-desk-volume-v0.5.0.pdf">Desk PDF</a>
+<a href="../dl/warp-and-weft-context-for-ai-v0.5.0.md">Context for AI</a>
+<a href="../index.html">All resources &rsaquo;</a>
+</div>
+<div class="dfoot"><span class="lbl">Appearance</span><div class="themeset" role="group" aria-label="Colour scheme"><button type="button" data-theme-set="light" aria-pressed="false">Light</button><button type="button" data-theme-set="dark" aria-pressed="false">Dark</button><button type="button" data-theme-set="system" aria-pressed="true">System</button></div></div>
+</nav><nav class="bar top"><div class="brow"><a class="mark" href="../../index.html" title="The Jeeves Courses"><img src="../../assets/jeeves-mark.png" width="144" height="144" alt="The Jeeves Courses"></a><a class="crs" href="../index.html">Warp and Weft</a><span class="reg listen" role="img" aria-label="Episode script" title="Episode script"></span><span class="grow"></span><a class="xlink" href="../desk-volume/ch04.html" title="Chapter 4: The Launch">To the desk chapter</a></div><div class="brow"><a class="turn prev" href="chapter-03-threads-blocks-and-warps.html" title="Threads, Blocks and Warps"><span class="ang">&lsaquo;</span><span class="t"><span class="s">Previous</span><span class="l">Threads, Blocks and Warps</span></span></a><span class="grow"></span></div></nav>
+<article class="script">
+<h1>Chapter Four — The Launch</h1>
+<p><em>Warp and Weft — An Audio Course in GPU Programming</em></p>
+<h2 id="two-point-nine-microseconds">Two Point Nine Microseconds</h2>
+<p>Good day, sir.</p>
+<p>In two thousand and nineteen Alan Gray, writing on NVIDIA's pages for developers, published a small experiment that I should like you to keep in mind for the whole of this chapter. He took a kernel so slight that the device finished it in two point nine microseconds. A microsecond is a millionth of a second; the device was doing its part in under three of them.</p>
+<p>Then he measured how long that kernel actually took, from the point of view of the program that used it: launch it, wait for it to finish, launch the next. And the answer was nine point six microseconds for each kernel. The device was working for less than a third of the time. For the other two thirds it was idle, and it was idle because of what was happening on the host.</p>
+<p>So he changed one thing. He stopped waiting after every kernel, and waited instead once for every twenty. The time for each kernel fell from nine point six microseconds to three point eight.</p>
+<p>Then he changed a second thing, which is the subject of the fourth part of this chapter, and it fell to three point four.</p>
+<p>Three figures, sir: nine point six, three point eight, three point four, against two point nine of real work. By the end of today you will be able to say what each of the three differences was made of, and how far to trust the saying. For we have spent three chapters on the device, and it is time to turn round. A kernel does not launch itself. Something on the host must start it, and hand it its arguments, and at some point wait for its results; and in a training loop, or in an engine that serves a model, that something is a program written in Python. How a slow language drives a fast machine, and exactly where it must stop and wait, is the fourth chapter.</p>
+<h2 id="part-one-the-host-does-not-wait">Part One — The Host Does Not Wait</h2>
+<p>Begin with the single fact on which everything else rests. When the host launches a kernel, it does not wait for the kernel to run.</p>
+<p>That is not how a function call behaves anywhere else in your experience, so let me state it with care, in NVIDIA's own words. There is a class of calls by which the host commands the device, and the launch of a kernel is one of them, which, the guide says, "return control to the host thread before the device completes the requested task." The current edition goes further: such a call may return, it says, before the operation has even <em>started</em>.</p>
+<p>A call of this kind is called <strong>asynchronous</strong>, and a launch is asynchronous. What the host does, when it launches a kernel, is not to run it but to write it down. It adds an entry to a list of work: this kernel, with these arguments, on a grid of this size. And then it carries on with the next line of its own program, at once. The device takes entries from the list and performs them, in its own time.</p>
+<p>The list has a name. It is a <strong>stream</strong>. You met the word in our first chapter, in an older language, where a stream was a collection of data; this is a different thing, and the guide defines it as "a sequence of commands" that "execute in order". The current edition gives the image I shall use: a stream operates "like a work-queue". And the trade has a verb for putting work into it, which is to <strong>enqueue</strong>: the host enqueues a launch, and the device, later, executes it. I shall say <em>write down</em> as often as <em>enqueue</em>, because writing down is what it amounts to.</p>
+<p>Two properties of a stream matter. The work in it is done in the order it was enqueued; nothing, in the current edition's phrase, can leap-frog. And the host does not wait for any of it.</p>
+<p>There is a stream that exists without your asking, the <strong>default stream</strong>, and if you launch kernels and say nothing about streams, as we have done at the bench, that is where they go. A program may make more streams, to have several queues of work the device may interleave; we shall want one of our own only once today.</p>
+<p>One more piece of furniture, and then the consequence. Before the host can command the device at all, there must be a <strong>context</strong>: the device's counterpart of a process on the host, which the guide describes as "analogous to a CPU process", and which holds everything a program owns on the device. You need never make one yourself. It is created the first time your program touches the device, and that creation is slow: the documentation of CuPy, the library through which we launch kernels at the bench, warns that the first call "may take several seconds". That is why our labs always run a kernel once before they time it. The first launch pays for the context and for compiling the kernel, and is no guide to the second.</p>
+<p>Now the consequence, and it is the answer to a question you may have been too polite to ask. <em>How can a Python loop drive a graphics processor?</em> Python is, among programming languages, not quick. A training loop written in it runs a great many lines of interpreted code for every step. And yet nobody rewrites the training loop in something faster. Why not?</p>
+<p>Because of what we have just said. The loop does not <em>do</em> the work. It writes the work down. While the device is busy with the kernels of one layer, Python is already writing down the kernels of the next. If the device takes ten milliseconds over a step's worth of kernels, and Python takes one millisecond to write them all down, then Python finishes writing long before the device finishes working, and its slowness costs nothing whatever. The host is ahead, and so long as the host stays ahead, the device never waits for it.</p>
+<p>That, sir, is the principle of the whole chapter, and I shall put it as a rule. <em>The host must stay ahead of the device.</em> Everything that follows is a list of the ways in which it fails to.</p>
+<h2 id="part-two-where-the-host-must-wait">Part Two — Where the Host Must Wait</h2>
+<p>The first way is the plainest. Sometimes the host stops and waits on purpose.</p>
+<p>To wait for the device is to <strong>synchronize</strong> with it. There are calls for the purpose, of several widths: one that waits for everything the device has been asked to do, one that waits for a single stream, and ways of merely asking whether the work is done without waiting at all. The current guide's advice is to choose the narrowest that will serve; and elsewhere it has a sentence I should like you to keep: "Synchronization of any kind should be delayed as long as possible."</p>
+<p>Why delayed? The guide's own reason is that a wait gets in the way of the device doing several things at once. Mine, for today, is plainer: a wait throws away the host's head start. While the host waits, it enqueues nothing. When the device finishes, the queue is empty, and the device now waits in its turn, while the host comes back from its wait, and runs its interpreted lines, and gets round to writing down the next kernel. Every wait is a moment at which the two machines are brought level, and from level, the slower one sets the pace.</p>
+<p>Now here is the difficulty, and it is why this is worth a chapter. Most of the synchronization in a real program is not written as synchronization. Nobody calls the function named synchronize in the middle of a training loop. The waits are hidden inside innocent lines.</p>
+<p>Consider what it means to <em>look</em> at a result. A number computed on the device lives in the device's memory. If the host wants to print it, or compare it with something, or decide what to do next on the strength of it, the number must be brought to the host, and it cannot be brought until it exists, and it does not exist until every kernel ahead of it in the queue has run. So any line of the host's program that needs the <em>value</em> of something computed on the device is a wait, whatever it looks like.</p>
+<p>The framework in which a great many such loops are written is PyTorch, and its own tuning guide gives the list, which is short and worth having by heart. Printing a tensor that lives on the device. Asking for its value as an ordinary number. Copying it back to the host. And, the one that catches people, any ordinary branch in the Python that depends on a result from the device: <em>if the loss has become not a number, stop</em>. Each of these is a synchronization in disguise. The tuning guide's instruction is to avoid them where one can, "to let the CPU run ahead of the accelerator as much as possible".</p>
+<p>Let me walk it on a training step, slowly, so that you can see the head start being built and thrown away.</p>
+<p>The cast. The host, running a loop in Python. The device. And between them a stream, which is a queue.</p>
+<p>The step begins. The host works through the forward pass, layer by layer, and for each layer it enqueues a few kernels: it writes them into the stream. It does not wait. By the time it has written down the last layer, the device has perhaps finished the first few. The host is ahead.</p>
+<p>The host enqueues the kernel that computes the loss. It is still ahead.</p>
+<p>Now suppose the next line of the loop prints the loss, so that the operator may watch it fall. To print it the host needs its value. The host stops. It waits while the device works through the entire forward pass. Its head start is gone.</p>
+<p>The device finishes the loss. Now the device stops, for the queue is empty, and the host comes back from its wait, prints its line, and begins to enqueue the backward pass. For that interval nothing is running on the device at all.</p>
+<p>Remove the printing, or do it once in a hundred steps, and the picture changes. The host writes down the forward pass, the loss, the backward pass, the optimizer's update, and goes straight on to write down the forward pass of the <em>next</em> step, while the device is still working through this one. The queue is never empty. The device never waits.</p>
+<p>One line, sir. That is all the difference there was.</p>
+<p>Now the same thing in inference, where it is harder to avoid, and where the engines have had to be ingenious.</p>
+<p>When a model generates text, the host has a real decision to make after every single token. Let me walk one step of it, as I walked the training step.</p>
+<p>The cast is the same, with one addition. The host, which here is the serving engine, and much of it written in Python. The device. The stream between them. And the batch: the requests now being answered, each of them one token longer after every step.</p>
+<p>The step begins. The host enqueues the kernels of one decoding step, for the whole batch. The device executes them, and at the end of them there is a new token for each request, in the device's memory.</p>
+<p>Now the host has questions. Has this request produced its closing token, or run to its limit? If it has, it must leave the batch. Are there new requests waiting to join? Those are questions for the host, and to answer the first of them it needs the tokens, which are on the device. So it copies them back; and that copy is a synchronization. The host waits for the step to finish.</p>
+<p>The tokens arrive. And now the device is idle, for the queue is empty, while the host examines each request, makes up the next batch, and prepares its inputs. Only then does it enqueue the next step.</p>
+<p>So the loop of generation has a synchronization built into its very structure, once for every token, and after each one a stretch of work on the host during which the device has nothing to do. At decode a step is short, so that stretch is a large part of it.</p>
+<p>The people who build the serving engines have published what they found, and what they did. The authors of one, called vLLM, published a profile in two thousand and twenty-four in which scheduling — gathering the results of the last step, choosing the requests for the next, and preparing their inputs — took twenty-nine percent of the engine's whole running time. And of what happened after each token they wrote exactly what we have just walked: the engine "moved the model output from GPU to CPU, checked the stopping criteria to determine if the request had finished, and then executed the next step."</p>
+<p>They report two remedies, and both are the principle of this chapter. For the scheduling, they had the host schedule once and the device run several steps on end, without waiting for the host between them; they call it multi-step scheduling. For the looking, they stopped examining each token before starting the next step: from that version the engine examined the output of one step <em>while the device was executing the following one</em>. The price is stated honestly: a request that has in fact finished is run for one step more than it needed, because nobody had yet looked. The gain is that the device is not kept waiting.</p>
+<p>The authors of another engine, SGLang, describe the same idea from the other side: "we can overlap the CPU scheduling with the GPU computation", they write, and their scheduler "runs one batch ahead".</p>
+<p>One batch ahead, sir. <em>So that is why a serving engine overlaps its scheduling with the previous step.</em> It is the host, having been dragged level by a wait it cannot remove, contriving to get ahead again.</p>
+<p>Before we leave waits, one practical warning, which concerns anybody who has ever timed anything. If you start a clock, launch a kernel, and stop the clock, you have not timed the kernel. You have timed the writing down of it. The kernel may not have begun. PyTorch's notes say so in terms: measurements taken without synchronizing "are not accurate"; and CuPy's documentation calls it a common pitfall. To time work on the device you must synchronize before you stop the clock; and a wait, as we have seen, is itself something that changes what you are measuring. There is a finer instrument, the <strong>event</strong>: a marker placed in the stream like any other work, and complete when everything ahead of it is complete. The time between two of them can be asked for afterwards, and PyTorch's notes offer that as the alternative. Every lab at our bench synchronizes before it reads the clock, and now you know why.</p>
+<h2 id="part-three-what-a-launch-costs">Part Three — What a Launch Costs</h2>
+<p>The second way the host falls behind needs no wait at all. It is simply that writing a kernel down is not free.</p>
+<p>What does it cost? NVIDIA's documentation for TensorRT, its runtime for inference, gives the order of it: each launch, it says, "costs on the order of microseconds of host time". Microseconds. That sounds like nothing, and for most of what we have discussed it is nothing: a matrix multiplication that takes ten milliseconds does not notice three microseconds spent launching it.</p>
+<p>But go back to Gray's kernel, which the device finished in two point nine microseconds, and now you can read his three figures.</p>
+<p>In the first arrangement he waited after every kernel. So for each kernel the host enqueued it, waited for it, came back, and went round again, and nothing overlapped with anything. The whole cost of every launch, as he puts it, was "fully exposed". Nine point six microseconds, of which the kernel was two point nine.</p>
+<p>In the second he waited only once in twenty. Now, within each twenty, the host could enqueue the next kernel while the device ran the last, and in his words the overhead of launching was "hidden behind kernel execution". Three point eight microseconds.</p>
+<p>But notice, sir, that three point eight is still more than two point nine. Nineteen waits in twenty have gone, and the device is still idle for a quarter of the time. Why? Gray says only that there is still some overhead in launching so many kernels one by one. The simplest reading, and it is mine and not his, is this. Set his first two figures side by side and they say that the host needed about three and a half microseconds to enqueue one kernel, and the device could finish one in two point nine. So even with nothing to wait for, the host could not enqueue kernels as fast as the device could run them. The device was now waiting not for a decision but simply for the host to finish writing. The host was not ahead. It could not get ahead.</p>
+<p>There is the rule again, in arithmetic. When nothing waits, the pace is set by whichever is slower: the host writing a kernel down, or the device performing it. If the kernels are large, the device is slower, the queue lengthens, and the host's cost vanishes. If the kernels are small, the host is slower, the queue is always empty, and the device idles between kernels however fast it is.</p>
+<p>The TensorRT documentation has a name for a workload in the second condition, and it is a good one: it is <strong>enqueue-bound</strong>, bound by its enqueue time, the time the host takes to put work in the queue. It says plainly what follows: if that time is longer than the time the device takes to compute, the device "can be underutilized", and the throughput can be "dominated by host-side overhead."</p>
+<p>So we have a second pair to set beside the pair of our second chapter. There, a kernel was memory bound or compute bound. Here, a whole program is bound by the device or by the host. And the question to ask of it is the same kind of question: which of the two is it waiting for?</p>
+<p>When is a program bound by the host? When its kernels are many and small. And that describes two situations you will recognise, one from each workload.</p>
+<p>In inference: decoding for a small batch. A step there is a great many kernels, and apart from the large multiplications that must read the weights, each works on a handful of tokens and is soon over. The TensorRT documentation says of any model made of many small kernels that the overhead of launching them "can exceed the actual GPU work and become the bottleneck".</p>
+<p>In training: a run spread across very many devices. Give each device a small enough share of the batch, and each device's kernels become short, and the same thing happens. An article on PyTorch's own pages reports that case from training runs on hundreds and thousands of devices, where, it says, the time of each operation "diminishes to just a few microseconds" and the delays in submitting work "often lead to low utilization of the GPU".</p>
+<p>The same article gives the general statement, and it serves for both workloads. The host's work for each kernel is a fixed cost; the device's grows with the size of the batch. So at large batch sizes the host's overhead "is a negligible percentage of total run time", but at small batch sizes it "can become larger than GPU run time", and then, in its words, "GPUs go idle between kernel calls."</p>
+<p>And in a framework the cost of a launch is a good deal more than the few microseconds the driver takes. Before a kernel can be enqueued, the framework must work out what shape its result will have, choose which kernel to use, find memory for the output, and prepare the arguments; some of that is done in Python, and more in the framework's compiled code beneath it. All of it is host time, spent once for every kernel, every step, though the answer is the same every time.</p>
+<p>Which suggests the remedy.</p>
+<h2 id="part-four-the-captured-graph">Part Four — The Captured Graph</h2>
+<p>If the host writes down the same list of kernels on every step, with the same arguments, why write it down every time?</p>
+<p>That is the whole idea of a <strong>CUDA graph</strong>. The guide describes it as "a series of operations, such as kernel launches, connected by dependencies, which is defined separately from its execution." Defined once; executed many times. And it gives the reason in a sentence that could stand as this chapter's text: for a kernel "with a short execution time, this overhead cost can be a significant fraction of the overall end-to-end execution time."</p>
+<p>There are three stages, and the guide names them: definition, instantiation, execution. I shall walk them.</p>
+<p>Definition. The easiest way to define a graph is to have a stream take down what you launch into it, and this is called <strong>stream capture</strong>. You tell a stream to begin capturing. Then you run your step exactly as you always do: the same Python, the same launches. But while the stream is capturing, nothing runs. The guide says that work launched into the stream "is not enqueued for execution. It is instead appended to an internal graph". The host goes through all its motions and the device does nothing; what is produced is a list of which kernels were launched, with which arguments, in what order. Then you tell the stream to stop capturing, and it hands you the graph. One stream may not be captured, and it is the default one, which our bench has used for everything until now; so here, for once, we make a stream of our own.</p>
+<p>Instantiation. The captured graph is prepared for use. Everything that can be worked out in advance is worked out now, once, with the aim, as the guide has it, "of minimizing what needs to be done at launch."</p>
+<p>Execution. From then on, a whole step's worth of kernels, however many there are, is put on the device with a single call from the host. PyTorch's notes describe what is skipped: a replay "skips all layers of argument setup and kernel dispatch", in Python, in the framework's compiled code and in the driver alike.</p>
+<p>So the host's cost for a step falls from one launch for every kernel to one launch in all. That is what a captured graph saves. And I should like you to be exact about it, because the saving is often misdescribed. It saves <em>host</em> time. It does not make a single kernel run faster, or hardly: the framework's own account is that kernels in a replay run "slightly faster", "but eliding CPU overhead is the main benefit." A graph helps a program that is bound by the host. A program that is bound by the device, with large kernels and a full queue, gains next to nothing from it, because the host's cost was already hidden.</p>
+<p>And look again at Gray's last figure. Waiting once in twenty, and launching each kernel: three point eight microseconds a kernel. Waiting once in twenty, and launching the twenty as one graph: three point four. A real gain, and a modest one; most of the fall from nine point six was got by ceasing to wait after every kernel, and not by the graph at all. It is easy to credit the graph with both.</p>
+<p>And three point four is still not two point nine. What is the last half microsecond? Gray puts it down to "the necessary steps required to launch each graph". Half a microsecond a kernel is ten microseconds for every twenty, and on the same simple reading that is one launch of a graph and one return from a wait, shared among twenty kernels. So there are your three differences, sir. The first was waiting after every kernel. The second was a host that could not enqueue as fast as the device could run. The third is what remains when twenty launches have become one. I give you that as a reading and not as a finding: it is three unknown costs fitted to three figures, and a fit of that kind can never be wrong, which is exactly why it proves nothing. But it tells you where to look.</p>
+<p>Now the price, for there is one, and you can deduce it from what a graph is. A graph is a recording. It replays the same kernels, with the same arguments. The framework's notes add the detail that pinches: for a pointer argument, one that says <em>where</em> some data lives, the same argument means the same place in memory. A replay reads its input from exactly where the input was when the recording was made, and writes its output exactly where it wrote before.</p>
+<p>Three consequences.</p>
+<p>First, to run the graph on new data you do not hand it new data. You copy the new data into the old place, replay, and read the result from the old place.</p>
+<p>Second, the shapes must not change. A batch of a different size is a different list of kernels with different arguments, and the recording does not fit it. The engine SGLang, which uses graphs at decode, deals with this bluntly: it takes a list of batch sizes, and captures a graph for each of them in advance.</p>
+<p>Third, and this one follows from the whole of our second part: there can be no wait in the middle. A recording cannot contain a decision by the host, because during the recording there was nothing to decide upon; nothing had run. The framework's list of what a captured step may not contain reads like our list of synchronizations in disguise. Nothing that brings a value back to the host. No branch in the Python that depends on what the device computed. No shapes that vary.</p>
+<p>So a graph and a wait are opposites, sir. A wait is the host insisting on a say in what happens next. A graph is the host agreeing in advance to have no say at all until the recording has played. At least one serving engine, SGLang, uses them by default at decode, where the kernels are small and the batch is known; the framework offers them for training too, where one may capture a model's forward pass and its backward pass. In both, the step must be one that could have been written down beforehand, complete.</p>
+<h2 id="part-five-feeding-the-loop">Part Five — Feeding the Loop</h2>
+<p>There is a third way for the host to fall behind, and it has nothing to do with kernels. The device must be given something to compute <em>on</em>.</p>
+<p>In inference the supply is requests, and we have seen how an engine keeps a batch ready. In training the supply is data, and it is prepared on the host: read from storage, decoded, cut and shuffled and assembled into batches. That is honest work, and for some kinds of data, images above all, a great deal of it. If the device finishes a step and the next batch is not ready, the device waits, and no cleverness about queues and graphs will help, because there is nothing to put in the queue.</p>
+<p>PyTorch's tool for this is called the <strong>data loader</strong>, and its default behaviour is the instructive part. By default it prepares each batch in the same process that runs the training loop, at the moment the loop asks for it. The tuning guide spells out what follows: "the main training process has to wait for the data to be available to continue the execution." And while the host is preparing a batch, it is enqueuing nothing.</p>
+<p>What that costs depends on whether the loop also waits for the device. Suppose it does: suppose it looks at its loss on every step. Then the round is: prepare a batch; launch a step; wait for it; prepare a batch. Nothing overlaps, the two times add, and you will see at once that this is the first arrangement of Gray's experiment over again, at a thousand times the scale.</p>
+<p>Suppose it does not wait. Then the device runs one step while the host prepares the batch for the next, which is better. But the host is still one process, preparing one batch at a time; and if a batch takes it longer than a step takes the device, the device finishes, finds the queue empty, and idles until the batch is ready. The host is behind, and alone it cannot catch up.</p>
+<p>So the remedy is the same remedy, get ahead, and here it means more hands. The data loader can be told to use a number of separate worker processes, which prepare batches <em>in advance</em>, several at a time, while the device is busy with earlier ones. They are separate processes and not threads, for a reason peculiar to Python that you know by the name of the global interpreter lock. With enough workers, a prepared batch is always waiting when the loop asks, and the device is not kept idle.</p>
+<p>How many is enough? The arithmetic is a child's. If a batch takes forty milliseconds to prepare, and the device needs ten to consume one, then a single process, whether it is the loop itself or one worker, keeps the device busy a quarter of the time at best, and four workers keep it busy all the time. Fewer than four, and the loader sets the pace of the whole training run, however fast the card.</p>
+<p>There is one last link in that chain, and I shall only name it today. A prepared batch is in the host's memory and must be copied to the device's. That copy, too, can be made without the host waiting, but only if the host's memory has been specially marked so that the operating system will not move it: such memory is called <strong>pinned</strong>, or page-locked. The framework's documentation says copies from it "are much faster", and the reason belongs to our next chapter, which is about memory, and where we shall see that the copy from an ordinary region is in fact two copies.</p>
+<p>So there are three things the host must supply, sir, and it must supply each of them ahead of time. The kernels, written into the queue before the device is ready for them. The decisions, made a step in advance, or made beforehand once and for all in a recording. And the data, prepared by workers while the device is busy. Fail in any one, and all the arithmetic we priced in the second chapter sits waiting for a line of Python.</p>
+<h2 id="the-bill">The Bill</h2>
+<p>The account, sir.</p>
+<p>A launch is asynchronous. The host does not run a kernel; it writes it into a stream, which is a queue of work performed in order, and returns at once. The device works through the queue in its own time. This is why a slow language can drive a fast machine: so long as the host writes faster than the device works, the host's slowness is hidden.</p>
+<p>The host must stay ahead of the device, and there are three ways it falls behind.</p>
+<p>It waits. To synchronize is to throw away the host's head start, and most synchronizations are hidden in innocent lines: printing a result, asking for its value, copying it back, branching on it. In a training loop one such line can idle the device for part of every step. In generating text a synchronization is built into every token; one serving engine gets round it by looking at a step's output while the device runs the next, and another by running its scheduler a batch ahead.</p>
+<p>It is too slow at enqueuing. Each launch costs the host something of the order of microseconds, and a framework adds more. When kernels are small and many, as in decoding for a small batch, or training spread thin across many devices, the device finishes each before the next is written, and idles between them. The remedy is the CUDA graph: capture a step's launches once, and thereafter replay the whole of it with one call. It saves host time and nearly nothing else, and it requires a step with fixed shapes, fixed places in memory, and no waits.</p>
+<p>And it fails to feed the loop. A data loader that prepares each batch only when asked can supply them no faster than one process can prepare them, and if the device is quicker than that, it idles; workers that prepare batches ahead of time, and enough of them, keep it fed.</p>
+<p>In bytes and operations, today's bill is the strangest yet, for it is paid entirely on the wrong machine. Not one operation in this chapter was arithmetic on the device. Every cost was time on the host, during which the device's arithmetic, and its memory, and everything we priced in the last three chapters, stood unused. The measurement we began with says it exactly: two point nine microseconds of work, in nine point six of time.</p>
+<p>The host must stay ahead of the device.</p>
+<p>The reading. Alan Gray, "Getting Started with CUDA Graphs", on NVIDIA's developer pages, from two thousand and nineteen: short, with the experiment I have described and the code for it. NVIDIA's programming guide, the section on asynchronous execution in the current edition, or on asynchronous concurrent execution in the older, which is the better of the two on streams. PyTorch's note called "CUDA semantics", the parts on asynchronous execution and on graphs; its performance tuning guide, for the list of lines that synchronize; and the article on its own pages called "Accelerating PyTorch with CUDA Graphs". NVIDIA's documentation for TensorRT, where the enqueue-bound workload has its name. And the two accounts by the builders of serving engines, vLLM and SGLang, both of two thousand and twenty-four, for the principle applied under pressure.</p>
+<p>At the desk you will find a training step and a decoding step each drawn as launches, with the host and the device on separate lines so that you can see who is waiting for whom; the arithmetic of the three ways of falling behind; and a recording made and replayed. At the bench there are three labs for the device, and one for the pencil, which does the chapter's arithmetic. Of the three, one measures what a launch costs and shows the clock that was stopped too soon. One captures a graph and replays it. And one starves the device with a slow loader and then feeds it.</p>
+<p>Next time we go back to the device, and to the subject this course is named for. We have said for four chapters that what matters is where the bytes are. It is time to say where they can be: the registers, the shared memory of a block, the caches, the device's own great memory, and the host's beyond it; what it costs to reach each one; and why the same bytes, reached in a different order, can cost many times as much.</p>
+<p>Mind where the bytes are, sir.</p>
+<p><em>— End of Chapter Four.</em></p>
+</article>
+<p class="note">This is the script as delivered &mdash; the same text the EPUB carries. Take it away as <a href="chapter-04-the-launch.md">Markdown</a>, or read its desk companion, <a href="../desk-volume/ch04.html">Chapter 4: The Launch</a>.</p>
+<nav class="bar bottom"><div class="brow"><a class="turn prev" href="chapter-03-threads-blocks-and-warps.html" title="Threads, Blocks and Warps"><span class="ang">&lsaquo;</span><span class="t"><span class="s">Previous</span><span class="l">Threads, Blocks and Warps</span></span></a><span class="grow"></span></div></nav>
+<script>
+(function(){
+ var b=document.querySelector('.navbtn'),d=document.querySelector('.drawer'),
+     s=document.querySelector('.navscrim');
+ if(!b||!d)return;
+ function set(open){document.body.classList.toggle('navopen',open);
+  b.setAttribute('aria-expanded',open?'true':'false');
+  if(open){var c=d.querySelector('li.cur');if(c)c.scrollIntoView({block:'center'});}}
+ b.addEventListener('click',function(){set(!document.body.classList.contains('navopen'));});
+ if(s)s.addEventListener('click',function(){set(false);});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false);});
+ // A jump within this page leaves the drawer standing over what you asked for.
+ d.addEventListener('click',function(e){
+  for(var t=e.target;t&&t!==d;t=t.parentNode){
+   if(t.tagName==='A'){if((t.getAttribute('href')||'').charAt(0)==='#')set(false);return;}}});
+ // Mark the part you are actually in, so the drawer says where you are.
+ var subs=d.querySelector('ol.subs');
+ if(subs){
+  var links=[].slice.call(subs.querySelectorAll('a')),
+      tgts=links.map(function(a){return document.getElementById(a.getAttribute('href').slice(1));}),
+      tick=false;
+  function mark(){
+   tick=false;
+   var at=-1;
+   for(var k=0;k<tgts.length;k++)
+    if(tgts[k]&&tgts[k].getBoundingClientRect().top<=90)at=k;
+   for(var j=0;j<links.length;j++)links[j].classList.toggle('here',j===at);}
+  addEventListener('scroll',function(){
+   if(!tick){tick=true;requestAnimationFrame(mark);}},{passive:true});
+  mark();}
+})();
+</script>
+<script>
+(function(){
+ var K='jeeves-theme',root=document.documentElement;
+ function cur(){try{var v=localStorage.getItem(K);
+  return (v==='light'||v==='dark')?v:'system';}catch(e){return 'system';}}
+ function paint(v){
+  if(v==='system')root.removeAttribute('data-theme');
+  else root.setAttribute('data-theme',v);
+  var b=document.querySelectorAll('[data-theme-set]');
+  for(var i=0;i<b.length;i++)
+   b[i].setAttribute('aria-pressed',b[i].getAttribute('data-theme-set')===v?'true':'false');}
+ document.addEventListener('click',function(e){
+  for(var t=e.target;t&&t!==document;t=t.parentNode){
+   var v=t.getAttribute&&t.getAttribute('data-theme-set');
+   if(v){e.preventDefault();
+    try{v==='system'?localStorage.removeItem(K):localStorage.setItem(K,v);}catch(err){}
+    paint(v);return;}}});
+ // A second tab, or the volume you left open next door, follows suit.
+ addEventListener('storage',function(e){if(e.key===K||e.key===null)paint(cur());});
+ paint(cur());
+})();
+</script>
+</body></html>
