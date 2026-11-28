@@ -22,18 +22,17 @@ strong{font-weight:700;}
    near its regular to read as a distinct level at body size, so the term
    level takes the slant as well as the weight. */
 article.script strong{font-style:italic;}
-/* a course's own likeness: on its page, as the site's portrait is on the
-   landing page; on its landing card, small and set against the margin */
-.card{position:relative;}
-.card img.thumb{float:right;width:6rem;height:auto;margin:0 0 .6rem 1rem;
- image-rendering:pixelated;image-rendering:crisp-edges;border-radius:.3rem;}
-@media (max-width:30rem){.card img.thumb{width:4.2rem;}}
-/* the portrait, sized to the title beneath it */
+/* the portrait, sized to the title beneath it: the site's on the landing
+   page, a course's own likeness on its page */
 .portrait{display:block;width:min(100%,21rem);height:auto;margin:1.8rem auto 0;
  image-rendering:pixelated;image-rendering:crisp-edges;
  border:1px solid var(--rule);border-radius:2px;}
 .titleblock{text-align:center;margin:2.6rem 0 2rem;}
 .portrait + .titleblock{margin-top:1.6rem;}
+/* on the landing page the portrait is present but does not stand between
+   the visitor and the list of courses */
+.portrait.home{width:min(60%,11rem);margin-top:1.2rem;}
+.portrait.home + .titleblock{margin:1.1rem 0 1.3rem;}
 .titleblock .t1{font-size:2.1em;font-weight:700;line-height:1.15;}
 .titleblock .t1 a{text-decoration:none;}
 .titleblock .t2{font-size:1.3em;margin-top:.4em;font-style:italic;}
@@ -53,15 +52,19 @@ article.script strong{font-style:italic;}
 .alt{font-size:.95em;margin:.5em 0 0;}
 .alt a{margin-right:1.1em;}
 
-/* course cards on the landing page */
-.card{border:1.5px solid var(--rule);border-radius:2px;padding:1em 1.15em;
- margin:1.5em 0;background:var(--boxbg);}
-.card .t1{font-size:1.35em;font-weight:700;line-height:1.2;}
-.card .t1 a{text-decoration:none;}
-.card .t2{font-style:italic;margin-top:.15em;}
-.card .status{color:var(--accent);font-size:.9em;margin:.35em 0 .5em;}
-.card .links{margin-top:.7em;font-size:.95em;}
-.card .links a{margin-right:1.1em;white-space:nowrap;}
+/* the courses on the landing page: an index -- a title that is the one
+   link, the subtitle, a sentence -- ruled off, not boxed */
+.card{border-top:1px solid var(--rule);padding:.8em 0 .15em;margin:0;}
+h2 + .card{border-top:none;}
+.card .t1{font-size:1.3em;font-weight:700;line-height:1.2;}
+.card .t1 a{text-decoration:underline;text-decoration-thickness:1px;
+ text-underline-offset:.16em;}
+.card .t1 a:hover{color:var(--link);}
+.card .t2{font-style:italic;margin-top:.1em;}
+.card p{margin:.3em 0 .7em;}
+.card .wip{color:var(--accent);font-size:.6em;font-weight:400;
+ letter-spacing:.1em;text-transform:uppercase;margin-left:.5em;
+ white-space:nowrap;}
 
 /* episode and download lists */
 ul.eplist{list-style:none;padding-left:0;margin:.7em 0 1.2em;}
