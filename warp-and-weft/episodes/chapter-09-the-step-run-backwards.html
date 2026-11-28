@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Step Run Backwards · Warp and Weft</title>
+<script>
+(function(){try{var t=localStorage.getItem('jeeves-theme');
+if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}
+catch(e){}})();
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-9RVGRR66XM"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-9RVGRR66XM');
+</script>
+<meta name="description" content="The Step Run Backwards — an episode of Warp and Weft, narrated by Jeeves.">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../../assets/jeeves-mark.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../../assets/site.css">
+<style>
+nav.bar{font-size:.9em;color:var(--accent);margin:0 0 1.4rem;
+ padding-bottom:.45em;border-bottom:1px solid var(--rule);}
+/* The bar is at most two lines: what this page is, and where one may go
+   from it. Items are set apart by the gap alone — a wrapped separator
+   character is left stranded at the end of a line, which is how the bar
+   used to look on a telephone. */
+nav.bar .brow{display:flex;gap:.35em .8em;flex-wrap:wrap;align-items:baseline;
+ min-height:1.6em;}
+nav.bar .brow + .brow{margin-top:.15em;}
+/* Room for the handle where the column runs to the edge of the screen; on a
+   wide one it sits out in the margin and the bar starts flush. */
+nav.bar.top{padding-left:2.9rem;}
+@media(min-width:49rem){nav.bar.top{padding-left:0;}}
+nav.bar .mark{flex:none;align-self:center;line-height:0;margin:0 .2em 0 0;}
+nav.bar .mark img{display:block;width:1.6em;height:1.6em;
+ border:1px solid var(--rule);border-radius:2px;}
+nav.bar .mark:hover img{border-color:var(--link);}
+nav.bar.bottom{border-bottom:none;border-top:1px solid var(--rule);
+ margin:3rem 0 0;padding-top:.55em;}
+nav.bar a{text-decoration:none;}
+nav.bar a:hover{text-decoration:underline;}
+nav.bar .grow{flex:1;}
+/* The crossing to the other register. It names the register and nothing
+   else — the chapter's own title is a click away, and was taking two lines
+   to say what the destination says for itself — and it wears the mark the
+   Desk Volume puts on its links, so that it reads as one. */
+a.xlink{color:var(--link);text-decoration:underline;
+ text-decoration-thickness:.5px;text-underline-offset:2px;}
+a.xlink::before{content:"";display:inline-block;
+ width:.72em;height:.72em;margin-right:.28em;vertical-align:-.04em;
+ background-color:currentColor;
+ -webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Cpath%20d='M432%20320h-32c-8.8%200-16%207.2-16%2016v112H64V128h144c8.8%200%2016-7.2%2016-16V80c0-8.8-7.2-16-16-16H48C21.5%2064%200%2085.5%200%20112v352c0%2026.5%2021.5%2048%2048%2048h352c26.5%200%2048-21.5%2048-48V336c0-8.8-7.2-16-16-16zM488%200H360c-21.4%200-32.1%2025.9-17%2041l35.7%2035.7L135%20320.4c-4.7%204.7-4.7%2012.3%200%2017l22.6%2022.6c4.7%204.7%2012.3%204.7%2017%200L418.3%20133.3%20454%20169c15.1%2015.1%2041%204.4%2041-17V24c0-13.3-10.7-24-23-24z'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Cpath%20d='M432%20320h-32c-8.8%200-16%207.2-16%2016v112H64V128h144c8.8%200%2016-7.2%2016-16V80c0-8.8-7.2-16-16-16H48C21.5%2064%200%2085.5%200%20112v352c0%2026.5%2021.5%2048%2048%2048h352c26.5%200%2048-21.5%2048-48V336c0-8.8-7.2-16-16-16zM488%200H360c-21.4%200-32.1%2025.9-17%2041l35.7%2035.7L135%20320.4c-4.7%204.7-4.7%2012.3%200%2017l22.6%2022.6c4.7%204.7%2012.3%204.7%2017%200L418.3%20133.3%20454%20169c15.1%2015.1%2041%204.4%2041-17V24c0-13.3-10.7-24-23-24z'/%3E%3C/svg%3E") center/contain no-repeat;}
+/* Three voices in the bar, and they should not sound alike: what one is
+   reading is stated in the page's own ink, the crossing to the other
+   register is a link and coloured as one, and the neighbours murmur. */
+nav.bar .crs{color:var(--fg);font-weight:600;}
+/* The neighbours, hard left and hard right of a line of their own. Their
+   titles are a courtesy of the wide screen; on a narrow one the direction
+   is all there is room for, and all that is wanted. */
+nav.bar .turn{display:flex;align-items:baseline;gap:.45em;max-width:47%;
+ font-size:.94em;}
+nav.bar .turn .ang{opacity:.65;}
+nav.bar .turn .t{min-width:0;overflow:hidden;text-overflow:ellipsis;
+ white-space:nowrap;}
+nav.bar .turn .ang{flex:none;}
+nav.bar .turn .l{display:none;}
+@media(min-width:38rem){nav.bar .turn .s{display:none;}
+ nav.bar .turn .l{display:inline;}}
+/* The course's name: on a telephone it is furniture, and the drawer names
+   the course at its head in any case. */
+@media(max-width:37.99rem){nav.bar .crs{display:none;}}
+/* The drawer's handle: the bare hamburger, so that it takes only the margin
+   the top bar already yields it. */
+.navbtn{position:fixed;top:.5rem;left:.5rem;z-index:60;cursor:pointer;
+ font-family:inherit;font-size:1rem;line-height:1;padding:.42em .55em;
+ color:var(--accent);background:var(--bg);border:1.5px solid var(--rule);
+ border-radius:3px;}
+.navbtn:hover{color:var(--link);border-color:var(--link);}
+.navscrim{position:fixed;inset:0;z-index:65;background:rgba(0,0,0,.45);
+ opacity:0;pointer-events:none;transition:opacity .18s;}
+.drawer{position:fixed;top:0;left:0;bottom:0;z-index:70;width:21rem;
+ max-width:86vw;overflow-y:auto;background:var(--bg);
+ border-right:1.5px solid var(--rule);padding:1rem 1.15rem .25rem;
+ transform:translateX(-102%);transition:transform .2s ease;
+ font-size:.93em;line-height:1.4;}
+body.navopen .drawer{transform:none;}
+body.navopen .navscrim{opacity:1;pointer-events:auto;}
+.drawer .dhead{font-weight:700;font-size:1.05em;margin-bottom:.1em;}
+.drawer .dhead a{text-decoration:none;}
+.drawer .dsub{color:var(--accent);font-size:.85em;margin-bottom:1.1em;}
+.drawer .dsec{font-size:.75em;letter-spacing:.14em;text-transform:uppercase;
+ color:var(--accent);font-weight:700;margin:1.4em 0 .4em;
+ padding-bottom:.25em;border-bottom:1px solid var(--rule);}
+.drawer .dsec:first-of-type{margin-top:.6em;}
+.drawer .dgrp{font-style:italic;color:var(--accent);font-size:.9em;
+ margin:.7em 0 .25em;}
+.drawer ol{list-style:none;padding:0;margin:0;}
+.drawer li{display:flex;align-items:baseline;gap:.3em;margin:.15em 0;
+ border-left:2px solid transparent;}
+.drawer li:hover{background:var(--boxbg);}
+.drawer li.cur{border-left-color:var(--link);background:var(--boxbg);flex-wrap:wrap;}
+.drawer li.cur .u{font-weight:700;}
+/* the parts of whatever you are reading, opened out beneath its row */
+.drawer ol.subs{flex-basis:100%;width:100%;margin:.1em 0 .4em .55em;
+ padding-left:.5em;border-left:1px solid var(--rule);}
+.drawer ol.subs li{display:block;border-left:none;margin:0;}
+.drawer ol.subs li:hover{background:none;}
+.drawer ol.subs a{display:block;text-decoration:none;font-weight:400;
+ color:var(--accent);font-size:.92em;line-height:1.3;padding:.18em .1em .18em .4em;}
+.drawer ol.subs a:hover{color:var(--link);}
+.drawer ol.subs a.here{color:var(--fg);font-weight:700;}
+.drawer .u{flex:1;text-decoration:none;padding:.2em .1em .2em .5em;}
+.drawer .n{color:var(--accent);font-size:.85em;margin-right:.4em;}
+/* All that remains of the old per-row crossings: the note on a unit that
+   exists in one register only. */
+.drawer .alt.off{flex:none;color:var(--accent);padding:.2em .5em;
+ white-space:nowrap;opacity:.55;font-style:italic;font-size:.78em;}
+.drawer .dfront{margin:.4em 0 0 .5em;font-size:.85em;font-style:italic;}
+.drawer .dl a{display:inline-block;margin:.15em .9em .15em 0;}
+/* The drawer's own foot, pinned to the bottom of it: whatever the contents
+   list has been scrolled to, the reader's own settings stay to hand. */
+.drawer .dfoot{position:sticky;bottom:0;display:flex;align-items:center;
+ gap:.4em .7em;flex-wrap:wrap;margin:1.3em -1.15rem 0;
+ padding:.5em 1.15rem .55em;background:var(--bg);
+ border-top:1px solid var(--rule);}
+.drawer .dfoot .lbl{font-size:.75em;letter-spacing:.14em;text-transform:uppercase;
+ color:var(--accent);font-weight:700;}
+@media print{.navbtn,.navscrim,.drawer,nav.bar{display:none;}}
+</style>
+</head><body>
+<button class="navbtn" aria-label="Contents" title="Contents" aria-expanded="false">&#9776;</button>
+<div class="navscrim"></div>
+<nav class="drawer" aria-label="Course contents">
+<div class="dhead"><a href="../index.html">Warp and Weft</a></div>
+<div class="dsub">An Audio Course in GPU Programming</div>
+<div class="dnow"><span class="now"><span class="reg listen" role="img" aria-label="Episode script" title="Episode script"></span><span>Episode script</span></span><a class="xlink" href="../desk-volume/ch09.html">Desk chapter</a></div>
+<div class="dsec">The course, evening by evening</div>
+<ol><li><a class="u" href="../episodes/chapter-01-two-kinds-of-machine.html"><span class="n">1</span>Two Kinds of Machine</a></li><li><a class="u" href="../episodes/chapter-02-the-roof.html"><span class="n">2</span>The Roof</a></li><li><a class="u" href="../episodes/chapter-03-threads-blocks-and-warps.html"><span class="n">3</span>Threads, Blocks and Warps</a></li><li><a class="u" href="../episodes/chapter-04-the-launch.html"><span class="n">4</span>The Launch</a></li><li><a class="u" href="../episodes/chapter-05-where-the-bytes-live.html"><span class="n">5</span>Where the Bytes Live</a></li><li><a class="u" href="../episodes/chapter-06-things-that-are-not-multiplication.html"><span class="n">6</span>Things That Are Not Multiplication</a></li><li><a class="u" href="../episodes/chapter-07-the-solved-problem.html"><span class="n">7</span>The Solved Problem</a></li><li><a class="u" href="../episodes/chapter-08a-attention-as-a-kernel.html"><span class="n">8</span>Attention as a Kernel, the first part</a></li><li><a class="u" href="../episodes/chapter-08b-attention-as-a-kernel.html"><span class="n">8</span>Attention as a Kernel, the second part</a></li><li class="cur"><a class="u" href="../episodes/chapter-09-the-step-run-backwards.html"><span class="n">9</span>The Step Run Backwards</a><ol class="subs"><li><a href="#what-the-forward-pass-owes">What the Forward Pass Owes</a></li><li><a href="#part-one-what-must-be-kept">Part One — What Must Be Kept</a></li><li><a href="#part-two-what-inference-does-not-keep">Part Two — What Inference Does Not Keep</a></li><li><a href="#part-three-compute-it-twice">Part Three — Compute It Twice</a></li><li><a href="#part-four-gradients-kept-and-added">Part Four — Gradients, Kept and Added</a></li><li><a href="#part-five-the-cheapest-looking-line">Part Five — The Cheapest-Looking Line</a></li><li><a href="#the-bill">The Bill</a></li></ol></li></ol>
+<div class="dfront"><a href="../desk-volume/index.html">Desk Volume: contents &amp; front matter &rsaquo;</a></div>
+<div class="dsec">Take it away</div><div class="dl">
+<a href="../dl/warp-and-weft-v0.10.0.epub">EPUB (listen)</a>
+<a href="../dl/warp-and-weft-desk-volume-v0.10.0.pdf">Desk PDF</a>
+<a href="../dl/warp-and-weft-context-for-ai-v0.10.0.md">Context for AI</a>
+<a href="../index.html">All resources &rsaquo;</a>
+</div>
+<div class="dfoot"><span class="lbl">Appearance</span><div class="themeset" role="group" aria-label="Colour scheme"><button type="button" data-theme-set="light" aria-pressed="false">Light</button><button type="button" data-theme-set="dark" aria-pressed="false">Dark</button><button type="button" data-theme-set="system" aria-pressed="true">System</button></div></div>
+</nav><nav class="bar top"><div class="brow"><a class="mark" href="../../index.html" title="The Jeeves Courses"><img src="../../assets/jeeves-mark.png" width="144" height="144" alt="The Jeeves Courses"></a><a class="crs" href="../index.html">Warp and Weft</a><span class="reg listen" role="img" aria-label="Episode script" title="Episode script"></span><span class="grow"></span><a class="xlink" href="../desk-volume/ch09.html" title="Chapter 9: The Step Run Backwards">To the desk chapter</a></div><div class="brow"><a class="turn prev" href="chapter-08b-attention-as-a-kernel.html" title="Attention as a Kernel, the second part"><span class="ang">&lsaquo;</span><span class="t"><span class="s">Previous</span><span class="l">Attention as a Kernel, the second part</span></span></a><span class="grow"></span></div></nav>
+<article class="script">
+<h1>Chapter Nine — The Step Run Backwards</h1>
+<p><em>Warp and Weft — An Audio Course in GPU Programming</em></p>
+<h2 id="what-the-forward-pass-owes">What the Forward Pass Owes</h2>
+<p>Good day, sir.</p>
+<p>I left you with a question. Attention declined to keep its largest intermediate, and computed it twice. But a training step keeps a great deal else from its forward pass to its backward. What must the forward pass keep, what does the keeping cost, and when is it cheaper to compute a thing twice than to remember it?</p>
+<p>This is the chapter that belongs to training outright, and two debts fall due in it, both of long standing. In our first chapter I asked why training holds so much, and promised to account, byte by byte, for what a training step holds. And in our second I billed the optimizer's update, the line of the loop that looks cheapest, at one sixth of an operation per byte, in its plainest form, and promised to price it properly when we took the step apart.</p>
+<p>So let us take the step apart. It does, as PyTorch's own tutorial writes it, four things. Run the model forward on a batch. Compute the loss and run it backward. Take the optimizer's step. Clear the gradients. I shall go through them in that order, and ask of each the two questions this course always asks: how many bytes move, and how many are held.</p>
+<p>And since this course keeps its two workloads level, I shall stop on the way to say what inference does <em>not</em> keep; for the difference between the two is precisely the subject.</p>
+<h2 id="part-one-what-must-be-kept">Part One — What Must Be Kept</h2>
+<p>Begin with why anything is kept at all.</p>
+<p>The backward pass computes, for every weight, how the loss would change if that weight changed. It does this by the chain rule, working from the loss back toward the input, one operation at a time, in the reverse of the order in which the forward pass performed them. PyTorch's machinery for this is called <strong>autograd</strong>, and its documentation describes it as a reverse automatic differentiation system; the older literature says the <strong>reverse mode</strong> of automatic differentiation. While the forward pass runs, autograd writes down each operation performed, and the backward pass walks what was written, from the end to the beginning. The documentation calls the thing written a <em>graph</em>; it is no relation of the CUDA graph of our fourth chapter, and I shall not lean on the word.</p>
+<p>Now here is the difficulty. To pass a gradient back through an operation, you generally need to know something about what that operation did on the way forward. The documentation says so in a sentence: "Some operations need intermediary results to be saved during the forward pass in order to execute the backward pass." And it gives two examples, which between them are the whole pattern. To go backward through a squaring you need the number that was squared: so the squaring saves its <em>input</em>. To go backward through an exponential you need the exponential itself: so that operation saves its <em>output</em>. PyTorch's name for the things so held is <strong>saved tensors</strong>. The field's commoner name, when the things are the intermediate results of a network's layers, is <strong>activations</strong>.</p>
+<p>So each operation keeps what its own backward will need: its input, or its output, as the case may be. Not everything; but, as we shall see, most of what is large.</p>
+<p>Take the operation that matters most, the linear layer of our second chapter: the activations of some tokens, multiplied by a matrix of weights. What does its backward pass consist of? NVIDIA's guide to such layers answers in a sentence I could not improve: "Forward propagation, activation gradient computation, and weight gradient computation are directly expressed as matrix-matrix multiplications."</p>
+<p>Three multiplications, then, and let me give each its operands. Forward: the layer's input, times the weights, gives the layer's output. Backward, the first: the gradient arriving from above, times the weights, gives the gradient to pass further down. Backward, the second: the layer's <em>input</em>, times the gradient arriving from above, gives the gradient of the weights. That last is the one the optimizer wants. And look at its first operand. The layer's input. A thing the forward pass had finished with long ago.</p>
+<p>So the input of every linear layer must be kept, from the moment the forward pass uses it until the moment the backward pass returns to that layer. And the layers nearest the input wait longest.</p>
+<p>How large is the thing kept? Take the layer of our second chapter. Four thousand wide; a batch of thirty-two sequences of some two thousand tokens, which is sixty-five thousand tokens at once. The weights, in half precision, are thirty-two megabytes. The layer's input is sixty-five thousand tokens, each four thousand numbers: about half a gigabyte. Sixteen times the weights. And the ratio is no accident: it is the number of tokens divided by the width of the layer. When the tokens in the batch equal the layer's width, the thing kept is as large as the weights. With sixteen times as many, sixteen times as large.</p>
+<p>That is one layer. A model is a stack of them, and each keeps its own. The authors of the Reformer paper, of two thousand and twenty, set down the consequence for a transformer in a sentence: "Memory in a model with N layers is N-times larger than in a single-layer model due to the fact that activations need to be stored for back-propagation."</p>
+<p>And notice what the kept activations depend on, and what they do not. They grow with the batch: twice the tokens, twice the bytes. The weights do not grow with the batch at all. So as the batch is raised, one of these quantities stays where it is and the other climbs, until the device is full. That is why, in training, memory sets the size of the batch, and arithmetic does not. I have looked for a maker's own measurement of the proportions for a transformer — so much activations, so much weights — and found none. What I have given you is the arithmetic, which is mine, and the authors' sentence.</p>
+<p>Now the arithmetic's other half, briefly, because our second chapter did it. The backward pass of the layer is two multiplications of the same shape as the forward one. So it is twice the operations; the authors of a paper I shall come to count it as so many operations forward and twice as many backward. And each of the three has the intensity our second chapter found: about two thousand operations per byte, well past the ridge point, under the flat. The heavy part of a training step waits for arithmetic, forward and backward alike. Its trouble is not the bytes that move. It is the bytes that are held.</p>
+<p>One more thing about the holding, and it is a matter of timing. When is the memory at its greatest? Not at the end of the step. Through the forward pass each layer adds what it keeps, and the total climbs. The backward pass then walks down again, and as it finishes with each layer it lets that layer's kept things go. PyTorch's own account of a memory trace describes the shape: "When looking at the peaks, it is easy to see the rise of memory in the forward pass and the fall during the backward pass as the gradients are computed." So the peak, I conclude, is at what I shall call <em>the turn</em>: the instant the forward pass ends and the backward begins. A step that runs out of memory for what it keeps runs out there.</p>
+<h2 id="part-two-what-inference-does-not-keep">Part Two — What Inference Does Not Keep</h2>
+<p>Now set inference beside that, and the difference is one sentence long. Inference has no backward pass. So nothing need be kept for one.</p>
+<p>A layer's input, in inference, is finished with as soon as the layer's output exists. Its memory can be handed straight to the next layer's output. However deep a plain stack of layers, the forward pass needs room, by my count, for about two activations at a time: the one being read and the one being written. Chen and three others, in a paper of two thousand and sixteen to which I shall return, put the two cases side by side in the language of the trade. For prediction, they say, reusing memory in this way can usually bring the cost from one that grows with the number of layers down to nearly a constant. For training, the same reuse helps only by a constant factor. There is the first chapter's debt in its barest form. For its backward pass, training holds in proportion to the depth. Inference, having none, does not.</p>
+<p>One thing inference in decoding does keep at every layer, and it must not be confused with any of this: the K V cache of our fifth chapter. That grows with the depth too. But it is kept for the next token, not for a backward pass, and it is our next chapter's business.</p>
+<p>But the framework must be told, and here there are three switches, of which the third is commonly taken for the first.</p>
+<p>The first is the one that matters. By default PyTorch assumes that a backward pass may follow, and keeps. Its tuning guide: "PyTorch saves intermediate buffers from all operations which involve tensors that require gradients." And then: "Typically gradients aren't needed for validation or inference." To say so, one wraps the forward pass in what the documentation calls <strong>no-grad mode</strong>. Nothing is then recorded, nothing is saved, and the documentation says in so many words that memory consumption is reduced.</p>
+<p>The second is <strong>inference mode</strong>, which the documentation calls the extreme version of the first. It does all that no-grad mode does and skips some further bookkeeping besides. What it claims for that is speed, and it names a drawback: what is computed in inference mode cannot afterwards be used in anything autograd is to write down. The claim about memory belongs to the first switch.</p>
+<p>The third is not a switch of this kind at all, and its name misleads everybody. A model has an <strong>evaluation mode</strong>, which is what one sets before validating. The documentation is blunt: "Evaluation mode is not a mechanism to locally disable gradient computation." And it adds, with some weariness: "It is included here anyway because it is sometimes confused to be such a mechanism." What evaluation mode does, the same page says, is change how certain layers behave, such as dropout. It disables no keeping. A model in evaluation mode, run without the first switch, saves all that a training step would save, for a backward pass that will never come. And the converse holds: the page on inference mode warns that it does not set evaluation mode for you. You want both. Evaluation mode for right answers; no-grad mode for the memory.</p>
+<p>And one case stands between training and inference, and is worth a sentence because it catches people. Suppose most of a model's weights are frozen, and only a few small added matrices are trained: the arrangement called LoRA, for low-rank adaptation. The frozen weights need no gradients, no optimizer state. Has the memory of training gone? NVIDIA's guide to its training framework, NeMo, says not: it describes that arrangement as one which has frozen parameters but, in its words, "significant activation memory demands". The reason, as I read it, is plain enough. The gradient must still travel down through the frozen layers to reach what is being trained, and so the activations must still be kept. Freezing a weight spares you its gradient and its optimizer state. It spares you the activations only where no gradient has to pass.</p>
+<h2 id="part-three-compute-it-twice">Part Three — Compute It Twice</h2>
+<p>So the activations are large, they grow with the batch and with the depth, and the peak is at the turn. What can be done?</p>
+<p>Our last chapter met the answer in one particular case, and gave you its name: recomputation. Attention declined to keep its square matrix, kept one number a row, and computed the matrix again. The general form of that is older than any of this, and PyTorch's documentation states it in a sentence: "Activation checkpointing is a technique that trades compute for memory." The name in PyTorch is <strong>activation checkpointing</strong>; our last chapter gave you the older name, gradient checkpointing; they are one idea.</p>
+<p>Chen and his colleagues, who gave it as a general method for deep networks — it had been used, they say themselves, in particular cases before — state it thus: "In order to further reduce the memory, we propose to drop some of the intermediate results, and recover them from an extra forward computation when needed."</p>
+<p>Let me walk their procedure, for a plain stack of layers.</p>
+<p>The cast. A stack of sixteen layers, one after another. Divide it into four <strong>segments</strong> of four layers each: segments of layers this time, not of bytes. And a <em>store</em>, in which activations may be kept.</p>
+<p>The forward pass. Run the first segment, all four layers. Of everything computed, keep one thing only: the activation that entered the segment. Run the second segment; keep what entered it. And so on. The activations so kept are called <strong>checkpoints</strong>. At the top, the store holds four checkpoints, one for each segment, where the ordinary method would hold seventeen activations: the input, and what each of the sixteen layers made of it.</p>
+<p>Now the turn, and the backward pass, which takes the segments in reverse.</p>
+<p>Take the last segment. Fetch from the store the activation that entered it. Run its four layers forward <em>again</em>, and this time keep everything. Now this one segment is in the condition the whole network would ordinarily be in: all its activations are to hand. Run the backward pass through its four layers. Then let those four activations go.</p>
+<p>Take the third segment, and do the same: its input from the store, forward again keeping everything, backward through it, release. Then the second. Then the first.</p>
+<p>Count what was held at the worst moment. Four checkpoints in the store, and four more for the segment in hand. Eight, where there were seventeen.</p>
+<p>And what did it cost? Every layer was run forward twice: once on the way up, once again when its segment's turn came. One extra forward pass, and nothing else.</p>
+<p>Now the two pieces of arithmetic, and both are short.</p>
+<p>How many segments? The store holds as many checkpoints as there are segments. The segment in hand holds as many activations as it has layers. Try it on our sixteen. Two segments of eight: two in the store and eight in hand, ten. Four segments of four: four and four, eight. Eight segments of two: eight in the store and two in hand, ten again. Too few segments, and the segment in hand is long. Too many, and the store is full. The sum is least where the two are equal, and that is where the number of segments is the square root of the number of layers. Sixteen layers: four and four. A thousand and twenty-four layers: thirty-two and thirty-two, sixty-four activations held where there were a thousand. What is kept grows as the square root of the depth, and no longer as the depth.</p>
+<p>And what is one extra forward pass, as a fraction of the step? If the backward pass costs twice the forward, as the count of operations says, then the step was three and is now four: a third more. Gomez and others, in a paper I shall name before this part is out, do exactly that sum and get the same third. Then they add what they found in practice: that on a graphics processor the two passes took about equally long, in which case the step was two and is now three, and the price is a half. Chen and his colleagues measured it, for the fuller scheme of their paper, which chooses its checkpoints by search: thirty parts in a hundred more time, for a deep residual network and for a recurrent one, in two thousand and sixteen, on a single card. And NVIDIA's guide to NeMo puts the recomputing of a whole transformer block at about thirty parts in a hundred more computation, without saying on what.</p>
+<p>A third more time by count, perhaps a half in practice, for kept activations that grow as the square root. That is the trade in its general form, and it is the answer to <em>what can be done</em>.</p>
+<p>A word on whose idea it is. Chen and his colleagues did not name it and did not claim to have. They say that the practice of dropping intermediate results was already known, as gradient checkpointing, in the literature of automatic differentiation; they cite Griewank and Walther for it, and thank a colleague for pointing out the connection. And Gomez and others credit the square-root arrangement, in recurrent networks, to Martens and Sutskever, four years before Chen; that paper I have not read. Nor could I reach the paper of Griewank and Walther that Chen cites. But a neighbour of it, by the same two authors, of the year two thousand, contains a sentence that reads strangely well today. They are discussing a computation whose log is too large for main memory and must go to disc, and they observe that keeping within main memory by recomputing "may well speed up the overall calculation, even though the operations count will be formally increased."</p>
+<p>In our terms: more operations, and less time, because fewer bytes travel. You heard that in our last chapter, of a graphics processor, with global memory in the place of the disc. It was said of discs a quarter of a century ago.</p>
+<p>Which brings me to the last clause of the question I began with. <em>When</em> is it cheaper to compute a thing twice than to remember it?</p>
+<p>The general trade costs time. But there are things for which recomputing costs almost nothing, and the sources agree on which. PyTorch's tuning guide: "The best is not to store large layer outputs that have small re-computation cost." It names the activation functions: the simple elementwise operations that follow each layer, elementwise meaning that each number of the result is made from the same number of the operand and from nothing else. Chen's paper makes the same choice, keeping the output of the expensive operation and dropping what the cheap ones made of it.</p>
+<p>See why, in our own terms. An activation function stands between two layers. What comes out of it is the next layer's input, and that, we have seen, must be kept in any case. The question is whether what went <em>into</em> it must be kept as well: two arrays of the same size, side by side. It need not be. Keep one of the two, and when the backward pass arrives, make the other from it: one pass over an array already held, a kernel at the bottom of the slope, and a short one. The thing is large, and it is cheap to make from something kept anyway. Those are the two conditions.</p>
+<p>And attention's square matrix met both, by a wide margin. In our example it was sixteen times the size of what it was made from, and remaking it was a multiplication, which is the thing this machine does best. So there the recomputing was not merely cheap: against the standard method it was faster than the remembering.</p>
+<p>So here is the rule, and it is this chapter's. <em>Keep what is small and dear. Compute again what is large and cheap.</em> Activation checkpointing proper is for when even that is not enough, and its price is a third of the step by count, perhaps a half in practice.</p>
+<p>Two cautions from PyTorch's own pages, for anyone who uses the thing. The segment is run twice, and the two runs must do the same; if they differ, the documentation warns, the gradients may be silently wrong. And a segment that contains dropout must be made to draw the same random numbers the second time, which the library arranges by saving and restoring the generator's state, at what it calls a moderate cost in speed.</p>
+<p>And one name, for completeness. There is a kind of network built so that each layer's input can be worked out from its output: a <strong>reversible network</strong>. That is the paper of Gomez and others. Then almost nothing need be kept: one layer's worth, and the few layers that cannot be reversed. The backward pass recovers each activation as it goes; exactly on paper, its authors say, and with some accumulated rounding in practice. Its cost in arithmetic, by their count, is the same third. The Reformer I quoted is built so. I name it and pass on.</p>
+<h2 id="part-four-gradients-kept-and-added">Part Four — Gradients, Kept and Added</h2>
+<p>The backward pass has run. What has it left behind?</p>
+<p>For every weight, one number: its gradient. So there is now, standing in memory beside the weights, an array exactly as large as the weights. PyTorch's list of ways to run out of memory puts it in a parenthesis: you will need at least twice the size of the weights, since you also need to store the gradients.</p>
+<p>And the gradient has a property that surprises newcomers and is the basis of a useful trick. The backward pass does not <em>set</em> the gradient. It <em>adds</em> to it. PyTorch's tutorial again: "Gradients by default add up; to prevent double-counting, we explicitly zero them at each iteration." Run two backward passes without clearing between them, and the array holds the sum of both.</p>
+<p>That is the fourth thing in the loop explained: clear the gradients, the line PyTorch writes as zero grad. And it is the trick. Suppose the batch you want is too large for the device, because of the activations it would keep. Take it as four smaller batches, one after another. After each, run backward, and do not clear. The gradients of the four add up in place. Then take one optimizer step, and clear. The name is <strong>gradient accumulation</strong>.</p>
+<p>Bill it. The activations held at any moment are those of the small batch, a quarter of what the large one would have kept. The array of gradients is the same size whatever the batch: one number a weight. And the optimizer's step is paid once in four passes and not four times. So the memory is that of the small batch, and the gradient is that of the large one; provided each of the four losses is first divided by four, as PyTorch's own example divides it, so that the four sum to the mean. None of PyTorch's pages that I read says this in words; it follows from the construction, and I give it as mine.</p>
+<p>Now the clearing itself, which has a small history. To clear an array of gradients, the obvious thing is to write zeros over it: one number a weight, written, at every step. PyTorch's tuning guide advises against that, and recommends that the array be discarded instead. The reasons it gives are ours. To discard writes nothing. And at the next backward pass the framework finds no array to add to. So it <em>assigns</em> the new gradient: one write, where there would have been a read of the old gradient, an addition, and a write of the sum. That, the guide says, reduces the number of memory operations. Discarding is now the default, so that the guide's advice has outlived its occasion; and the documentation of the default says: "This will in general have lower memory footprint, and can modestly improve performance."</p>
+<p>A modest thing. But notice its kind. A line of the loop that does no arithmetic worth the name was costing a pass over every weight, and the remedy was to move fewer bytes.</p>
+<h2 id="part-five-the-cheapest-looking-line">Part Five — The Cheapest-Looking Line</h2>
+<p>Which leaves the line I promised to price: the optimizer's step.</p>
+<p>In our second chapter I took it in its plainest form. Each weight has its gradient multiplied by a small number and subtracted. Two numbers read, one written, at four bytes apiece: twelve bytes. One multiplication and one subtraction. Two operations for twelve bytes: one sixth. That is plain gradient descent — stochastic gradient descent, S G D in PyTorch's list of optimizers — and it is saxpy to the letter. Give it momentum, which keeps one further number for each weight, and by the same count it is twenty bytes and one fifth.</p>
+<p>But that is the plainest optimizer there is, and it is not the one I owe you. The one to price is Adam, of Kingma and Ba, or its variant with the weight decay separated, AdamW. So let me bill Adam, as PyTorch's page prints it.</p>
+<p>Adam keeps, for every weight, two further numbers of its own, carried from step to step. One is a running average of that weight's gradient; the page calls it the <strong>first moment</strong>. The other is a running average of the gradient's square: the <strong>second moment</strong>. Together they are the <strong>optimizer state</strong>.</p>
+<p>The step, for one weight. Read the weight, its gradient, its first moment and its second moment: four numbers. Bring the first moment up to date with the gradient. Bring the second up to date with the gradient's square. Correct each for the early steps. Take the square root of the second. Divide the first by it. Scale, and subtract from the weight. Write back the first moment, the second moment and the weight: three numbers.</p>
+<p>Four read, three written: twenty-eight bytes a weight, where plain descent moved twelve. And for arithmetic, by my count of the lines as printed, about fourteen operations, of which one is a square root and three are divisions. So the intensity is about one half. Three times better than one sixth. And set it against the right ridge point. Not the tensor cores' three hundred: a square root and a division are no business of theirs. This is work for the ordinary arithmetic units, whose ridge point on the H one hundred, you recall from our seventh chapter, is twenty. One half against twenty: forty times short. The optimizer's step is memory bound, whichever optimizer. The second chapter's debt is paid with a correction: not one sixth for Adam, but one half; and the conclusion stands.</p>
+<p>That is if the step is done well. Is it?</p>
+<p>Here I can tell you what PyTorch's own documentation says of its own implementations, and it is our sixth chapter on fusion, in the maker's words. There are three ways the library may run an optimizer's step. The plainest, which the page calls the for-loop, goes through the model's arrays of weights one at a time, doing the update, in the page's phrase, in big chunks of computation. The second, which the page calls <strong>foreach</strong>, gathers all the arrays and performs each operation across all of them at once, which saves many launches. The third, which it calls <strong>fused</strong>, does the entire update for a weight in one kernel. The page's own image: "We can think of foreach implementations as fusing horizontally and fused implementations as fusing vertically on top of that."</p>
+<p>You know why the third must win. The tuning guide says it for us: "Typically, pointwise operations are memory-bound; PyTorch eager-mode initiates a separate kernel for each operation, which involves loading data from memory, executing the operation (often not the most time-consuming step), and writing the results back to memory." Pointwise is their word for elementwise. Eager mode is PyTorch run in the ordinary way, an operation at a time. Now take Adam a printed line at a time, each line a kernel of its own, and by my count the same step moves fifty-six bytes a weight and not twenty-eight: every intermediate result written to global memory by one kernel and read back by the next. The same arithmetic, twice the traffic. And for a kernel on the slope, the roof says that twice the traffic is twice the time. That is a model of an unfused step, and mine. What PyTorch's own two unfused forms launch, I have not read.</p>
+<p>Now which of the three does PyTorch use, if you say nothing? Not the fused one. On the device it takes the second. The documentation is candid about the reason: "Why not fused? Since the fused implementation is relatively new, we want to give it sufficient bake-in time." So the fastest form of the cheapest-looking line is something you must ask for. And the form you get by default has a price of its own, which the same page states. In running each operation across all the weights at once, it holds intermediate results the size of all the weights. So at its peak it needs about one more copy of the weights in memory than the for-loop does.</p>
+<p>Stop on that, sir. The cheapest-looking line of the loop, in its default form, briefly wants another array as large as the model. On a device that is nearly full, that may be the line it dies on.</p>
+<p>And how full is the device before any of this? Add up what <em>stands</em>, whatever the batch. The weights. And Adam's two moments, as large again twice. Three arrays the size of the model, there from the second step to the last. The gradients make a fourth; but under the default clearing they come and go, discarded after each step and made afresh in the backward pass, as the activations are let go. So count at two moments. At the turn: three arrays, and every kept activation. At the optimizer's step: all four, and by default about one more. A model of a billion weights in single precision is four gigabytes. To train it with Adam, by my count, twelve stand through the forward pass, and sixteen, briefly twenty, are wanted at the step. The model of eight billion weights that our second chapter decoded with, if it were held in single precision and trained with Adam, would want ninety-six gigabytes standing and a hundred and twenty-eight at the step, and would not fit an eighty-gigabyte card either way. Kingma and Ba wrote of their method that it "has little memory requirements", and beside the method they set it against, whose memory grew with the number of batches, that was true. It is two arrays the size of the model, of its own.</p>
+<p>A caution on my own sums, since I have counted two ways. In Part One the weights were two bytes a number, as in our second chapter; here they are four. Both occur at once. Under what PyTorch calls automatic mixed precision, the model and the optimizer are kept in single precision, and the multiplications of the forward pass are run in half. So, as I read its pages, the kept activations are two bytes a number, and everything that stands is four. On that footing our layer's kept input is eight times its weights and not sixteen, and the argument is unchanged. The formats, and why one would mix them, are our eleventh chapter's.</p>
+<p>And the optimizer's state arrives late, which is a trap of its own. PyTorch's account of a memory trace remarks that the state is allocated after the first step, and stays for the rest of the run. So a run that survives its first step has not yet shown you its full demand. It may fail on its second.</p>
+<p>One figure for the time, which is a floor and not a forecast. For a model of a billion weights, Adam's step done in one kernel moves twenty-eight gigabytes. At the H one hundred's printed bandwidth that cannot take less than about eight thousandths of a second. Done a line at a time: about seventeen. Whether that matters depends on how long the rest of the step takes, and here is the second chapter's debt paid in full: the line priced within the step. By my count, and roughly: that model, on our batch of sixty-five thousand tokens, does six operations for every weight and every token, forward and backward together, and under the flat of the H one hundred's roof that cannot take less than about four tenths of a second. Beside that, eight thousandths is two parts in a hundred. But give it a batch of a thousand tokens, and the multiplications' floor falls to six thousandths. The cheapest-looking line is then as long as all the rest of the step.</p>
+<h2 id="the-bill">The Bill</h2>
+<p>A training step does four things: forward, backward, the optimizer's step, the clearing of the gradients.</p>
+<p>What moves. Forward and backward through a layer are three multiplications of one shape, the backward pass twice the forward's operations, all under the flat part of the roof. The optimizer's step is on the slope: one sixth of an operation per byte for plain descent, about one half for Adam, by my count, against a ridge point of twenty; twenty-eight bytes a weight in one kernel, which PyTorch calls fused and which must be asked for; fifty-six, on my model, if each line is a kernel of its own. The default, foreach, the page ranks between the for-loop and the fused. The clearing, done by discarding, moves nothing.</p>
+<p>What is held, through the step. Each operation keeps what its own backward will need: its input or its output. For a linear layer, its input; and the input is larger than the weights by the tokens in the batch over the layer's width. Sixteen times, in our example. It grows with the batch and with the depth, it peaks at the turn from forward to backward, and it is why memory, and not arithmetic, sets the batch. Gradient accumulation is the way round: several small batches, their gradients added in place, one step; the memory of the small batch, and the gradient of the large.</p>
+<p>What stands, whatever the batch. The weights; and for Adam two moments, as large again twice. Three times the model through the forward pass. The gradients make it four at the optimizer's step; and there, by default, about one copy more. That is the first chapter's debt, settled: what moves, what is held, what stands.</p>
+<p>What inference does not keep: any of it. No backward pass, no saved activations, no gradients, no state. What it does keep, the K V cache, it keeps for the next token, and that is next time's matter. But all this only if the framework is told so, and the switch is no-grad mode, not evaluation mode. Set both.</p>
+<p>And the remedies, which are one idea in three sizes. Keep what is small and dear; compute again what is large and cheap. Of the two arrays on either side of an activation function, keep one and compute the other again. Attention's square matrix is large and cheap: compute it again, and gain time by it. And when that is not enough, activation checkpointing: keep one activation in every few layers, a checkpoint, and compute the rest again. Kept activations as the square root of the depth, for a third more time by count, perhaps a half in practice.</p>
+<p>The reading. PyTorch's note on autograd mechanics, the parts on saved tensors and on the modes: short, and it disposes of the three switches. The page on checkpointing, and the tuning guide, which says, in a paragraph apiece, half of what this chapter says. Chen, Xu, Zhang and Guestrin, "Training Deep Nets with Sublinear Memory Cost". Griewank and Walther, "Optimal program execution reversal", for the literature the idea came from. Gomez and three others, "The Reversible Residual Network", for the count of what recomputing costs. Kingma and Ba, "Adam: A Method for Stochastic Optimization": read the algorithm, which is seven lines in its loop. And the first page of Kitaev, Kaiser and Levskaya, "Reformer", for a transformer's memory done as arithmetic by its authors.</p>
+<p>At the desk you will find one layer's forward and backward with their two bills; the count of what is kept; the checkpointed stack walked, with its square root; and the optimizer's step billed for each optimizer, in one kernel and in several. At the bench there are three labs for the device and two for the pencil. One runs a stack of layers three ways: keeping, checkpointing, and as inference would. One runs the optimizer's step as kernels against the device's own bandwidth. One asks PyTorch itself what it saves. The pencil labs do the bills, and count the checkpoints.</p>
+<p>That is the step run backwards: keep what is small and dear, and compute again what is large and cheap. Next time we turn to the other workload, and to the shape of attention that our last chapter left for later. In decoding, each request brings one new query, and a context of its own length, kept in pages that may lie anywhere. Here is the question to take away. Sixty-four requests, sixty-four different lengths, one kernel. What is that kernel handed, so that nobody's context need be padded to the longest?</p>
+<p>Mind where the bytes are, sir.</p>
+<p><em>— End of Chapter Nine.</em></p>
+</article>
+<p class="note">This is the script as delivered &mdash; the same text the EPUB carries. Take it away as <a href="chapter-09-the-step-run-backwards.md">Markdown</a>, or read its desk companion, <a href="../desk-volume/ch09.html">Chapter 9: The Step Run Backwards</a>.</p>
+<nav class="bar bottom"><div class="brow"><a class="turn prev" href="chapter-08b-attention-as-a-kernel.html" title="Attention as a Kernel, the second part"><span class="ang">&lsaquo;</span><span class="t"><span class="s">Previous</span><span class="l">Attention as a Kernel, the second part</span></span></a><span class="grow"></span></div></nav>
+<script>
+(function(){
+ var b=document.querySelector('.navbtn'),d=document.querySelector('.drawer'),
+     s=document.querySelector('.navscrim');
+ if(!b||!d)return;
+ function set(open){document.body.classList.toggle('navopen',open);
+  b.setAttribute('aria-expanded',open?'true':'false');
+  if(open){var c=d.querySelector('li.cur');if(c)c.scrollIntoView({block:'center'});}}
+ b.addEventListener('click',function(){set(!document.body.classList.contains('navopen'));});
+ if(s)s.addEventListener('click',function(){set(false);});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false);});
+ // A jump within this page leaves the drawer standing over what you asked for.
+ d.addEventListener('click',function(e){
+  for(var t=e.target;t&&t!==d;t=t.parentNode){
+   if(t.tagName==='A'){if((t.getAttribute('href')||'').charAt(0)==='#')set(false);return;}}});
+ // Mark the part you are actually in, so the drawer says where you are.
+ var subs=d.querySelector('ol.subs');
+ if(subs){
+  var links=[].slice.call(subs.querySelectorAll('a')),
+      tgts=links.map(function(a){return document.getElementById(a.getAttribute('href').slice(1));}),
+      tick=false;
+  function mark(){
+   tick=false;
+   var at=-1;
+   for(var k=0;k<tgts.length;k++)
+    if(tgts[k]&&tgts[k].getBoundingClientRect().top<=90)at=k;
+   for(var j=0;j<links.length;j++)links[j].classList.toggle('here',j===at);}
+  addEventListener('scroll',function(){
+   if(!tick){tick=true;requestAnimationFrame(mark);}},{passive:true});
+  mark();}
+})();
+</script>
+<script>
+(function(){
+ var K='jeeves-theme',root=document.documentElement;
+ function cur(){try{var v=localStorage.getItem(K);
+  return (v==='light'||v==='dark')?v:'system';}catch(e){return 'system';}}
+ function paint(v){
+  if(v==='system')root.removeAttribute('data-theme');
+  else root.setAttribute('data-theme',v);
+  var b=document.querySelectorAll('[data-theme-set]');
+  for(var i=0;i<b.length;i++)
+   b[i].setAttribute('aria-pressed',b[i].getAttribute('data-theme-set')===v?'true':'false');}
+ document.addEventListener('click',function(e){
+  for(var t=e.target;t&&t!==document;t=t.parentNode){
+   var v=t.getAttribute&&t.getAttribute('data-theme-set');
+   if(v){e.preventDefault();
+    try{v==='system'?localStorage.removeItem(K):localStorage.setItem(K,v);}catch(err){}
+    paint(v);return;}}});
+ // A second tab, or the volume you left open next door, follows suit.
+ addEventListener('storage',function(e){if(e.key===K||e.key===null)paint(cur());});
+ paint(cur());
+})();
+</script>
+</body></html>

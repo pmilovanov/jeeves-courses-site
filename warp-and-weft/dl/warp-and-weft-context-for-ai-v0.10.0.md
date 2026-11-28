@@ -46,7 +46,7 @@ Exhibit, Problem). When you explain a proof or a protocol, stay faithful to the
 text: this is a finished, self-consistent work. If something is genuinely not
 covered here, say so plainly rather than invent it.
 
-*This companion holds 9 spoken episodes and 8 Desk Volume
+*This companion holds 10 spoken episodes and 9 Desk Volume
 chapters, generated from the course's episode scripts and LaTeX source by*
 `build_companion.py`.
 
@@ -64,6 +64,7 @@ chapters, generated from the course's episode scripts and LaTeX source by*
 - Episode 7 — Chapter Seven — The Solved Problem
 - Episode 8 — Chapter Eight, the first part — Attention as a Kernel
 - Episode 9 — Chapter Eight, the second part — Attention as a Kernel
+- Episode 10 — Chapter Nine — The Step Run Backwards
 
 **Part Two — The Desk Volume**
 
@@ -75,6 +76,7 @@ chapters, generated from the course's episode scripts and LaTeX source by*
 - Chapter 6. Things That Are Not Multiplication
 - Chapter 7. The Solved Problem
 - Chapter 8. Attention as a Kernel
+- Chapter 9. The Step Run Backwards
 
 # Part One — The Spoken Episodes
 
@@ -1795,6 +1797,188 @@ That is attention. Next time we stay with training, and widen the question that 
 Mind where the bytes are, sir.
 
 *— End of Chapter Eight, the second part.*
+
+## Episode 10 — Chapter Nine — The Step Run Backwards
+
+*Warp and Weft — An Audio Course in GPU Programming*
+
+### What the Forward Pass Owes
+
+Good day, sir.
+
+I left you with a question. Attention declined to keep its largest intermediate, and computed it twice. But a training step keeps a great deal else from its forward pass to its backward. What must the forward pass keep, what does the keeping cost, and when is it cheaper to compute a thing twice than to remember it?
+
+This is the chapter that belongs to training outright, and two debts fall due in it, both of long standing. In our first chapter I asked why training holds so much, and promised to account, byte by byte, for what a training step holds. And in our second I billed the optimizer's update, the line of the loop that looks cheapest, at one sixth of an operation per byte, in its plainest form, and promised to price it properly when we took the step apart.
+
+So let us take the step apart. It does, as PyTorch's own tutorial writes it, four things. Run the model forward on a batch. Compute the loss and run it backward. Take the optimizer's step. Clear the gradients. I shall go through them in that order, and ask of each the two questions this course always asks: how many bytes move, and how many are held.
+
+And since this course keeps its two workloads level, I shall stop on the way to say what inference does *not* keep; for the difference between the two is precisely the subject.
+
+### Part One — What Must Be Kept
+
+Begin with why anything is kept at all.
+
+The backward pass computes, for every weight, how the loss would change if that weight changed. It does this by the chain rule, working from the loss back toward the input, one operation at a time, in the reverse of the order in which the forward pass performed them. PyTorch's machinery for this is called **autograd**, and its documentation describes it as a reverse automatic differentiation system; the older literature says the **reverse mode** of automatic differentiation. While the forward pass runs, autograd writes down each operation performed, and the backward pass walks what was written, from the end to the beginning. The documentation calls the thing written a *graph*; it is no relation of the CUDA graph of our fourth chapter, and I shall not lean on the word.
+
+Now here is the difficulty. To pass a gradient back through an operation, you generally need to know something about what that operation did on the way forward. The documentation says so in a sentence: "Some operations need intermediary results to be saved during the forward pass in order to execute the backward pass." And it gives two examples, which between them are the whole pattern. To go backward through a squaring you need the number that was squared: so the squaring saves its *input*. To go backward through an exponential you need the exponential itself: so that operation saves its *output*. PyTorch's name for the things so held is **saved tensors**. The field's commoner name, when the things are the intermediate results of a network's layers, is **activations**.
+
+So each operation keeps what its own backward will need: its input, or its output, as the case may be. Not everything; but, as we shall see, most of what is large.
+
+Take the operation that matters most, the linear layer of our second chapter: the activations of some tokens, multiplied by a matrix of weights. What does its backward pass consist of? NVIDIA's guide to such layers answers in a sentence I could not improve: "Forward propagation, activation gradient computation, and weight gradient computation are directly expressed as matrix-matrix multiplications."
+
+Three multiplications, then, and let me give each its operands. Forward: the layer's input, times the weights, gives the layer's output. Backward, the first: the gradient arriving from above, times the weights, gives the gradient to pass further down. Backward, the second: the layer's *input*, times the gradient arriving from above, gives the gradient of the weights. That last is the one the optimizer wants. And look at its first operand. The layer's input. A thing the forward pass had finished with long ago.
+
+So the input of every linear layer must be kept, from the moment the forward pass uses it until the moment the backward pass returns to that layer. And the layers nearest the input wait longest.
+
+How large is the thing kept? Take the layer of our second chapter. Four thousand wide; a batch of thirty-two sequences of some two thousand tokens, which is sixty-five thousand tokens at once. The weights, in half precision, are thirty-two megabytes. The layer's input is sixty-five thousand tokens, each four thousand numbers: about half a gigabyte. Sixteen times the weights. And the ratio is no accident: it is the number of tokens divided by the width of the layer. When the tokens in the batch equal the layer's width, the thing kept is as large as the weights. With sixteen times as many, sixteen times as large.
+
+That is one layer. A model is a stack of them, and each keeps its own. The authors of the Reformer paper, of two thousand and twenty, set down the consequence for a transformer in a sentence: "Memory in a model with N layers is N-times larger than in a single-layer model due to the fact that activations need to be stored for back-propagation."
+
+And notice what the kept activations depend on, and what they do not. They grow with the batch: twice the tokens, twice the bytes. The weights do not grow with the batch at all. So as the batch is raised, one of these quantities stays where it is and the other climbs, until the device is full. That is why, in training, memory sets the size of the batch, and arithmetic does not. I have looked for a maker's own measurement of the proportions for a transformer — so much activations, so much weights — and found none. What I have given you is the arithmetic, which is mine, and the authors' sentence.
+
+Now the arithmetic's other half, briefly, because our second chapter did it. The backward pass of the layer is two multiplications of the same shape as the forward one. So it is twice the operations; the authors of a paper I shall come to count it as so many operations forward and twice as many backward. And each of the three has the intensity our second chapter found: about two thousand operations per byte, well past the ridge point, under the flat. The heavy part of a training step waits for arithmetic, forward and backward alike. Its trouble is not the bytes that move. It is the bytes that are held.
+
+One more thing about the holding, and it is a matter of timing. When is the memory at its greatest? Not at the end of the step. Through the forward pass each layer adds what it keeps, and the total climbs. The backward pass then walks down again, and as it finishes with each layer it lets that layer's kept things go. PyTorch's own account of a memory trace describes the shape: "When looking at the peaks, it is easy to see the rise of memory in the forward pass and the fall during the backward pass as the gradients are computed." So the peak, I conclude, is at what I shall call *the turn*: the instant the forward pass ends and the backward begins. A step that runs out of memory for what it keeps runs out there.
+
+### Part Two — What Inference Does Not Keep
+
+Now set inference beside that, and the difference is one sentence long. Inference has no backward pass. So nothing need be kept for one.
+
+A layer's input, in inference, is finished with as soon as the layer's output exists. Its memory can be handed straight to the next layer's output. However deep a plain stack of layers, the forward pass needs room, by my count, for about two activations at a time: the one being read and the one being written. Chen and three others, in a paper of two thousand and sixteen to which I shall return, put the two cases side by side in the language of the trade. For prediction, they say, reusing memory in this way can usually bring the cost from one that grows with the number of layers down to nearly a constant. For training, the same reuse helps only by a constant factor. There is the first chapter's debt in its barest form. For its backward pass, training holds in proportion to the depth. Inference, having none, does not.
+
+One thing inference in decoding does keep at every layer, and it must not be confused with any of this: the K V cache of our fifth chapter. That grows with the depth too. But it is kept for the next token, not for a backward pass, and it is our next chapter's business.
+
+But the framework must be told, and here there are three switches, of which the third is commonly taken for the first.
+
+The first is the one that matters. By default PyTorch assumes that a backward pass may follow, and keeps. Its tuning guide: "PyTorch saves intermediate buffers from all operations which involve tensors that require gradients." And then: "Typically gradients aren't needed for validation or inference." To say so, one wraps the forward pass in what the documentation calls **no-grad mode**. Nothing is then recorded, nothing is saved, and the documentation says in so many words that memory consumption is reduced.
+
+The second is **inference mode**, which the documentation calls the extreme version of the first. It does all that no-grad mode does and skips some further bookkeeping besides. What it claims for that is speed, and it names a drawback: what is computed in inference mode cannot afterwards be used in anything autograd is to write down. The claim about memory belongs to the first switch.
+
+The third is not a switch of this kind at all, and its name misleads everybody. A model has an **evaluation mode**, which is what one sets before validating. The documentation is blunt: "Evaluation mode is not a mechanism to locally disable gradient computation." And it adds, with some weariness: "It is included here anyway because it is sometimes confused to be such a mechanism." What evaluation mode does, the same page says, is change how certain layers behave, such as dropout. It disables no keeping. A model in evaluation mode, run without the first switch, saves all that a training step would save, for a backward pass that will never come. And the converse holds: the page on inference mode warns that it does not set evaluation mode for you. You want both. Evaluation mode for right answers; no-grad mode for the memory.
+
+And one case stands between training and inference, and is worth a sentence because it catches people. Suppose most of a model's weights are frozen, and only a few small added matrices are trained: the arrangement called LoRA, for low-rank adaptation. The frozen weights need no gradients, no optimizer state. Has the memory of training gone? NVIDIA's guide to its training framework, NeMo, says not: it describes that arrangement as one which has frozen parameters but, in its words, "significant activation memory demands". The reason, as I read it, is plain enough. The gradient must still travel down through the frozen layers to reach what is being trained, and so the activations must still be kept. Freezing a weight spares you its gradient and its optimizer state. It spares you the activations only where no gradient has to pass.
+
+### Part Three — Compute It Twice
+
+So the activations are large, they grow with the batch and with the depth, and the peak is at the turn. What can be done?
+
+Our last chapter met the answer in one particular case, and gave you its name: recomputation. Attention declined to keep its square matrix, kept one number a row, and computed the matrix again. The general form of that is older than any of this, and PyTorch's documentation states it in a sentence: "Activation checkpointing is a technique that trades compute for memory." The name in PyTorch is **activation checkpointing**; our last chapter gave you the older name, gradient checkpointing; they are one idea.
+
+Chen and his colleagues, who gave it as a general method for deep networks — it had been used, they say themselves, in particular cases before — state it thus: "In order to further reduce the memory, we propose to drop some of the intermediate results, and recover them from an extra forward computation when needed."
+
+Let me walk their procedure, for a plain stack of layers.
+
+The cast. A stack of sixteen layers, one after another. Divide it into four **segments** of four layers each: segments of layers this time, not of bytes. And a *store*, in which activations may be kept.
+
+The forward pass. Run the first segment, all four layers. Of everything computed, keep one thing only: the activation that entered the segment. Run the second segment; keep what entered it. And so on. The activations so kept are called **checkpoints**. At the top, the store holds four checkpoints, one for each segment, where the ordinary method would hold seventeen activations: the input, and what each of the sixteen layers made of it.
+
+Now the turn, and the backward pass, which takes the segments in reverse.
+
+Take the last segment. Fetch from the store the activation that entered it. Run its four layers forward *again*, and this time keep everything. Now this one segment is in the condition the whole network would ordinarily be in: all its activations are to hand. Run the backward pass through its four layers. Then let those four activations go.
+
+Take the third segment, and do the same: its input from the store, forward again keeping everything, backward through it, release. Then the second. Then the first.
+
+Count what was held at the worst moment. Four checkpoints in the store, and four more for the segment in hand. Eight, where there were seventeen.
+
+And what did it cost? Every layer was run forward twice: once on the way up, once again when its segment's turn came. One extra forward pass, and nothing else.
+
+Now the two pieces of arithmetic, and both are short.
+
+How many segments? The store holds as many checkpoints as there are segments. The segment in hand holds as many activations as it has layers. Try it on our sixteen. Two segments of eight: two in the store and eight in hand, ten. Four segments of four: four and four, eight. Eight segments of two: eight in the store and two in hand, ten again. Too few segments, and the segment in hand is long. Too many, and the store is full. The sum is least where the two are equal, and that is where the number of segments is the square root of the number of layers. Sixteen layers: four and four. A thousand and twenty-four layers: thirty-two and thirty-two, sixty-four activations held where there were a thousand. What is kept grows as the square root of the depth, and no longer as the depth.
+
+And what is one extra forward pass, as a fraction of the step? If the backward pass costs twice the forward, as the count of operations says, then the step was three and is now four: a third more. Gomez and others, in a paper I shall name before this part is out, do exactly that sum and get the same third. Then they add what they found in practice: that on a graphics processor the two passes took about equally long, in which case the step was two and is now three, and the price is a half. Chen and his colleagues measured it, for the fuller scheme of their paper, which chooses its checkpoints by search: thirty parts in a hundred more time, for a deep residual network and for a recurrent one, in two thousand and sixteen, on a single card. And NVIDIA's guide to NeMo puts the recomputing of a whole transformer block at about thirty parts in a hundred more computation, without saying on what.
+
+A third more time by count, perhaps a half in practice, for kept activations that grow as the square root. That is the trade in its general form, and it is the answer to *what can be done*.
+
+A word on whose idea it is. Chen and his colleagues did not name it and did not claim to have. They say that the practice of dropping intermediate results was already known, as gradient checkpointing, in the literature of automatic differentiation; they cite Griewank and Walther for it, and thank a colleague for pointing out the connection. And Gomez and others credit the square-root arrangement, in recurrent networks, to Martens and Sutskever, four years before Chen; that paper I have not read. Nor could I reach the paper of Griewank and Walther that Chen cites. But a neighbour of it, by the same two authors, of the year two thousand, contains a sentence that reads strangely well today. They are discussing a computation whose log is too large for main memory and must go to disc, and they observe that keeping within main memory by recomputing "may well speed up the overall calculation, even though the operations count will be formally increased."
+
+In our terms: more operations, and less time, because fewer bytes travel. You heard that in our last chapter, of a graphics processor, with global memory in the place of the disc. It was said of discs a quarter of a century ago.
+
+Which brings me to the last clause of the question I began with. *When* is it cheaper to compute a thing twice than to remember it?
+
+The general trade costs time. But there are things for which recomputing costs almost nothing, and the sources agree on which. PyTorch's tuning guide: "The best is not to store large layer outputs that have small re-computation cost." It names the activation functions: the simple elementwise operations that follow each layer, elementwise meaning that each number of the result is made from the same number of the operand and from nothing else. Chen's paper makes the same choice, keeping the output of the expensive operation and dropping what the cheap ones made of it.
+
+See why, in our own terms. An activation function stands between two layers. What comes out of it is the next layer's input, and that, we have seen, must be kept in any case. The question is whether what went *into* it must be kept as well: two arrays of the same size, side by side. It need not be. Keep one of the two, and when the backward pass arrives, make the other from it: one pass over an array already held, a kernel at the bottom of the slope, and a short one. The thing is large, and it is cheap to make from something kept anyway. Those are the two conditions.
+
+And attention's square matrix met both, by a wide margin. In our example it was sixteen times the size of what it was made from, and remaking it was a multiplication, which is the thing this machine does best. So there the recomputing was not merely cheap: against the standard method it was faster than the remembering.
+
+So here is the rule, and it is this chapter's. *Keep what is small and dear. Compute again what is large and cheap.* Activation checkpointing proper is for when even that is not enough, and its price is a third of the step by count, perhaps a half in practice.
+
+Two cautions from PyTorch's own pages, for anyone who uses the thing. The segment is run twice, and the two runs must do the same; if they differ, the documentation warns, the gradients may be silently wrong. And a segment that contains dropout must be made to draw the same random numbers the second time, which the library arranges by saving and restoring the generator's state, at what it calls a moderate cost in speed.
+
+And one name, for completeness. There is a kind of network built so that each layer's input can be worked out from its output: a **reversible network**. That is the paper of Gomez and others. Then almost nothing need be kept: one layer's worth, and the few layers that cannot be reversed. The backward pass recovers each activation as it goes; exactly on paper, its authors say, and with some accumulated rounding in practice. Its cost in arithmetic, by their count, is the same third. The Reformer I quoted is built so. I name it and pass on.
+
+### Part Four — Gradients, Kept and Added
+
+The backward pass has run. What has it left behind?
+
+For every weight, one number: its gradient. So there is now, standing in memory beside the weights, an array exactly as large as the weights. PyTorch's list of ways to run out of memory puts it in a parenthesis: you will need at least twice the size of the weights, since you also need to store the gradients.
+
+And the gradient has a property that surprises newcomers and is the basis of a useful trick. The backward pass does not *set* the gradient. It *adds* to it. PyTorch's tutorial again: "Gradients by default add up; to prevent double-counting, we explicitly zero them at each iteration." Run two backward passes without clearing between them, and the array holds the sum of both.
+
+That is the fourth thing in the loop explained: clear the gradients, the line PyTorch writes as zero grad. And it is the trick. Suppose the batch you want is too large for the device, because of the activations it would keep. Take it as four smaller batches, one after another. After each, run backward, and do not clear. The gradients of the four add up in place. Then take one optimizer step, and clear. The name is **gradient accumulation**.
+
+Bill it. The activations held at any moment are those of the small batch, a quarter of what the large one would have kept. The array of gradients is the same size whatever the batch: one number a weight. And the optimizer's step is paid once in four passes and not four times. So the memory is that of the small batch, and the gradient is that of the large one; provided each of the four losses is first divided by four, as PyTorch's own example divides it, so that the four sum to the mean. None of PyTorch's pages that I read says this in words; it follows from the construction, and I give it as mine.
+
+Now the clearing itself, which has a small history. To clear an array of gradients, the obvious thing is to write zeros over it: one number a weight, written, at every step. PyTorch's tuning guide advises against that, and recommends that the array be discarded instead. The reasons it gives are ours. To discard writes nothing. And at the next backward pass the framework finds no array to add to. So it *assigns* the new gradient: one write, where there would have been a read of the old gradient, an addition, and a write of the sum. That, the guide says, reduces the number of memory operations. Discarding is now the default, so that the guide's advice has outlived its occasion; and the documentation of the default says: "This will in general have lower memory footprint, and can modestly improve performance."
+
+A modest thing. But notice its kind. A line of the loop that does no arithmetic worth the name was costing a pass over every weight, and the remedy was to move fewer bytes.
+
+### Part Five — The Cheapest-Looking Line
+
+Which leaves the line I promised to price: the optimizer's step.
+
+In our second chapter I took it in its plainest form. Each weight has its gradient multiplied by a small number and subtracted. Two numbers read, one written, at four bytes apiece: twelve bytes. One multiplication and one subtraction. Two operations for twelve bytes: one sixth. That is plain gradient descent — stochastic gradient descent, S G D in PyTorch's list of optimizers — and it is saxpy to the letter. Give it momentum, which keeps one further number for each weight, and by the same count it is twenty bytes and one fifth.
+
+But that is the plainest optimizer there is, and it is not the one I owe you. The one to price is Adam, of Kingma and Ba, or its variant with the weight decay separated, AdamW. So let me bill Adam, as PyTorch's page prints it.
+
+Adam keeps, for every weight, two further numbers of its own, carried from step to step. One is a running average of that weight's gradient; the page calls it the **first moment**. The other is a running average of the gradient's square: the **second moment**. Together they are the **optimizer state**.
+
+The step, for one weight. Read the weight, its gradient, its first moment and its second moment: four numbers. Bring the first moment up to date with the gradient. Bring the second up to date with the gradient's square. Correct each for the early steps. Take the square root of the second. Divide the first by it. Scale, and subtract from the weight. Write back the first moment, the second moment and the weight: three numbers.
+
+Four read, three written: twenty-eight bytes a weight, where plain descent moved twelve. And for arithmetic, by my count of the lines as printed, about fourteen operations, of which one is a square root and three are divisions. So the intensity is about one half. Three times better than one sixth. And set it against the right ridge point. Not the tensor cores' three hundred: a square root and a division are no business of theirs. This is work for the ordinary arithmetic units, whose ridge point on the H one hundred, you recall from our seventh chapter, is twenty. One half against twenty: forty times short. The optimizer's step is memory bound, whichever optimizer. The second chapter's debt is paid with a correction: not one sixth for Adam, but one half; and the conclusion stands.
+
+That is if the step is done well. Is it?
+
+Here I can tell you what PyTorch's own documentation says of its own implementations, and it is our sixth chapter on fusion, in the maker's words. There are three ways the library may run an optimizer's step. The plainest, which the page calls the for-loop, goes through the model's arrays of weights one at a time, doing the update, in the page's phrase, in big chunks of computation. The second, which the page calls **foreach**, gathers all the arrays and performs each operation across all of them at once, which saves many launches. The third, which it calls **fused**, does the entire update for a weight in one kernel. The page's own image: "We can think of foreach implementations as fusing horizontally and fused implementations as fusing vertically on top of that."
+
+You know why the third must win. The tuning guide says it for us: "Typically, pointwise operations are memory-bound; PyTorch eager-mode initiates a separate kernel for each operation, which involves loading data from memory, executing the operation (often not the most time-consuming step), and writing the results back to memory." Pointwise is their word for elementwise. Eager mode is PyTorch run in the ordinary way, an operation at a time. Now take Adam a printed line at a time, each line a kernel of its own, and by my count the same step moves fifty-six bytes a weight and not twenty-eight: every intermediate result written to global memory by one kernel and read back by the next. The same arithmetic, twice the traffic. And for a kernel on the slope, the roof says that twice the traffic is twice the time. That is a model of an unfused step, and mine. What PyTorch's own two unfused forms launch, I have not read.
+
+Now which of the three does PyTorch use, if you say nothing? Not the fused one. On the device it takes the second. The documentation is candid about the reason: "Why not fused? Since the fused implementation is relatively new, we want to give it sufficient bake-in time." So the fastest form of the cheapest-looking line is something you must ask for. And the form you get by default has a price of its own, which the same page states. In running each operation across all the weights at once, it holds intermediate results the size of all the weights. So at its peak it needs about one more copy of the weights in memory than the for-loop does.
+
+Stop on that, sir. The cheapest-looking line of the loop, in its default form, briefly wants another array as large as the model. On a device that is nearly full, that may be the line it dies on.
+
+And how full is the device before any of this? Add up what *stands*, whatever the batch. The weights. And Adam's two moments, as large again twice. Three arrays the size of the model, there from the second step to the last. The gradients make a fourth; but under the default clearing they come and go, discarded after each step and made afresh in the backward pass, as the activations are let go. So count at two moments. At the turn: three arrays, and every kept activation. At the optimizer's step: all four, and by default about one more. A model of a billion weights in single precision is four gigabytes. To train it with Adam, by my count, twelve stand through the forward pass, and sixteen, briefly twenty, are wanted at the step. The model of eight billion weights that our second chapter decoded with, if it were held in single precision and trained with Adam, would want ninety-six gigabytes standing and a hundred and twenty-eight at the step, and would not fit an eighty-gigabyte card either way. Kingma and Ba wrote of their method that it "has little memory requirements", and beside the method they set it against, whose memory grew with the number of batches, that was true. It is two arrays the size of the model, of its own.
+
+A caution on my own sums, since I have counted two ways. In Part One the weights were two bytes a number, as in our second chapter; here they are four. Both occur at once. Under what PyTorch calls automatic mixed precision, the model and the optimizer are kept in single precision, and the multiplications of the forward pass are run in half. So, as I read its pages, the kept activations are two bytes a number, and everything that stands is four. On that footing our layer's kept input is eight times its weights and not sixteen, and the argument is unchanged. The formats, and why one would mix them, are our eleventh chapter's.
+
+And the optimizer's state arrives late, which is a trap of its own. PyTorch's account of a memory trace remarks that the state is allocated after the first step, and stays for the rest of the run. So a run that survives its first step has not yet shown you its full demand. It may fail on its second.
+
+One figure for the time, which is a floor and not a forecast. For a model of a billion weights, Adam's step done in one kernel moves twenty-eight gigabytes. At the H one hundred's printed bandwidth that cannot take less than about eight thousandths of a second. Done a line at a time: about seventeen. Whether that matters depends on how long the rest of the step takes, and here is the second chapter's debt paid in full: the line priced within the step. By my count, and roughly: that model, on our batch of sixty-five thousand tokens, does six operations for every weight and every token, forward and backward together, and under the flat of the H one hundred's roof that cannot take less than about four tenths of a second. Beside that, eight thousandths is two parts in a hundred. But give it a batch of a thousand tokens, and the multiplications' floor falls to six thousandths. The cheapest-looking line is then as long as all the rest of the step.
+
+### The Bill
+
+A training step does four things: forward, backward, the optimizer's step, the clearing of the gradients.
+
+What moves. Forward and backward through a layer are three multiplications of one shape, the backward pass twice the forward's operations, all under the flat part of the roof. The optimizer's step is on the slope: one sixth of an operation per byte for plain descent, about one half for Adam, by my count, against a ridge point of twenty; twenty-eight bytes a weight in one kernel, which PyTorch calls fused and which must be asked for; fifty-six, on my model, if each line is a kernel of its own. The default, foreach, the page ranks between the for-loop and the fused. The clearing, done by discarding, moves nothing.
+
+What is held, through the step. Each operation keeps what its own backward will need: its input or its output. For a linear layer, its input; and the input is larger than the weights by the tokens in the batch over the layer's width. Sixteen times, in our example. It grows with the batch and with the depth, it peaks at the turn from forward to backward, and it is why memory, and not arithmetic, sets the batch. Gradient accumulation is the way round: several small batches, their gradients added in place, one step; the memory of the small batch, and the gradient of the large.
+
+What stands, whatever the batch. The weights; and for Adam two moments, as large again twice. Three times the model through the forward pass. The gradients make it four at the optimizer's step; and there, by default, about one copy more. That is the first chapter's debt, settled: what moves, what is held, what stands.
+
+What inference does not keep: any of it. No backward pass, no saved activations, no gradients, no state. What it does keep, the K V cache, it keeps for the next token, and that is next time's matter. But all this only if the framework is told so, and the switch is no-grad mode, not evaluation mode. Set both.
+
+And the remedies, which are one idea in three sizes. Keep what is small and dear; compute again what is large and cheap. Of the two arrays on either side of an activation function, keep one and compute the other again. Attention's square matrix is large and cheap: compute it again, and gain time by it. And when that is not enough, activation checkpointing: keep one activation in every few layers, a checkpoint, and compute the rest again. Kept activations as the square root of the depth, for a third more time by count, perhaps a half in practice.
+
+The reading. PyTorch's note on autograd mechanics, the parts on saved tensors and on the modes: short, and it disposes of the three switches. The page on checkpointing, and the tuning guide, which says, in a paragraph apiece, half of what this chapter says. Chen, Xu, Zhang and Guestrin, "Training Deep Nets with Sublinear Memory Cost". Griewank and Walther, "Optimal program execution reversal", for the literature the idea came from. Gomez and three others, "The Reversible Residual Network", for the count of what recomputing costs. Kingma and Ba, "Adam: A Method for Stochastic Optimization": read the algorithm, which is seven lines in its loop. And the first page of Kitaev, Kaiser and Levskaya, "Reformer", for a transformer's memory done as arithmetic by its authors.
+
+At the desk you will find one layer's forward and backward with their two bills; the count of what is kept; the checkpointed stack walked, with its square root; and the optimizer's step billed for each optimizer, in one kernel and in several. At the bench there are three labs for the device and two for the pencil. One runs a stack of layers three ways: keeping, checkpointing, and as inference would. One runs the optimizer's step as kernels against the device's own bandwidth. One asks PyTorch itself what it saves. The pencil labs do the bills, and count the checkpoints.
+
+That is the step run backwards: keep what is small and dear, and compute again what is large and cheap. Next time we turn to the other workload, and to the shape of attention that our last chapter left for later. In decoding, each request brings one new query, and a context of its own length, kept in pages that may lie anywhere. Here is the question to take away. Sixty-four requests, sixty-four different lengths, one kernel. What is that kernel handed, so that nobody's context need be padded to the longest?
+
+Mind where the bytes are, sir.
+
+*— End of Chapter Nine.*
 
 # Part Two — The Desk Volume
 
@@ -4614,3 +4798,344 @@ Each entry was read at the page; the entry says in what.
 - PyTorch, the documentation of `scaled_dot_product_attention` (version 2.15), read at its page through a tool that relays a page in exact fragments, the listing whole; Box 8.1.
 - The [README](https://github.com/Dao-AILab/flash-attention) of the FlashAttention repository, read at the project's own file through the same relay, its quoted sentences exact: what ships, and the `deterministic` option.
 - M. Milakov and N. Gimelshein, "Online normalizer calculation for softmax" (Chapter 6), and NVIDIA CUTLASS, "Efficient GEMM in CUDA" (Chapter 7), as read there.
+
+## Chapter 9. The Step Run Backwards
+
+*Companion to Chapter Nine. The training step as four lines and their two bills: what moves and what is held. What a layer's backward pass needs of its forward pass, and how large that is beside the weights; what inference therefore does not keep; checkpointing, with its square root and its price; the gradients, which add; and the optimizer's step, billed for each optimizer in one kernel and in several. A stack of sixteen layers is traced through four segments.*
+
+In quotations from papers their bracketed citation numbers are omitted without mark. PyTorch's pages are those of version 2.15, read through a tool that relays a page in exact fragments.
+
+### 9.1 Part One — What Must Be Kept
+
+> **Kernel — Box 9.1: the step, as PyTorch's tutorial writes it**
+> From the tutorial "Optimizing Model Parameters". Its prose: "Gradients by default add up; to prevent double-counting, we explicitly zero them at each iteration."
+>
+> ```python
+> for batch, (X, y) in enumerate(dataloader):
+>     # Compute prediction and loss
+>     pred = model(X)
+>     loss = loss_fn(pred, y)
+>
+>     # Backpropagation
+>     loss.backward()
+>     optimizer.step()
+>     optimizer.zero_grad()
+> ```
+>
+> Four things happen: a forward pass, a backward pass, the optimizer's step, and the clearing of the gradients. The reference page for the optimizers puts the clearing first; the effect is the same.
+
+> **Definition 9.1 (Saved tensors; activations).** "Autograd is a reverse automatic differentiation system. Conceptually, autograd records a graph recording all of the operations that created the data as you execute operations"; "Some operations need intermediary results to be saved during the forward pass in order to execute the backward pass. For example, the function $x \mapsto x^2$ saves the input $x$ to compute the gradient" (PyTorch, "Autograd mechanics"). The page's second example, the exponential, saves its *result*. What an operation so keeps is a *saved tensor*; the intermediate results of a network's layers, kept or not, are its *activations*.
+
+Each operation keeps what its own backward pass needs, its input or its output; the page shows one of each and says nothing of bytes. For the layer of Chapter 2 the three passes are three products: "Forward propagation, activation gradient computation, and weight gradient computation are directly expressed as matrix-matrix multiplications" (NVIDIA, *Linear/Fully-Connected Layers User's Guide*).
+
+> **Proposition 9.2 (One layer, forward and backward).** Let $X$ be $T \times d$ (the activations of $T$ tokens entering a layer), $W$ be $d \times d$, and $Y = XW$. Let $G_Y = \partial\varphi/\partial Y$ for a scalar loss $\varphi$. Then
+>
+> $$G_X = G_Y W^{\top}, \qquad G_W = X^{\top} G_Y .$$
+>
+> Each of the three products performs $2Td^2$ operations and, each number crossing memory once, moves $b\,(d^2 + 2Td)$ bytes: an intensity of $(2/b)\,Td/(d + 2T)$, which in half precision is Chapter 2's $Td/(d + 2T)$. The backward pass is twice the forward pass's operations. The product for $G_W$ has $X$ for an operand: the layer's input must be kept from the forward pass to the backward, $bTd$ bytes, which is $T/d$ times the weights.
+
+*Proof.* $\varphi$ depends on $X$ and $W$ through $Y = XW$, which is linear in each: $d\varphi = \langle G_Y, dX\,W + X\,dW \rangle = \langle G_Y W^{\top}, dX \rangle + \langle X^{\top} G_Y, dW \rangle$. Each product multiplies a $T \times d$ by a $d \times d$ matrix, or a $d \times T$ by a $T \times d$: $Td^2$ multiplications and as many additions; its three matrices have $Td$, $d^2$ and $Td$ elements among them in some order. ∎
+
+| Tokens $T$, at $d = 4096$ | Kept: the input $X$ | The weights $W$ | $T/d$ | Intensity |
+| --- | --- | --- | --- | --- |
+| 65,536 | 536,870,912 | 33,554,432 | 16 | 1,985.9 |
+| 4,096 | 33,554,432 | 33,554,432 | 1 | 1,365.3 |
+| 2,048 | 16,777,216 | 33,554,432 | $1/2$ | 1,024.0 |
+| 64 | 524,288 | 33,554,432 | $1/64$ | 62.1 |
+| 1 | 8,192 | 33,554,432 | $1/4096$ | 1.0 |
+
+**Exhibit 9.1.** What one layer keeps, beside what it is (lab 9c; half precision; bytes). The first row is Chapter 2's training step, thirty-two sequences of 2,048 tokens: its forward pass is $2Td^2 = 2.199 \times 10^{12}$ operations, its backward pass twice that. The kept input grows with the tokens in the batch; the weights do not. That is why, in training, memory and not arithmetic sets the batch.
+
+**The proportion, in the authors' words.** No measured division of a transformer's training memory among activations, weights and optimizer state was found at any maker's or author's page. What was found is arithmetic and statement. Chen and others: "the size of the parameters are relatively small comparing to the size of the intermediate feature maps in many common deep architectures". The Reformer's authors, with four bytes a number: "the 0.5B parameters used in the largest reported Transformer layer account for 2GB of memory. Activations for 64K tokens with embedding size 1024 and batch size 8 account for $64\mathrm{K} \times 1\mathrm{K} \times 8 = 0.5\mathrm{B}$ floats, requiring another 2GB of memory"; and then: "Memory in a model with N layers is N-times larger than in a single-layer model due to the fact that activations need to be stored for back-propagation."
+
+**Where the peak falls.** A backward pass releases what was saved for it ("Running backward with `retain_graph=False` releases the saved tensor"), and the notes speak of "Autograd's aggressive buffer freeing and reuse". That the release is progressive rests on a picture. Of a trace of a training run PyTorch's own account says: "When looking at the peaks, it is easy to see the rise of memory in the forward pass and the fall during the backward pass as the gradients are computed" ("Understanding GPU Memory 1"; a ResNet-50, one image, five iterations; it gives no byte figures). The peak, this volume concludes, is at the turn from forward to backward.
+
+### 9.2 Part Two — What Inference Does Not Keep
+
+Without a backward pass nothing is kept for one, and an activation's memory may be reused as soon as the next exists. Chen and others: "The dependency analysis can usually reduce the memory footprint of deep network prediction of a n layer network from $O(n)$ to nearly $O(1)$ because sharing can be done between each intermediate results. The technique also helps to reduce the memory footprint of training, although only up to a constant factor." For a plain chain the count is this volume's: about two activations at a time, the one read and the one written. What decoding keeps at every layer for the *next token*, the key-value cache of Chapter 5, is another matter and Chapter 10's.
+
+The framework must be told. "PyTorch saves intermediate buffers from all operations which involve tensors that require gradients. Typically gradients aren't needed for validation or inference. `torch.no_grad()` context manager can be applied to disable gradient calculation within a specified block of code, this accelerates execution and reduces the amount of required memory" (the tuning guide).
+
+| Mode | What the documentation says of it | Its example there |
+| --- | --- | --- |
+| default (grad mode) | "the only mode in which `requires_grad` takes effect" | forward pass |
+| no-grad | "computations in no-grad mode are never recorded in the backward graph"; "It will reduce memory consumption for computations that would otherwise have `requires_grad=True`" | optimizer updates |
+| inference | "the extreme version of no-grad mode"; "it removes additional overhead by disabling view tracking and version counter bumps" | data processing, model evaluation |
+| evaluation (`eval()`) | "not a mechanism to locally disable gradient computation" |  |
+
+**Exhibit 9.2.** Three modes and a fourth that is not one (PyTorch, "Autograd mechanics" and the reference pages of `no_grad` and `inference_mode`). Of the fourth: "It is included here anyway because it is sometimes confused to be such a mechanism"; and conversely, "inference_mode does NOT automatically set the model to evaluation mode." The statement about memory belongs to no-grad mode; inference mode's claim is of speed, with a drawback: "tensors created in inference mode will not be able to be used in computations to be recorded by autograd after exiting inference mode". Evaluation mode and no-grad mode are both wanted: the one for right answers, the other for the memory.
+
+**A middle case.** A frozen weight needs neither a gradient nor optimizer state. Whether its layer's activations are kept depends on where it stands: "During the forward pass, an operation is only recorded in the backward graph if at least one of its input tensors require grad." Layers frozen beneath everything that is trained keep nothing. But where a gradient on its way to what is being trained must pass through frozen layers, their activations are kept, which is this volume's reading of why NVIDIA's guide to its NeMo framework lists "LoRA, which has frozen parameters but significant activation memory demands" (LoRA: low-rank adaptation, small trained matrices added beside frozen weights).
+
+### 9.3 Part Three — Compute It Twice
+
+> **Definition 9.3 (Activation checkpointing).** "Activation checkpointing is a technique that trades compute for memory. By default, tensors computed during the forward pass are kept alive until they are used in gradient computations in the backward pass. To reduce this memory usage, tensors produced in the passed `function` are not kept alive until the backward pass. Instead, any passed tensors in `args` are kept alive, and the unsaved tensors are recomputed by re-invoking `function` in the backward pass as needed for gradient computation" (PyTorch, `torch.utils.checkpoint`). Chen and others, who gave it as "a general methodology that works for general deep neural networks": "we propose to drop some of the intermediate results, and recover them from an extra forward computation when needed"; their algorithm "only remembers the output of each segment and drops all the intermediate results within each segment. The dropped results are recomputed at the segment level during back-propagation." The activations kept are *checkpoints*: "one stores a subset of the activations (called checkpoints) and recomputes the remaining activations as required" (Gomez and others).
+
+> **Trace — Box 9.2: sixteen layers in four segments**
+> Chen and others' Algorithm 1 on a chain $h_{i} = f_i(h_{i-1})$, $i = 1, \dots, 16$, with $h_0$ the input, and with one addition to the algorithm as printed: a segment's input and activations are released when its backward pass is done. The count is of activations held after each move, the gradient in flight not among them (lab 9d prints this trace).
+>
+> 1. *Forward, segment 1.* Store $h_0$; run layers 1 to 4. Held: $h_0, h_4$ (2).
+> 1. *Forward, segment 2.* Store $h_4$; run layers 5 to 8. Held: $h_0, h_4, h_8$ (3).
+> 1. *Forward, segment 3.* Store $h_8$; run layers 9 to 12. Held: $h_0, h_4, h_8, h_{12}$ (4).
+> 1. *Forward, segment 4.* Store $h_{12}$; run layers 13 to 16. Held: the four checkpoints and $h_{16}$ (5). Keeping everything would hold 17 here.
+> 1. *The turn.* The loss, and the gradient with respect to $h_{16}$.
+> 1. *Segment 4 again.* From $h_{12}$, run layers 13 to 16 keeping each result. Held: $h_0, h_4, h_8, h_{12}$ and $h_{13}, \dots, h_{16}$ (8): the peak.
+> 1. *Backward through layers 16 to 13*; release $h_{12}, \dots, h_{16}$. Held: $h_0, h_4, h_8$ (3).
+> 1. *Segment 3 again*, from $h_8$: held $h_0, h_4, h_8, \dots, h_{12}$ (7). Backward through layers 12 to 9; release. Held: $h_0, h_4$ (2).
+> 1. *Segment 2 again*, from $h_4$: (6). Backward through layers 8 to 5; release. Held: $h_0$ (1).
+> 1. *Segment 1 again*, from $h_0$: (5). Backward through layers 4 to 1; release. Held: nothing.
+>
+> Layers run forward: 16 and 16 again, 32. Layers run backward: 16, each once. As printed nothing is released, and 8 tensors are held after every segment's second run, the peak each time and no more. As printed, too, the last segment is run twice like the rest, though at move 6 its results had only just been dropped; an arrangement that keeps them (as PyTorch's `checkpoint_sequential` does: "All segments except the last will not store the intermediate activations") and that does not run again a layer whose result is a checkpoint runs 25 forward for the same peak (lab 9d's thrifty arrangement, which is this volume's).
+
+> **Proposition 9.4 (Segments).** Let a chain of $n$ layers be cut into $k$ equal segments and run by Chen and others' Algorithm 1. Then every layer is run forward twice and backward once, and the activations held at one time are at most the $k$ checkpoints (each the output of one segment and the input of the next; the algorithm stores it before the segment is run) and the $n/k$ of the segment in hand: $k + n/k$, the input and the chain's output among them and the gradient in flight not (Box 9.2, Exhibit 9.3). The sum $k + n/k$ is least at $k = \sqrt{n}$, where it is $2\sqrt{n}$.
+
+*Proof.* The forward pass keeps one activation a segment. The backward pass takes one segment at a time, runs it forward again keeping each of its $n/k$ activations, runs backward through it, and (this volume's addition; the printed algorithm releases nothing, and its peak is the same) releases them before the next. By the inequality of the means $k + n/k \ge 2\sqrt{n}$, with equality when $k = n/k$. ∎
+
+| Layers $n$ | Segments $k$ | Activations held, at most | Layers run forward |
+| --- | --- | --- | --- |
+| 16 | 1 | 17 | 32 |
+| 16 | 2 | 10 | 32 |
+| 16 | 4 | 8 | 32 |
+| 16 | 8 | 10 | 32 |
+| 16 | 16 | 17 | 32 |
+| 64 | 8 | 16 | 128 |
+| 100 | 10 | 20 | 200 |
+| 1,024 | 32 | 64 | 2,048 |
+
+**Exhibit 9.3.** Chen and others' Algorithm 1, simulated as printed (lab 9d): the peak is $k + n/k$ exactly and the layers run forward $2n$ exactly, whatever $k$. Keeping everything holds $n + 1$ activations and runs $n$ layers forward. The paper: "Setting $k = \sqrt{n}$, we get the cost of $O(2\sqrt{n})$. This algorithm only requires an additional forward pass during training, but reduces the memory cost to be sub-linear."
+
+> **Proposition 9.5 (The price).** Let a forward pass cost $F$ and a backward pass $\rho F$. Keeping costs $(1 + \rho)F$ a step and checkpointing $(2 + \rho)F$: more by the fraction $1/(1 + \rho)$, which is one third at $\rho = 2$ and one half at $\rho = 1$.
+
+*Proof.* By Proposition 9.4 checkpointing runs every layer forward once more and backward no more: $F$ is added to $(1 + \rho)F$. ∎
+
+| Source | More time | Its arrangement |
+| --- | --- | --- |
+| Chen and others, 2016 | "30% additional runtime" | measured, of their "sublinear plan" (checkpoints chosen by search, with every other economy of the paper): a deep residual network and an LSTM; MXNet; "a single Titan X GPU"; "20 batches" |
+| Gomez and others, 2017 | "roughly 33% more"; "closer to 50%" | by count, $N$ operations forward and $2N$ backward; and in practice, "forward and backward passes to be about equally expensive on GPU architectures" |
+| NVIDIA, NeMo guide | "approximately 30% additional computation" | "recomputing the full intermediate activations of a Transformer block"; no hardware or model stated |
+
+**Exhibit 9.4.** What recomputing is said to cost. Gomez and others' count is of a reversible network, of which they add "(This is the same as the overhead introduced by checkpointing.)" Chen and others' abstract also gives memory "from 48G to 7G" for a residual network of 1,000 layers; the body gives only "less than 7GB of GPU memory", and which two quantities the abstract compares is not stated. PyTorch's pages give no figure.
+
+**Further, for less memory still.** Applied within segments in turn: "Let $g(n)$ to be the memory cost to do forward and backward pass on a n layer neural network. Assume that we store $k$ intermediate results in the graph and apply the same strategy recursively", whence $g(n) = k + g(n/(k+1))$ and $g(n) = k \log_{k+1} n$ (Chen and others, §4.4; evaluated in lab 9d); at $k = 1$, $\log_2 n$, at a cost in forward computation of the order of $n \log n$.
+
+**Whose idea.** Chen and others claim neither the idea of dropping intermediate results nor its name: "Although not widely known, the idea of dropping intermediate results is also known as gradient checkpointing technique in automatic differentiation literature"; and "the idea of dropping computation has been applied in some limited specific use-cases". What they claim is the general method. Gomez and others credit the arrangement with a square root, in recurrent networks, to Martens and Sutskever (2012; not read). The paper Chen and others cite is Griewank and Walther's "Algorithm 799: revolve", which could not be reached; what follows is from the same authors' paper of the same year in the *ANZIAM Journal*. In that literature the reverse mode's "spatial complexity […] is of the same order as the temporal complexity of the evaluation of the underlying function, since the full trajectory of intermediate results need to be recorded", and for a chain of uniform steps "the length of the evolution that can be reversed is shown to grow exponentially with the number of checkpoints and either the number of repetitions or the number of processors": (Griewank and Walther, 2000). The classical count, that $c$ checkpoints and at most $r$ repetitions of any step reverse a chain of $\binom{c+r}{r}$ steps, is read with caution from that paper's small type; this volume verifies it by search for small $c$ and $r$ (lab 9d) and rests on the search. The same paper, of a record too large for main memory: "storing all intermediates on the way forward and then retrieving them on the way back may slow the calculations considerably. Hence one may apply the checkpointing strategies developed below just to stay within main memory. This may well speed up the overall calculation, even though the operations count will be formally increased." Its subject is main memory against disc.
+
+**When recomputing is nearly free.** "The best is not to store large layer outputs that have small re-computation cost. The example target layers are activation functions (e.g. ReLU, Sigmoid, Tanh), up/down sampling and matrix-vector operations with small accumulation depth" (PyTorch's tuning guide, under "Checkpoint intermediate buffers"). Chen and others, of a convolution followed by normalization and an activation function: "We can always keep the result of convolution, but drop the result of the batch normalization, activation function and pooling. In practice this will translate to a memory saving with little computation overhead". The conditions are two: the thing is large, and it is cheap to make from something held anyway. Attention's matrix of weights (Chapter 8) met both, and there the recomputing was faster than the standard method's keeping.
+
+**Conditions of use.** PyTorch's page recommends `use_reentrant=False`, and warns: "If the function invocation during the backward pass differs from the forward pass, e.g., due to a global variable, the checkpointed version may not be equivalent, potentially causing an error being raised or leading to silently incorrect gradients." Randomness is handled by saving and restoring the generator's state, which "can incur a moderate performance hit".
+
+**Reversible networks.** A different remedy: an architecture "where each layer's activations can be reconstructed exactly from the next layer's. Therefore, the activations for most layers need not be stored in memory during backpropagation" (Gomez and others), at the cost counted in Exhibit 9.4 and exactly only in exact arithmetic ("practical float32 implementations may accumulate numerical error"). The Reformer is so built. Named here and not pursued.
+
+> **Kernel — Box 9.3: the chain's two kernels**
+> Lab 9a's chain is $h_{i+1} = \tanh(h_i W_i)$: the products are the library's, and the hyperbolic tangent and its backward pass are these. The backward kernel is handed the layer's *output* `a`, since $1 - \tanh^2(y) = 1 - a^2$; that output is the next layer's input, which is kept in any case, so the tangent keeps nothing of its own (Problem 9.5).
+>
+> ```cuda
+> extern "C" __global__
+> void tanh_forward(const float* in, float* out, int n)
+> {
+>     int i = blockIdx.x * blockDim.x + threadIdx.x;
+>     if (i < n) out[i] = tanhf(in[i]);
+> }
+>
+> extern "C" __global__
+> void tanh_backward(const float* gout, const float* a, float* gin, int n)
+> {
+>     int i = blockIdx.x * blockDim.x + threadIdx.x;
+>     if (i < n) gin[i] = gout[i] * (1.0f - a[i] * a[i]);
+> }
+> ```
+>
+> Each is elementwise and memory bound: 8 bytes a number for one function call, and 12 for three operations.
+
+**Exhibit 9.5.** *Awaiting the device run.* Lab 9a runs a chain of sixteen layers, each a product by the library followed by the kernels of Box 9.3, forward and backward three ways: keeping every activation; in four segments, as in Box 9.2; and forward only, as inference would. It asserts that every step of every way is within a derived bound of the host's double precision on what the step was handed, and that the host's own formulas are the gradients, which it checks against finite differences. It expects the checkpointed gradients to be the kept ones' to the bit. It samples the memory in use after every allocation and release, and expects the peak of activations held to be least for inference and greatest for keeping, beside its own counts of 2, 9 and 18: this chapter's 2, 8 and 17 and, for the two that train, one more for the gradient in flight. It expects keeping's use to be greatest at the turn, and checkpointing to be the slower, and reports the ratio beside Proposition 9.5's two values without judging between them. It reports the time of each kind of kernel in the step beside its bill.
+
+### 9.4 Part Four — Gradients, Kept and Added
+
+After the backward pass there stands beside each weight its gradient: "remember that you will need at least twice the size of the weights, since you also need to store the gradients" (PyTorch's FAQ). And `backward` "accumulates gradients in the leaves — you might need to zero `.grad` attributes or set them to `None` before calling it".
+
+> **Kernel — Box 9.4: gradient accumulation, as PyTorch prints it**
+> From "Automatic Mixed Precision examples", under *Gradient accumulation*: "Gradient accumulation adds gradients over an effective batch of size `batch_per_iter * iters_to_accumulate`". The scaler and `autocast` belong to Chapter 11.
+>
+> ```python
+> for epoch in epochs:
+>     for i, (input, target) in enumerate(data):
+>         with autocast(device_type='cuda', dtype=torch.float16):
+>             output = model(input)
+>             loss = loss_fn(output, target)
+>             loss = loss / iters_to_accumulate
+>
+>         # Accumulates scaled gradients.
+>         scaler.scale(loss).backward()
+>
+>         if (i + 1) % iters_to_accumulate == 0:
+>             # may unscale_ here if desired
+>
+>             scaler.step(optimizer)
+>             scaler.update()
+>             optimizer.zero_grad()
+> ```
+>
+> The listing's first line, which creates the scaler, is omitted, and the comment on the line before `scaler.step` is abridged. The loss is divided before the backward pass, so that the gradients sum to those of the mean.
+
+> **Remark 9.6 (The bill of accumulation).** For a batch taken as $k$ passes: the activations held at one time are those of a $k$th of the batch; the gradient is the same $4P$ bytes whatever $k$ (single precision, $P$ weights); the optimizer's step is taken once in $k$ passes (lab 9d). No page of PyTorch's read for this chapter says so; it follows from the construction and is this volume's statement.
+
+**Clearing.** `Optimizer.zero_grad(set_to_none=True)`: "Instead of setting to zero, set the grads to None. This will in general have lower memory footprint, and can modestly improve performance." The tuning guide, whose advice to discard the gradients by hand predates that default and still stands on the page, gives the reason: discarding "does not zero the memory of each individual parameter, also the subsequent backward pass uses assignment instead of addition to store gradients, this reduces the number of memory operations." To write zeros is $4P$ bytes a step; to add into an existing gradient is a read and a write of each element where an assignment is a write.
+
+### 9.5 Part Five — The Cheapest-Looking Line
+
+> **Model — Box 9.5: the update, as PyTorch prints it**
+> With learning rate $\gamma$, gradient $g_t$ and weights $\theta$ (`torch.optim.SGD`, `Adam`, `AdamW`; the branches for maximizing, AMSGrad, Nesterov momentum, weight decay within SGD and Adam, and momentum's first step omitted).
+>
+> *SGD*: $\theta_t \leftarrow \theta_{t-1} - \gamma g_t$. With momentum $\mu$, a buffer $b$ is kept for each weight: $b_t \leftarrow \mu b_{t-1} + (1 - \tau) g_t$, then $\theta_t \leftarrow \theta_{t-1} - \gamma b_t$.
+>
+> *Adam*, which keeps a first moment $m$ and a second moment $v$ for each weight:
+>
+> $$m_t \leftarrow \beta_1 m_{t-1} + (1 - \beta_1)\, g_t, \qquad v_t \leftarrow \beta_2 v_{t-1} + (1 - \beta_2)\, g_t^2,$$
+>
+> $$\widehat{m_t} \leftarrow m_t / (1 - \beta_1^t), \qquad \widehat{v_t} \leftarrow v_t / (1 - \beta_2^t), \qquad \theta_t \leftarrow \theta_{t-1} - \gamma\, \widehat{m_t} / \bigl(\sqrt{\widehat{v_t}} + \epsilon\bigr) .$$
+>
+> *AdamW*: the same, preceded by $\theta_t \leftarrow \theta_{t-1} - \gamma \lambda \theta_{t-1}$.
+>
+> Adam's lines are those of Kingma and Ba's Algorithm 1. Loshchilov and Hutter's own rule for AdamW applies the decay $\lambda\theta$ inside a schedule multiplier and not multiplied by the learning rate; PyTorch's page cites the paper and prints the rule above.
+
+| Per weight, single precision | Reads | Writes | Bytes | Operations | Intensity |
+| --- | --- | --- | --- | --- | --- |
+| SGD, plain | $\theta$, $g$ | $\theta$ | 12 | 2 | $1/6$ |
+| SGD with momentum | $b$, $g$, $\theta$ | $b$, $\theta$ | 20 | 4 | $1/5$ |
+| Adam, one kernel | $m$, $g$, $v$, $\theta$ | $m$, $v$, $\theta$ | 28 | 14 | $1/2$ |
+| AdamW, one kernel | $\theta$, $m$, $g$, $v$ | $\theta$, $m$, $v$ | 28 | 16 | $4/7$ |
+| Adam, a kernel a line | 9 in all | 5 in all | 56 | 14 | $1/4$ |
+
+**Exhibit 9.6.** The optimizer's step, billed (lab 9c, from the lines of Box 9.5; an operation is one elementwise multiplication, addition, subtraction, division or square root, and scalars formed once a step are not counted). The first row is Chapter 2's saxpy. The last is Adam with each printed line a kernel of its own, every intermediate written to global memory and read back. All are below the ridge point of the ordinary arithmetic units (about 20 on an H100, by Chapter 7's division) by a factor of 35 to 120. The tensor cores' ridge point is not the one that applies: no line of the update is a product of matrices. The step is memory bound whichever optimizer is used.
+
+**Three implementations.** "We have 3 major categories of implementations: for-loop, foreach (multi-tensor), and fused. The most straightforward implementations are for-loops over the parameters with big chunks of computation. For-looping is usually slower than our foreach implementations, which combine parameters into a multi-tensor and run the big chunks of computation all at once, thereby saving many sequential kernel calls. A few of our optimizers have even faster fused implementations, which fuse the big chunks of computation into one kernel. We can think of foreach implementations as fusing horizontally and fused implementations as fusing vertically on top of that" (`torch.optim`). The default on a device is foreach, not fused: "Why not fused? Since the fused implementation is relatively new, we want to give it sufficient bake-in time." And foreach has a cost in memory: it "uses $\sim$ sizeof(params) more peak memory than the for-loop version due to the intermediates being a tensorlist vs just one tensor." The pages give no figure for the speed of any of the three, only the ordering "fused $>$ foreach $>$ for-loop". Why fusing the update's arithmetic must help is Chapter 6's argument, which the tuning guide makes of pointwise operations at large: "Typically, pointwise operations are memory-bound; PyTorch eager-mode initiates a separate kernel for each operation, which involves loading data from memory, executing the operation (often not the most time-consuming step), and writing the results back to memory. By using a fused operator, only one kernel is launched for multiple pointwise operations, and data is loaded and stored just once. This efficiency is particularly beneficial for activation functions, optimizers, and custom RNN cells etc." How many kernels PyTorch's own for-loop or foreach Adam launches was not read; the last row of Exhibit 9.6 is a model of an unfused step and not an account of PyTorch's.
+
+> **Kernel — Box 9.6: Adam's update in one kernel**
+> The kernel of lab 9b that does the whole of Box 9.5's Adam for one weight: a thread a weight. The scalars are formed once on the host: `a1` and `a2` are $1 - \beta_1$ and $1 - \beta_2$, `c1` and `c2` the corrections $1 - \beta_1^t$ and $1 - \beta_2^t$.
+>
+> ```cuda
+> extern "C" __global__
+> void adam_fused(float* w, const float* g, float* m, float* v, int n,
+>                 float lr, float b1, float a1, float b2, float a2,
+>                 float eps, float c1, float c2)
+> {
+>     int i = blockIdx.x * blockDim.x + threadIdx.x;
+>     if (i < n) {
+>         float gi = g[i];
+>         float mi = b1 * m[i] + a1 * gi;
+>         float vi = b2 * v[i] + a2 * (gi * gi);
+>         m[i] = mi;
+>         v[i] = vi;
+>         float mhat = mi / c1;          // registers, never memory
+>         float vhat = vi / c2;
+>         w[i] = w[i] - lr * mhat / (sqrtf(vhat) + eps);
+>     }
+> }
+> ```
+>
+> Four arrays read and three written, 28 bytes a weight; 14 operations, of which three are divisions and one a square root. The corrected moments live and die in registers. Taken as five kernels, one to a printed line, they become two arrays in global memory, written by one kernel and read by another: 56 bytes for the same 14 operations.
+
+| Single precision, $P$ weights | At the turn | At the optimizer's step | The step, $P = 10^9$ | The step, $P = 8 \times 10^9$ |
+| --- | --- | --- | --- | --- |
+| SGD, plain | $\theta$: $4P$ | $\theta$, $g$: $8P$ | 8 GB | 64 GB |
+| SGD with momentum | $\theta$, $b$: $8P$ | and $g$: $12P$ | 12 GB | 96 GB |
+| Adam; AdamW | $\theta$, $m$, $v$: $12P$ | and $g$: $16P$ | 16 GB | 128 GB |
+| Adam, foreach, for a moment |  | about $20P$ | 20 GB | 160 GB |
+
+**Exhibit 9.7.** What is in memory whatever the batch (lab 9c). The weights and the optimizer state stand through the whole step. The gradients do not, under the default clearing: they are discarded after the optimizer's step and made again in the backward pass ("We can observe the gradients in blue are now being cleared from iteration to iteration"), so that one array less stands at the turn than is wanted at the optimizer's step; under gradient accumulation they stand throughout. Kingma and Ba say of Adam that it "has little memory requirements"; the two moments are read off their algorithm, and no page gives the totals. The state arrives late: "the optimizer state in yellow is allocated after the first iteration, and is kept constant for the rest of the job" (PyTorch, "Understanding GPU Memory 1").
+
+| One step over $P = 10^9$ weights, at least | H100 SXM | H200 SXM |
+| --- | --- | --- |
+| SGD, plain: 12 GB | 3.58 ms | 2.50 ms |
+| SGD with momentum: 20 GB | 5.97 ms | 4.17 ms |
+| Adam, one kernel: 28 GB | 8.36 ms | 5.83 ms |
+| Adam, a kernel a line: 56 GB | 16.72 ms | 11.67 ms |
+
+**Exhibit 9.8.** A floor on the time of the optimizer's step: the bytes of Exhibit 9.6 over the makers' printed bandwidths, 3.35 and 4.8 TB/s (lab 9c). A bound from bandwidth alone, not a prediction.
+
+**Mixed sizes.** Under automatic mixed precision the model and optimizer are created "in default precision" and the eligible operations of the forward pass run in half precision, the backward operations "in the same dtype autocast chose for corresponding forward ops". So, by this volume's inference from those two statements, kept activations are two bytes a number while weights, gradients and optimizer state are four (lab 9c prints the layer of Exhibit 9.1 so). Chapter 11 has the formats.
+
+**Exhibit 9.9.** *Awaiting the device run.* Lab 9b takes the optimizer's step as kernels over $2^{25}$ weights: plain descent, descent with momentum, Adam in one kernel (Box 9.6) and Adam a printed line a kernel. It asserts that through three steps, the state carried from each to the next, every tensor written is within a derived bound of the host's double precision; measures the device's bandwidth with a copy; derives each bill from the kernels' own source; and, since every one of these kernels is far beneath the ridge point of the ordinary arithmetic units, expects their times to stand in the order of the bytes they move, and reports each ratio of times beside the ratio of bytes.
+
+**Exhibit 9.10.** *Awaiting the device run.* Lab 9e asks PyTorch itself, and needs PyTorch: which tensors a handful of operations save, by the documentation's own method; the peak of memory of a forward pass with and without no-grad mode, as the stack deepens; the same stack checkpointed in segments, its gradients held to the plain run's and to the host's; and Adam's step by its for-loop, foreach and fused implementations, in time and in peak memory. Its expectations are those the pages state, the ordering of the three implementations among them, which is the pages' and not a derivation of this volume's.
+
+### 9.6 The Bill
+
+> **The Bill — Box 9.7: a training step**
+> *Moves.* Forward and backward through a layer: three products of $2Td^2$ operations, each at $(2/b)\,Td/(d+2T)$ operations per byte. The optimizer's step: 12 bytes a weight for plain descent, 28 for Adam in one kernel, 56 a line a kernel. *Held through the step.* For each linear layer its input, $T/d$ times its weights; in all, in proportion to the batch and to the depth, greatest at the turn. *Stands.* At the optimizer's step, $8P$ bytes for plain descent and $16P$ for Adam, and about $4P$ more at the peak of a foreach step; through the forward pass, $4P$ less (the gradients, under the default clearing). *Checkpointed.* About $2\sqrt{n}$ activations for $n$, at $1/(1+\rho)$ more time. *Inference.* None of it.
+
+Each operation of the forward pass keeps what its backward pass will need, and for a linear layer that is its input, which outgrows the weights as soon as the tokens outnumber the width. Inference keeps nothing, if it is told so by the right switch. What is large and cheap to make is better made twice; and failing that, one activation in every few layers is kept and the rest are made again, for a third more time. The gradients are as large as the weights, add, and under the default clearing exist only from the backward pass to the optimizer's step; the optimizer's state is as large again once or twice, and stands. And the optimizer's step, which does almost no arithmetic, is a pass over all of it, on the slope of the roof.
+
+**The register.** *Debts paid*: what a training step holds (Chapter 1, renewed in Chapter 5); the optimizer's step priced within a step (Chapter 2: one sixth for plain descent, about one half for Adam, against a ridge point of 20 and not 300); what the forward pass must keep and when to compute twice (Chapter 8's closing question). *Debts issued*: the formats under mixed precision, and the scale that keeps a half-precision gradient from vanishing (Chapter 11); attention at decode time (Chapter 10's question). *The audio chapter*: 6,225 spoken words. *The Bench*: labs 9a (keep it or compute it again), 9b (the cheapest-looking line) and 9e (what PyTorch keeps) are device labs, authored and unverified — Exhibits 9.5, 9.9 and 9.10 await them; labs 9c (two bills of a layer) and 9d (checkpoints on paper) are pencil labs, run.
+
+### 9.7 Problems
+
+#### Tier I
+
+> **Problem 9.1 (What a layer keeps).** A layer of width $d = 2048$ in half precision processes a batch of $T = 8192$ tokens. (a) How many bytes are its weights? (b) How many bytes must be kept from its forward pass to its backward, and what is that as a multiple of the weights? (c) At how many tokens is the thing kept as large as the weights?
+
+> **Problem 9.2 (Segments by hand).** A chain of 64 layers is checkpointed. (a) Into how many segments should it be cut, and about how many activations are then held at once, against how many if all are kept? (b) If a backward pass costs twice a forward pass, by what fraction is the step longer?
+
+> **Problem 9.3 (What stands).** A model of $2 \times 10^9$ weights is trained in single precision. How many bytes are in memory at the optimizer's step, apart from any activation, (a) with plain descent; (b) with momentum; (c) with Adam? (d) With Adam, how many more at the peak of a foreach step? (e) With Adam and the default clearing, how many stand through the forward pass?
+
+#### Tier II
+
+> **Problem 9.4 (Sabotage: the step a line at a time).** Take Adam's update in one kernel (Box 9.6) and break it into five kernels, one for each line of Box 9.5, each reading its operands from global memory and writing its result there. (a) Which arrays does each kernel read and write, and how many bytes a weight does the step now move? (b) How many more arrays the size of the model must exist? (c) By what factor would you expect the step's time to grow, and why does the arithmetic not enter into it?
+
+> **Problem 9.5 (Why the input).** (a) Derive $G_W = X^{\top} G_Y$ for $Y = XW$. (b) A hyperbolic tangent follows the layer: $A = \tanh(Y)$. Its backward pass needs $1 - \tanh^2(Y)$ at each element. What may it keep, and why is keeping its output free if another layer follows? (c) The same question for squaring, $A = Y^2$.
+
+> **Problem 9.6 (The three switches).** A model is evaluated on held-out data. Say what is kept, and what a dropout layer does, when the evaluation runs (a) in evaluation mode alone; (b) in no-grad mode alone; (c) in both. (d) Which mistake wastes memory, and which gives wrong answers?
+
+#### Tier III
+
+> **Problem 9.7 (How large a model fits ($\ast$)).** A card has 80 GB. Ignoring activations: (a) what is the largest model, in weights, that can be trained in single precision with Adam? (b) With Adam by the foreach implementation, allowing for its peak? (c) With plain descent? (d) For the model of (a), a layer of width 4,096 and a batch of $T$ tokens keeps $2 \times 4096\,T$ bytes of activation in half precision. How many tokens make one layer's kept input equal to one gigabyte, and how much room is there for kept activations at the turn?
+
+> **Problem 9.8 (Checkpoints of unequal cost ($\ast$)).** In Proposition 9.4 every activation is the same size. Suppose instead that the chain alternates a wide activation of size $w$ with a narrow one of size 1, and that segments may be cut anywhere. (a) Where should the checkpoints be placed? (b) With $n$ layers in $k$ segments so placed, what is held at the worst moment? (c) What is the best $k$, and what does the tuning guide's advice, "not to store large layer outputs that have small re-computation cost", become in this model?
+
+### 9.8 Hints
+
+> **Hint (Problem 9.1).** Proposition 9.2: the ratio is $T/d$.
+
+> **Hint (Problem 9.2).** $k = \sqrt{n}$; Proposition 9.5.
+
+> **Hint (Problem 9.3).** Exhibit 9.7: four bytes a weight for each array.
+
+> **Hint (Problem 9.4).** Two of the lines produce intermediates, $\widehat{m}$ and $\widehat{v}$, that the one kernel kept in registers.
+
+> **Hint (Problem 9.5).** The derivative of $\tanh$ is $1 - \tanh^2$; the derivative of $y^2$ is $2y$.
+
+> **Hint (Problem 9.6).** Exhibit 9.2.
+
+> **Hint (Problem 9.7).** $16P$, $20P$ and $8P$ bytes.
+
+> **Hint (Problem 9.8).** A checkpoint costs its own size; a segment in hand costs the sum of the sizes within it.
+
+### 9.9 Solutions
+
+> **Solution (Problem 9.1).** (a) $2d^2 = 8{,}388{,}608$ bytes. (b) $2Td = 33{,}554{,}432$ bytes, four times the weights: $T/d = 4$. (c) At $T = d = 2048$ tokens.
+
+> **Solution (Problem 9.2).** (a) Eight segments of eight: about $8 + 8 = 16$ activations, against 65. (b) One third: four forward passes' worth of work where there were three.
+
+> **Solution (Problem 9.3).** (a) Weights and gradients, $8P = 16$ GB. (b) $12P = 24$ GB. (c) $16P = 32$ GB. (d) About $4P = 8$ GB more: "$\sim$ sizeof(params) more peak memory". (e) The weights and the two moments, $12P = 24$ GB: the gradients were discarded after the last step and are not made until the backward pass.
+
+> **Solution (Problem 9.4).** (a) The line for $m$ reads $m$ and $g$ and writes $m$: 12 bytes. The line for $v$ reads $v$ and $g$ and writes $v$: 12. The line for $\widehat{m}$ reads $m$ and writes $\widehat{m}$: 8. The line for $\widehat{v}$: 8. The last reads $\theta$, $\widehat{m}$ and $\widehat{v}$ and writes $\theta$: 16. In all 56 bytes a weight, where the one kernel moved 28. (b) Two, for $\widehat{m}$ and $\widehat{v}$. (c) About two, the ratio of the bytes. Every one of these kernels has an intensity well below one ($1/4$, $1/3$, $1/8$, $1/8$ and $5/16$) against a ridge point of about 20: its time is its traffic over the bandwidth, and the arithmetic waits for the bytes. Lab 9b puts the expectation to a device.
+
+> **Solution (Problem 9.5).** (a) The proof of Proposition 9.2: the term of $d\varphi$ in $dW$ is $\langle G_Y, X\,dW \rangle = \langle X^{\top} G_Y, dW \rangle$. (b) Either its input $Y$ or its output $A$, since $1 - \tanh^2(Y) = 1 - A^2$. The output is the next layer's input, which that layer must keep in any case for its own weights' gradient: one tensor serves both, and the tangent's keeping costs nothing more. (c) Its input: $2Y$ cannot be had from $Y^2$ without the sign. PyTorch's page shows a pair of the same two kinds: a power, which saves its input, and an exponential, which saves its result.
+
+> **Solution (Problem 9.6).** (a) Every saved tensor is kept, as in training, for a backward pass that never comes; dropout is switched off, so the answers are right. (b) Nothing is kept; but dropout is still on, so the answers are those of a model with units dropped at random. (c) Nothing kept, dropout off. (d) Evaluation mode alone wastes memory, in proportion to the depth; no-grad mode alone gives wrong answers. The documentation warns of each: evaluation mode "is not a mechanism to locally disable gradient computation", and inference mode "does NOT automatically set the model to evaluation mode".
+
+> **Solution (Problem 9.7).** (a) $16P \le 80 \times 10^9$: five billion weights. (b) $20P$: four billion. (c) $8P$: ten billion. (d) $8192\,T = 10^9$ gives $T \approx 122{,}000$ tokens for a gigabyte a layer. The model of (a) fills the card at the optimizer's step. At the turn, under the default clearing, its gradients are not yet made, and $4P = 20$ GB is free: room for the kept inputs of twenty such layers at that batch and no more. The run is bounded twice, at two moments: the optimizer's step bounds the model, and the turn bounds the batch.
+
+> **Solution (Problem 9.8).** (a) At the narrow activations: a checkpoint there costs 1 and not $w$. (b) $k$ checkpoints of size 1, and a segment of $n/k$ layers of which half are wide: $k + (n/2k)(w + 1)$. (c) $k = \sqrt{n(w+1)/2}$, more segments than $\sqrt{n}$ when $w$ is large: the wider the costly activations, the shorter the stretches one can afford to hold at once. And where the wide activation is cheap to remake from the narrow one before it (an up-sampling, say), the segment need not hold it either: one makes it again when the backward pass arrives, which is the guide's advice, and removes the term in $w$ altogether.
+
+### 9.10 The Reading
+
+Each entry was read at the page; the entry says in what.
+
+- PyTorch, version 2.15: ["Autograd mechanics"](https://docs.pytorch.org/docs/2.15/notes/autograd.html); the page of [`torch.utils.checkpoint`](https://docs.pytorch.org/docs/2.15/checkpoint.html); the pages of `torch.optim` and of its `SGD`, `Adam` and `AdamW`, of `zero_grad`, of `Tensor.backward`, of `no_grad` and of `inference_mode`; the FAQ; the "Performance Tuning Guide"; the tutorial "Optimizing Model Parameters"; "Automatic Mixed Precision examples". Read at PyTorch's pages through a relay, in exact fragments; their listings whole.
+- PyTorch, ["Understanding GPU Memory 1: Visualizing All Allocations over Time"](https://pytorch.org/blog/understanding-gpu-memory-1/). Read at PyTorch's page.
+- T. Chen, B. Xu, C. Zhang and C. Guestrin, ["Training Deep Nets with Sublinear Memory Cost"](https://arxiv.org/abs/1604.06174), 2016 (arXiv 1604.06174, version 2). All 12 pages, in the PDF.
+- A. Griewank and A. Walther, ["Optimal program execution reversal"](https://doi.org/10.21914/anziamj.v42i0.616), *ANZIAM Journal* 42(E), 2000. All 26 pages, in the PDF at the journal's page. Its explicit formula for the cost of an optimal schedule fails a check as printed and is not used; the same authors' "revolve" paper could not be reached and was not read.
+- D. P. Kingma and J. Ba, ["Adam: A Method for Stochastic Optimization"](https://arxiv.org/abs/1412.6980), 2015. Pages 1 to 10, in the PDF. I. Loshchilov and F. Hutter, ["Decoupled Weight Decay Regularization"](https://arxiv.org/abs/1711.05101), 2019. Pages 1 to 4.
+- A. N. Gomez, M. Ren, R. Urtasun and R. B. Grosse, ["The Reversible Residual Network: Backpropagation Without Storing Activations"](https://arxiv.org/abs/1707.04585), 2017. Pages 1 to 9. N. Kitaev, L. Kaiser and A. Levskaya, ["Reformer: The Efficient Transformer"](https://arxiv.org/abs/2001.04451), 2020. Pages 1, 2 and 5 to 7.
+- NVIDIA: the *Linear/Fully-Connected Layers User's Guide*; and, of the NeMo Framework, the "Performance Tuning Guide". The sentences quoted, at NVIDIA's pages through the relay.
