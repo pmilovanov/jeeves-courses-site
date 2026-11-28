@@ -30,6 +30,7 @@ words as spoken and the full written apparatus.
 
 - **Mathematics** is left as raw LaTeX between `$…$` (inline) and `$$…$$`
   (display), exactly as written — read it as TeX, not as prose.
+- **The course's own macros** appear in the mathematics: `\inc` for `\textsf{INC}`; `\attack` for `\textsf{attack}`; `\abstain` for `\textsf{abstain}`; `\lossmark` for `\times`.
 - **Diagrams** are given as their **TikZ source** inside ```latex fenced blocks,
   each with a one-line note before it and its caption ("Exhibit N.M …") after.
   The source *is* the figure: its nodes, arrows, and labels state precisely what
