@@ -46,7 +46,7 @@ Exhibit, Problem). When you explain a proof or a protocol, stay faithful to the
 text: this is a finished, self-consistent work. If something is genuinely not
 covered here, say so plainly rather than invent it.
 
-*This companion holds 12 spoken episodes and 11 Desk Volume
+*This companion holds 13 spoken episodes and 12 Desk Volume
 chapters, generated from the course's episode scripts and LaTeX source by*
 `build_companion.py`.
 
@@ -67,6 +67,7 @@ chapters, generated from the course's episode scripts and LaTeX source by*
 - Episode 10 — Chapter Nine — The Step Run Backwards
 - Episode 11 — Chapter Ten — One Query, Many Contexts
 - Episode 12 — Chapter Eleven — Sixteen, Eight, Four
+- Episode 13 — Chapter Twelve — Who Writes Kernels Now
 
 **Part Two — The Desk Volume**
 
@@ -81,6 +82,7 @@ chapters, generated from the course's episode scripts and LaTeX source by*
 - Chapter 9. The Step Run Backwards
 - Chapter 10. One Query, Many Contexts
 - Chapter 11. Sixteen, Eight, Four
+- Chapter 12. Who Writes Kernels Now
 
 # Part One — The Spoken Episodes
 
@@ -2319,6 +2321,204 @@ That is sixteen, eight and four. Next time we ask who writes these kernels now. 
 Mind where the bytes are, sir.
 
 *— End of Chapter Eleven.*
+
+## Episode 13 — Chapter Twelve — Who Writes Kernels Now
+
+*Warp and Weft — An Audio Course in GPU Programming*
+
+### The Kernel You Did Not Write
+
+Good day, sir.
+
+I left you with a question. A training step is slower than it should be, and it launches a great many kernels. Before you write or rewrite a single one, how do you find out which of them the time went to?
+
+Before I answer it, two things I said in asking it want putting right. I said the step launches some thousands of kernels. I have read no count of them, and I should not have given one. The nearest figure I can offer is of another thing. One paper's table counts the framework's operations in the pieces into which its compiler cuts a model's forward pass, at inference: some hundreds of operations to a piece, and anything from one piece to a score of them to a model, on the averages of its three collections. That is a count of operations and not of launches, and of a forward pass alone. A training step adds a backward pass and an optimizer. Many, then; how many, nobody I have read says.
+
+And I said that every kernel in this course so far was written by hand. By people, yes. But not always in the language of our own kernels, and not always by the people who use them. The fourth attention kernel of our eighth chapter is written in a language I promised to name today. And the attention library of our tenth chapter, FlashInfer, does not ship its kernels ready made: by its authors' account it compiles them from a template, when the work arrives, to suit the work.
+
+Which brings me to the real subject. Look at the kernels a training step runs, or a decode step. The multiplications come from a library that the maker of the card wrote. Attention comes from a kernel that one small group of researchers wrote. And the long remainder, the elementwise arithmetic and the reductions, may have been written this morning, by a compiler, while you waited.
+
+So there are two questions today, and they belong together. Who writes the kernels you run? And when a step is slow, how do you find the kernel that is to blame, among so many that are not yours? I shall take the writers first: the compiler that fuses, then two languages that are not the one we learned. Then the instrument.
+
+### Part One — The Compiler That Fuses
+
+Go back to the fusion of our sixth chapter, and take the plainest case of it. An activation function is applied to a large array, and then a second one to the result. Written in the ordinary way, in PyTorch, that is two kernels. The first reads the array from memory, does a little arithmetic, and writes an array back. The second reads what the first wrote, does a little arithmetic, and writes again. Our sixth chapter named the remedy: fusion. Put both in one kernel, so that the value in the middle never leaves a register. There, and in the attention kernels after it, people did the fusing by hand.
+
+Why does the framework not do it for you? Because of how it runs your program. It takes your lines one at a time and launches a kernel for each as it reaches it; PyTorch calls that eager mode. The paper I shall come to puts the trouble in a sentence. "The framework only has visibility of a single operator at a time, and thus cannot automatically perform optimizations, like fusion or scheduling, that cross operator boundaries."
+
+An **operator**, there, is one of the framework's own operations: an addition, a multiplication of matrices, a softmax. One line of your program, more or less. To fuse two operators, something must see both before either is launched.
+
+That something is a compiler. PyTorch has one, and one asks for it by a function called torch compile. You hand it your model, and it hands you back something that behaves as your model does. What happens in between has two halves, and the documentation names them: TorchDynamo and TorchInductor. I shall say Dynamo and Inductor.
+
+Dynamo watches your program run and writes down the operators it would have launched, as a graph, without launching them. Not the CUDA graph of our fourth chapter, which is of launches; this one is of operators, drawn before any kernel exists. That is the hard half, and it is not ours. Inductor is the half that concerns us. It takes the graph of operators and writes kernels for it.
+
+Here is Inductor's procedure, one move at a time. First it breaks the large operators into small ones. The paper's own example is a logarithm to the base two, which becomes a natural logarithm and a multiplication by a constant. The paper's word is **decomposition**. Second, it looks at every pair of small operators in which one reads what the other wrote, and asks whether the two may be fused into one kernel. Third, it scores the pairs that may. The paper lists what the score counts, and the second item on its list will sound familiar: "estimated bytes of memory traffic saved by the fusion". Fourth, it fuses the best pair, and begins again, until no pair is left that may be fused.
+
+Mark two things about that procedure. It is greedy: it takes the best fusion it can see, and nothing says the result is the best possible. And it fuses only where it is sure of being right. The paper gives a case: if one kernel writes an array forwards and its reader reads it backwards, those two cannot be fused. An operator the compiler does not know at all is simply left as it was, to run as PyTorch would have run it.
+
+And how much does the fusing matter? PyTorch's documentation says it plainly. "The single most important optimization that inductor performs is fusion." It gives the reason too, and it is the thesis of this course in another man's words: fusion is crucial, it says, "especially for newer GPUs where the bottleneck is memory bandwidth". There is a second compiler of this kind, called X L A, behind the framework TensorFlow. Its own page calls fusion its "single most important optimization". Two makers, the same sentence.
+
+There are two directions in which to fuse, and PyTorch's documents have names for them. To fuse operators that follow one another, so that the value between them is never written, is **vertical fusion**. That is our sixth chapter's fusion. The other is **horizontal fusion**: to gather work that lies side by side, not end to end, into one launch. The compiler's page gives as its example a group of multiplications scheduled together. And you have met the word: the foreach form of our ninth chapter's optimizer, doing each operation across every array of weights at once, was in its own page's image fusing horizontally. The first kind saves bytes. The second, as I read it, chiefly saves launches.
+
+Now the figures, and they need their arrangement more than most. The paper is by Ansel and forty-eight others, from two thousand and twenty-four. It measured rather more than a hundred and eighty models, on one card, an A one hundred, with the compiler as it stood in the summer of two thousand and twenty-three, set to its most thorough mode, max autotune by name, and with the CUDA graph on. Averaged over all of them, it reports two point two seven times the speed at inference, and one point four one times at training. For the transformers alone the gain is on the whole smaller: about one and a half times at inference in single precision and about two in half; about one and a quarter and one and a half at training. The authors add that later versions do better.
+
+Three things about those figures. The time to compile is left out; they are of a model already compiled. Max autotune is not the mode you get by default. And *training*, there, means one forward and one backward pass, and the authors say in terms, "excluding the optimizer". So the long tail of small kernels in our ninth chapter's optimizer is not in the measurement at all.
+
+Why is training the smaller gain? The paper says only that training "is a much harder compiler problem than inference". The backward pass has to be worked out ahead of time before there is anything to compile.
+
+The paper also took the compiler's improvements away, one at a time, on its transformers, in half precision. The compiler fuses in two places: once early, where it copies a small operator into whatever reads it, which the paper calls inlining; and once in the procedure I have just walked. Take away both, and the compiled model is slower than if you had never compiled it: about four fifths of the uncompiled speed at inference, about three fifths at training. Why? Because the decomposition is still done. The compiler has broken large operators into small ones, and now nothing puts them together again. The paper says so itself: "we rely on fusions to recombine them".
+
+What does the compiler not write? The multiplication. In its default mode the multiplications of matrices still go to the library of our seventh chapter. Only under max autotune does the compiler try kernels of its own against the library's, and it times them to choose. The solved problem stays solved by the people who solved it.
+
+And two costs. The first calls are slow, because the compiling happens then. I have one tutorial's figures for a toy and no machine to go with them, so I give no number: many times the cost of an ordinary call, to be earned back only over many calls. That is **just-in-time compilation**: the kernel is written and compiled when it is first wanted, not before. And the compiler makes assumptions about what it is handed, the shapes of its inputs among them, and checks them at every call. Break one, and it compiles again: recompilation, the documentation calls it. A batch that was sixty-four and arrives as sixty-three may be enough. By default it will do that eight times for one piece of your program, and then give up and run that piece in the ordinary way. A serving engine in the middle of its work does not care to be surprised so, and the documentation has a mode in which nothing new is compiled at all.
+
+One mode more, for it is our fourth chapter over again. The compiler can capture the kernels it has written as a CUDA graph and replay them. The documentation calls the mode reduce overhead, and says when it is worth having: it is "useful for small batches". You recall why. A small batch is where the host cannot enqueue as fast as the device can run. A decode step for a few requests is exactly that; so, we said then, is training spread thin across many devices. The documentation adds two cautions: the mode holds more memory, and it does not always apply. And the paper's table keeps the two savings in proportion, on its transformers: taking away the fusion cost more than taking away the CUDA graph, at inference and at training alike.
+
+One thing remains to be said of this compiler. When it has decided what to fuse, in what language does it write the kernel?
+
+### Part Two — A Language Without Threads
+
+It writes in a language called Triton. PyTorch's documentation says so: Inductor "specifically works by generating Triton kernels". And the paper says why Triton was chosen: for its "proven ability to generate kernels faster than handwritten libraries", and from simple code at that; the kernels are the faster, mark, not the generating. And so that the code the compiler writes should be code a user can read.
+
+Triton began as a paper of two thousand and nineteen, by Tillet, Kung and Cox, at Harvard. The language of that paper looked like C. Today's is written inside Python. What the two share is the idea, and the idea is a change in who decides what.
+
+Recall what a kernel is, from our first chapter: a function written for one thread and executed by many. The thread asks which element is mine, computes its own index, checks that the index lies inside the array — the trade calls that check a guard — and does one element's work. The launch says how many threads to a thread block and how many thread blocks. The language we have written that in is CUDA C plus plus.
+
+In Triton the function is not written for a thread. It is written for what the language calls a **program**, and a program is given a whole stretch of the array at once: one thousand and twenty-four elements, say. Triton's documentation calls that stretch a block. Be careful with the word. Triton's block is a block of data. It is not our thread block, which is a unit of execution. Triton's unit of execution is the program.
+
+So walk the plainest kernel there is, the addition of two arrays into a third, as Triton's own first tutorial writes it. The program asks: which program am I? From that it computes not one index but all one thousand and twenty-four of its indices together. It makes a **mask**: for each index, does it lie inside the array? It loads its stretch of the first array and its stretch of the second, under the mask. It adds them, one thousand and twenty-four additions in one line. It stores the result, under the mask. And that is the whole kernel.
+
+And the launch? It gives a grid, as ours did: so many programs, the length of the array over the size of a block, rounded up. It does not say how many threads.
+
+What is missing, then? The thread. Nowhere does the kernel say how many threads there are, nor which thread takes which element. The compiler decides. The guard has not gone, though. It has become the mask: a load that would fall outside the array is masked off, which is our third chapter's predication, written by you once for the whole stretch.
+
+And what does the compiler decide, having taken the thread from you? The paper of two thousand and nineteen lists it, in the words of our own chapters. It orders the threads so that their accesses are coalesced, where that can be done. It decides which values to keep in shared memory. And where threads read what other threads have written there, it inserts the barriers, by an analysis that looks for exactly the two hazards of our seventh chapter. The coalescing of our fifth chapter and the barriers of our seventh, that paper hands to a compiler.
+
+Triton's documentation puts the two models side by side in two phrases. The model we learned, it calls a scalar program on blocked threads: blocked meaning gathered into blocks, not kept waiting. Its own, a blocked program on scalar threads.
+
+Now I can pay a debt to our third chapter. I told you there that NVIDIA's guide describes a second way of writing kernels, which it calls the tile programming model, and that we should take it up today. A **tile kernel**, in the guide's account, is the same change. "In a tile kernel, the programmer thinks at the level of an entire block: loading a tile of many elements, performing an operation on the whole tile, and storing the result." NVIDIA's block, there, is our thread block. And: "The compiler takes responsibility for mapping tile operations to the hardware threads of each block".
+
+Walk the same addition as a tile kernel. The thread block asks its block index. It loads a tile of the first array and a tile of the second: eight elements, say, for a tile's size must be a power of two, fixed when the kernel is compiled. It adds the tiles. It stores the result. No thread index anywhere. It is a tile much like our seventh chapter's, with this difference: there you laid it out thread by thread, and here the compiler does. By my reading, NVIDIA's tile is what Triton calls a block: a unit of data. And in the C plus plus form of the launch, where our kernels gave the number of threads to a thread block, the guide says one writes the number one. How many threads there really are, the compiler decides.
+
+Two makers, then, one of them the maker of the device, and the same division of labour: you say what happens to a stretch of data, and a compiler says which thread does it. I have read nothing that connects the two, and I claim no descent of one from the other.
+
+Does it follow that in Triton one need not know the machine? It does not, and Triton's own tutorials show it. Its tutorial on softmax works out the occupancy for itself, from the registers and the shared memory the kernel uses, and chooses how many warps to give a row. Its tutorial on matrix multiplication chooses by hand the order in which the programs take their blocks, for the sake of the L two cache; and it lists sixteen settings, of warps and of stages, to be tried in turn and the fastest kept. To try settings and keep the fastest is called **autotuning**. The body of the kernel has no thread in it. The work of making it fast still has.
+
+And how fast is it? The paper of two thousand and nineteen found its multiplication generally level with the library's, the library still ahead on some small shapes. But that was one consumer card of its day, and the paper lists support for tensor cores among the work still to be done. Nearer our own time, the authors of the fourth attention kernel measured their kernel against an attention kernel written in Triton, on a present card, and report theirs faster by more than twice. Those are two different kernels, mark, and not one kernel in two languages. I take from it only this: a kernel is not the fastest to be had merely by being in Triton.
+
+There is another language, and it goes the other way.
+
+### Part Three — A Language That Keeps Them
+
+Our seventh chapter met CUTLASS: NVIDIA's library, published in source, of the parts from which a fast multiplication is built. Inside it is a smaller library called CuTe, which I shall say as the word *cute*. It is the piece that matters today.
+
+What made the kernels of our seventh and eighth chapters hard to write? Not the arithmetic. The bookkeeping: which thread of which warp holds which element of which tile, in global memory, in shared memory, in a register. Every line of such a kernel is index arithmetic, and every mistake in it is a wrong answer or a slow one.
+
+CuTe's answer is one idea. It describes the arrangement of data and the arrangement of threads by the same kind of object, which it calls a **layout**. The documentation defines it shortly: a layout is a shape and a stride, and it maps a coordinate to an index.
+
+Take NVIDIA's own example. One hundred and twenty-eight threads, arranged as four rows of thirty-two. The shape is four by thirty-two. The strides are thirty-two and one: a step down a row is worth thirty-two, a step along it is worth one. So the thread at row two, place five, is thread two times thirty-two plus five: sixty-nine. That is all a layout is: a shape, a stride, and the sum that turns a coordinate into an index. An array of data has one in just the same way.
+
+And layouts can be combined. Partition the layout of the data over the layout of the threads, and the library works out which element belongs to which thread. In the documentation's words, it "does the mechanical bookkeeping".
+
+See the difference from Triton. Triton takes the thread away. CuTe keeps the thread, and takes away its arithmetic. You still say that there are four rows of thirty-two threads, which are four warps, and that each thread takes four neighbouring elements at a load. You no longer write the sums that find them.
+
+CuTe is written in C plus plus, in its templates, a template being code that the compiler must expand afresh for every kind and size of thing it is used on. That has a cost, which the authors of the attention kernels state. A kernel built from deep templates takes a long time to compile. Their third kernel took the best part of a minute. And every variety of attention wants a kernel of its own, so that, in their words, the earlier kernels "require precompiling hundreds of kernels".
+
+So NVIDIA has put the same ideas in Python, and here I pay the debt of our eighth chapter. The language the fourth attention kernel is written in is called the CuTe D S L. The three letters stand for **domain-specific language**: a language made for one kind of work. Its makers describe it as "a low-level programming model that is fully consistent with CuTe C plus plus abstractions", and they list what it exposes: layouts, and "full control over the hardware thread and data hierarchy".
+
+Low-level, mark. This is not a language that hides the machine. A kernel in it still asks for its thread's index. What has changed is that the kernel is compiled when it is wanted, in a few seconds, and that the machinery around it is ordinary Python. By the authors' own table the fourth attention kernel compiles in two and a half seconds where the third took fifty-five.
+
+Is it as fast as the C plus plus? Here I must be exact, because the maker is not. NVIDIA says, in one place, "without any performance compromises". In another, that its kernels "aim to match", and that "some performance gaps may exist". I have found no figure from NVIDIA either way. And it says of the whole thing that it "is not a replacement" for the library in C plus plus. The one measured gain is in the time to compile, and the measurement is the attention kernel's authors', not NVIDIA's.
+
+And why did those authors move? They give their reasons. The time to compile. That nothing was lost: they call the new language isomorphic to the old, the same structure in other clothes. And who can now contribute; that one is worth having in their words. The approach "enables researchers and engineers with just a few months of GPU programming experience to contribute meaningful extensions without requiring deep expertise in C plus plus template metaprogramming".
+
+So there are three ways of writing a kernel now, and they do not lie in a row from low to high. CUDA C plus plus makes you write everything: the thread, its index, the guard, the launch. Triton and the tile kernel take the thread from you and give it to a compiler. The CuTe D S L leaves you the thread and takes the arithmetic. The desk volume has one small kernel written out in each, the addition of two arrays.
+
+### Part Four — Who Wrote Which
+
+Let me now go through a step and say who wrote each kernel in it; and let me say first that the list is mine, assembled from what each maker says of its own work. No one has printed it.
+
+The multiplications. In our seventh chapter they came from the library of the card's maker, and what is inside that library its documentation does not say. They come from there still, unless you ask the compiler's most thorough mode to try its own.
+
+Attention. Four kernels in our eighth chapter, from a changing group round one author. The first, by their own account, was "a new CUDA kernel", written by hand, and they listed that among its limitations: every new kind of attention needed another. The second and third were built from the parts of CUTLASS. The fourth is in the CuTe D S L. The framework's own attention can call the second of those kernels, which was taken in; it has two other forms beside.
+
+The elementwise remainder. If you have not compiled your model, these are the framework's own kernels, one to an operator. If you have, they are kernels in Triton that did not exist yesterday, written by Inductor for your model and no other. In training there is the gradient scaler of our eleventh chapter beside them: a kernel of the framework's own, in the language of ours.
+
+And at inference, the engines. Here is the fact I find most telling. The paged kernel of our tenth chapter, which one engine's authors wrote for themselves, is gone from that engine's source. In its place the engine chooses from a list. Two entries are other people's: the attention kernels I have just listed, and FlashInfer, the library made for serving. The third is a kernel in Triton, which by its place in the source is the engine's own. Those authors had fused by hand, too. Their paper fuses the operations that reshape a new token's keys and values and write them into the cache, and says why: "To minimize kernel launch overheads". Launches, mark, and not bytes.
+
+So this is the pattern, and I give it as my reading. Few of the kernels in a step are written by whoever wrote the step. The multiplication is the vendor's. Attention is a specialist's. The rest is the framework's, or, if you ask for it, a compiler's.
+
+And that changes the question we began with. If you wrote every kernel, a slow step is a question about your own code. When you wrote none of them, you cannot even name the kernels you are running. You need an instrument that names them for you.
+
+### Part Five — Where the Time Went
+
+The instrument is called a **profiler**. PyTorch has one. It is not the profiler of our seventh chapter, mark: CUTLASS has a tool of that name, which tests its multiplications. This one watches a step and tells you where its time went.
+
+Recall the difficulty, from our fourth chapter. A launch is asynchronous. The host writes the kernel down and carries on. So a clock on the host, started before a line and stopped after it, times the writing down and not the kernel. Our fourth chapter gave two remedies: wait before you stop the clock, or set markers in the stream. Neither tells you which of a great many kernels took the time. The profiler's remedy is a third.
+
+It asks the device. The card's maker provides an interface that reports, afterwards, each kernel the device ran, with its timing; PyTorch's profiler draws on it. By my reading, then, the device's times in what follows are the kernels' own. So the profiler notes two kinds of thing, and you must keep them apart in your head. On the host: the operators, when each was entered and left. On the device: the kernels, when each ran. The documentation calls each thing it notes an event; it is not the marker of our fourth chapter.
+
+And it ties the two together. The documentation's word is a **flow**: a line from the host's event that launched a kernel to the kernel it launched. It says why the line is wanted: "with a few exceptions, accelerator kernels are launched asynchronously", accelerator being its word for the device. As we know, the kernel may run well after the operator that launched it has returned.
+
+The profiler gives its findings in two forms. One is a **timeline**, which the documentation calls a trace: the host's events drawn along one line and the device's along another, against the clock. The other is a table, one row to a name, with the times added up. Let me read you a table, and read it to a conclusion. It is one the documentation itself prints, of a small network for images, run forward once. It names no card, and it is old; take it for the form of the thing and not as a measurement.
+
+The table has ten rows and, for the device, two columns of time: one called total and one called self. I shall read the totals first. One row is a label, six are operators, three are kernels.
+
+The label is one the programmer put round the whole call. Its total on the device is eleven point seven milliseconds. That is all the device's time.
+
+The six operators nest: a convolution, which calls a convolution of another name, which calls another, six deep. Each of the six shows the same total: ten and a half milliseconds. What does that tell you? Not that six operators took ten and a half each. One stretch of the device's time is being shown from six depths of the same call.
+
+So ten and a half of eleven point seven went to convolution: nine parts in ten. That is the first conclusion, and it is the one the instrument is for. Whatever else this network does, on the device it barely matters.
+
+Now the three kernels. Their names are not operators' names. One, by its name, rearranges the image into a matrix. The other two, by their names, are multiplications of matrices from the library. So the convolution was done by turning it into our solved problem. And look at the split, which I read from the names alone, mark. The two multiplications took six point three milliseconds between them. The rearranging, the part that is not multiplication, took three point eight: more than either multiplication alone, and nearly four parts in ten of the convolution. A cold call of an old network proves nothing; but it is the shape this course has been describing.
+
+That is the answer to the question I left you with: a profile, read to a conclusion. Find the kernel before you fix it. Had you set out to speed this network by rewriting its activations, you would have been improving, at the very most, a tenth of the device's time.
+
+Now what the table will not bear, for it is easy to ask too much of it. Four things.
+
+First. Each row has two times, and I have read you only one. The other the table calls **self time**. The documentation defines it for the host's columns: a row's total, less the time spent in whatever that row called. Now read it on the device. Five of the six operators show a self time of nothing; they launched nothing themselves. The sixth shows the whole ten and a half as its own. And beneath it the three kernels show their own times, which come to ten point one. The same ten milliseconds, seen twice. Add up the column of self times, by my count, and you get twenty point six, where the foot of the table says eleven point seven. So in a table like this one, check the column against the foot before you add it. No page I have read explains this, and a newer version may print differently; I found it with a pencil, and so can you.
+
+Second: the device's total is not the time of the step. The same table gives the host's total as twenty-three milliseconds. Neither figure is how long the call took by the clock. The host and the device work at the same time, and their times overlap.
+
+Third: this call was made once, cold. Nothing had been run beforehand. The documentation says elsewhere that a first use carries extra cost; and its example for compiled code runs the step once before it measures. A table from a cold call tells you about the cold call.
+
+And fourth: the table cannot show you our fourth chapter's disease, the step that is bound by the host. That is on the timeline. The documentation says what to look for: "large gaps between kernels on the GPU". Such gaps, it says, are often the host's doing: the host spending longer between launches than the device spends on the kernels. Where that is so, the device is waiting to be told what to do, and no kernel in the step is to blame. Rewrite any of them and nothing improves. Find the kernel before you fix it; and first make sure it is a kernel you are looking for.
+
+And for training? The same instrument. By its documentation it notes the operators of the backward pass too, when your step calls for one. And for a long run it has a schedule: skip so many steps, throw away a warm-up, keep a few, and stop. That is how one profiles a training loop: three steps in the middle, not the first and not all.
+
+One thing the instrument, used as we have used it, does not do. It says where the time went. It does not say why a kernel is slow: whether it waits for bytes or for arithmetic. For that the documentation chiefly sends you to another tool, of NVIDIA's, called Nsight Compute, which examines one kernel with the hardware's own counters. And that tool has a price that our fourth chapter would predict: by its maker's account, unless it is told otherwise, it runs the kernels one at a time, each waited for. A step examined that way is no longer the step. Use the first instrument to find the kernel; the second, on that kernel alone, to learn why.
+
+And every profiler costs something. You have had the warning already, from our fourth chapter: a profiler disturbs times as short as a small kernel's. One serving engine's documentation says that those who merely use it "should never turn on profiling", for it "will significantly slow down the inference". Measure a few steps, not a day's work.
+
+Last, the two halves of this chapter meet. Who wrote a kernel changes what the profiler can tell you about it. A kernel of the framework's own sits beneath a row with its operator's name on it. A kernel that the compiler wrote has fused several operators into one, so, as I read it, the operators' names are gone; the documentation says such a kernel appears under a name the compiler gave it, with "minimal information". The more of your step a compiler writes, the less the table reads like your program.
+
+### The Bill
+
+What does the day's matter cost, in bytes moved and operations done?
+
+Take the fusion first, by PyTorch's own count. Two operators on one array, unfused, are two reads and two writes; fused, one read and one write. Half the traffic, for the same arithmetic. A compiler's fusion saves what our sixth chapter's saved, and its own score counts exactly that. Its price is paid elsewhere: the time of the first calls, and a compilation again whenever an assumption fails. The CUDA graph it can capture saves the host's time at each launch; it moves no fewer bytes, and it holds more. The other languages move no bytes of themselves; they change who decides where the bytes go, who works out the index, and how long the compiler takes. And the profiler costs time in the step it watches, and so must watch only a few.
+
+The chief points, for the last time.
+
+The framework launches a kernel for each operator, and can fuse nothing it has not seen whole. A compiler sees the whole graph of operators, breaks it into small ones, and fuses them greedily where fusing is certainly right. Its makers call fusion its most important work. By default it leaves the multiplication to the library.
+
+That compiler writes its kernels in Triton, a language in which the kernel is written for a program holding a stretch of data, and the compiler decides the threads. NVIDIA's tile kernels divide the labour the same way. The CuTe D S L goes the other way: it keeps the thread and removes the index arithmetic and the long compile; the fourth attention kernel is written in it.
+
+So few of the kernels in a step are yours: the vendor's, a specialist's, the framework's or a compiler's.
+
+And therefore the profiler. It notes operators on the host and kernels on the device, and ties each kernel to the operator that launched it. Its table says which kernels the device's time went to. It does not give the step's time; in the documentation's own table its column does not add; and it does not say why. A host that cannot keep up shows as gaps on the timeline. Find the kernel before you fix it.
+
+And the debts. The third chapter's, the tile programming model. The eighth's, the language of the fourth kernel. And the question I left you with. Paid.
+
+At the desk you will find the addition of two arrays written out in each way, a kernel that the compiler wrote, and the table I read you. At the bench there are two labs for a pencil, one that reads that table and one that bills a fusion; and two for a device, one that profiles a step and one that does three kernels' work in one.
+
+The reading. Ansel and others, "PyTorch Two", from two thousand and twenty-four: read the section on the compiler and the table of what each improvement is worth. Tillet, Kung and Cox, "Triton", from two thousand and nineteen: ten pages, and its fifth section is our fifth and seventh chapters handed to a compiler. Triton's own three tutorials, in order. NVIDIA's guide, on writing tile kernels. The CUTLASS documents on layouts. And PyTorch's recipe for its profiler, with a pencil.
+
+And the question for next time. So far, every kernel has run on one device. Now a model is being trained on eight of them at once, a copy of the model on each, and each has computed gradients from its own share of the batch. Before any optimizer may take its step, every device must hold the same sum. What must travel, between whom, and how many times?
+
+Mind where the bytes are, sir.
+
+*— End of Chapter Twelve.*
 
 # Part Two — The Desk Volume
 
@@ -6348,3 +6548,430 @@ Each entry was read at the page; the entry says in what.
 - NVIDIA: "Introducing NVFP4 for Efficient and Accurate Low-Precision Inference" (2025), as far as the end of its description of the format; TensorRT-LLM at tag v0.21.0, "Numerical Precision", whole; TensorRT's pages on precision, the archived and the present, in named sentences.
 - vLLM, "Quantized KV Cache", whole, and the conversions of its old kernel at tag v0.4.0. bitsandbytes at tag 0.45.0, its source in excerpts, and its two documentation pages.
 - From earlier chapters' reading, and quoted here: Shah and others, FlashAttention-3 (Chapter 8); Ye and others, FlashInfer (Chapter 10); NVIDIA's account of the Hopper architecture (Chapter 7).
+
+## Chapter 12. Who Writes Kernels Now
+
+*Companion to Chapter Twelve. Who writes the kernels a step runs, and how one finds the kernel that is to blame among many that are not one's own. Fusion done by a compiler: what it joins, by what rule, and what it leaves to the library. Two languages that are not the one this volume has used: Triton, in which the kernel is written for a run of data and a compiler decides the threads, with NVIDIA's tile kernels beside it; and the CuTe DSL, which keeps the thread and removes its arithmetic. One kernel is written out in each. Then the profiler: its table read to a conclusion, and to its limits.*
+
+In quotations from papers their citations are omitted without mark. Listings are excerpts at the tag or version named: every line printed is the source's, and where comments are abridged the box says so. Documentation pages were read through a tool that relays a page in exact fragments.
+
+### 12.1 Part One — The Compiler That Fuses
+
+A framework that runs a program line by line launches a kernel for each operation as it reaches it. "The framework only has visibility of a single operator at a time, and thus cannot automatically perform optimizations, like fusion or scheduling, that cross operator boundaries" (Ansel and others, 2024, §1).
+
+> **Definition 12.1 (Operator; graph).** An *operator* is one of the framework's own operations on tensors: an addition, a matrix multiplication, a softmax. A *graph* is a record of the operators a stretch of program would run, with which result feeds which, made without running them. PyTorch's compiler is asked for by `torch.compile`; its documentation names the two halves. TorchDynamo "uses a CPython feature called the Frame Evaluation API to safely capture PyTorch graphs". TorchInductor "is the default torch.compile deep learning compiler that generates fast code for multiple accelerators and backends".
+
+> **Definition 12.2 (Decomposition; vertical and horizontal fusion).** *Decomposition*: "many operators in PyTorch are decomposed into a simpler set of operators that are easier to handle" (the paper, §4.2). *Vertical fusion*, in the documentation's words: "Kernel fusion via vertical fusions which fuse sequential operations to avoid excessive read/writes. For example, fuse 2 subsequent cosines means you can do 1 read and 1 write instead of 2 reads and 2 writes." *Horizontal fusion*: "the simplest example being batching where a single matrix is multiplied with a batch of examples". Chapter 6's fusion is vertical. Chapter 9's optimizer taking every array of weights in one call is horizontal, in the sense of the optimizer's own page ("fusing horizontally"); the two pages use the word of different things, both of them across and not along.
+
+| Maker | Of fusion | The reason given |
+| --- | --- | --- |
+| PyTorch | "The single most important optimization that inductor performs is fusion." | "crucial especially for newer GPUs where the bottleneck is memory bandwidth (how quickly you can send data to a GPU) rather than compute" |
+| XLA | "Fusion is XLA's single most important optimization." | "Memory bandwidth is typically the scarcest resource on hardware accelerators so removing memory operations is one of the best ways to improve performance." |
+
+**Exhibit 12.1.** Two compilers on their own chief work (PyTorch 2.15, "Getting Started"; XLA's own page, of TensorFlow through XLA). XLA's example is $\mathrm{reduce\_sum}(x + y \cdot z)$: "Run without XLA, the graph launches three kernels: one for the multiplication, one for the addition and one for the reduction. However, XLA can optimize the graph so that it computes the result in a single kernel launch."
+
+> **Model — Box 12.1: how Inductor decides what to fuse**
+> From the paper's §4.4. "Fusion is controlled by two key functions". The first says whether two nodes may be fused: it "checks dependency edges, and also checks many other properties to ensure correctness of a fusion"; for example, "if one kernel writes buf0 in forwards order, but a consumer reads in reverse order […] then those nodes cannot be fused." The second orders the possibilities: "The fusion score orders fusions by: 1) the category of the fusion (e.g. pointwise/reduction/template); 2) estimated bytes of memory traffic saved by the fusion; and 3) shorter distance between nodes in the original graph". Then: "In a loop, until no additional fusions remain (since some fusions can open additional fusion opportunities), TorchInductor will perform the following greedy algorithm: 1) find all fusion opportunities; 2) score each of the fusion opportunities and sort by that score; 3) for each fusion opportunity, check if that fusion remains legal and if so apply it."
+>
+> *What is counted*: bytes of memory traffic saved, estimated. *What is not claimed*: that the result is the best possible, or that everything that could be fused is. An operator the compiler does not know "is automatically converted into a fallback kernel node which runs the original PyTorch code" (§4.3).
+
+> **Proposition 12.3 (The bill of a fused chain).** Let $k$ elementwise operations of one input be applied in turn to an array of $N$ numbers of $b$ bytes. Run as $k$ kernels, they move $2kNb$ bytes in $k$ launches and hold $k - 1$ intermediate arrays at some moment. Fused, they move $2Nb$ bytes in one launch and hold none. The operations done are the same.
+
+| $s = \sum (x + y z)$, $N$ numbers of 4 bytes | Launches | Bytes by request | Operations | Operations a byte |
+| --- | --- | --- | --- | --- |
+| Three kernels: multiply, add, reduce | 3 | $28N$ | $3N - 1$ | 0.107 |
+| One fused kernel | 1 | $12N$ | $3N - 1$ | 0.25 |
+
+**Exhibit 12.2.** XLA's example, billed (lab 12b, by a walk over a memory that counts; the reduction's four bytes of result are left out of the table, and a device's reduction, which writes a partial sum a thread block on its way, is billed from its kernels by lab 12d). The multiply reads two arrays and writes one, the add the same, the reduce reads one: 28 bytes a number. Fused, three arrays are read once and nothing of size $N$ is written. The two intermediate arrays, $8N$ bytes of device memory, are never made.
+
+> **Kernel — Box 12.2: the kernel a compiler would make of three**
+> The fused kernel of lab 12d, its comments abridged: XLA's example done by hand. One thread block takes a share of the three arrays; its threads stride the share, each multiplying, adding and summing in a register; the block's sum is reduced through shared memory in the tree of Chapter 6 (the loop marked and the two lines before it, which are lab 11b's) and written as one partial sum.
+>
+> ```cuda
+> extern "C" __global__
+> void fused_sums(const float* x, const float* y, const float* z, float* part, int n, int share)
+> {
+>     __shared__ float red[NT];
+>     const int t = threadIdx.x;
+>     const long long first = (long long)blockIdx.x * share;
+>     long long last = first + share;
+>     if (last > n) last = n;
+>     float sum = 0.0f;
+>     for (long long i = first + t; i < last; i += NT)
+>         sum += x[i] + y[i] * z[i];                 // three arrays read, none written
+>
+>     red[t] = sum;
+>     __syncthreads();
+>     for (int s = NT / 2; s > 0; s >>= 1) {         // Chapter 6's tree
+>         if (t < s) red[t] += red[t + s];
+>         __syncthreads();
+>     }
+>
+>     if (t == 0) part[blockIdx.x] = red[0];
+> }
+> ```
+>
+> It is launched over a grid of as many thread blocks as there are shares, each of `NT` threads; a second, small launch then sums the partial sums: the unfused way's reducing kernel, handed the partial sums and one thread block whose share is all of them. The unfused way is three kernels and that same second pass: a multiply and an add, each one thread to an element in the form of Box 1.2, and a reduction that reads what they wrote.
+
+| $N = 2^{24}$, shares of 4,096 | Launches | Bytes by request | Operations a byte | Standing in memory |
+| --- | --- | --- | --- | --- |
+| Three kernels and the second pass | 4 | 469,794,820 | 0.107 | 5 arrays of $N$: 320 MiB |
+| One fused kernel and the second pass | 2 | 201,359,364 | 0.250 | 3 arrays of $N$: 192 MiB |
+
+**Exhibit 12.3.** The kernels of Box 12.2, billed by request from their source as compiled (lab 12d's first section, which needs no device). On a device a reduction is two passes, so the graph's three kernels are four launches and its one is two; with $G$ partial sums the bills are $28N + 8G + 4$ and $12N + 8G + 4$ bytes, where Exhibit 12.2's were of the graph. The ratio is still seven to three, and the unfused way holds two arrays of $N$ more for the length of the step.
+
+> **Kernel — Box 12.3: a kernel a compiler wrote**
+> What Inductor generates for `b = torch.sin(torch.cos(x))`, as PyTorch's "Getting Started" page prints it (version 2.15); the one long line of the first decorator's arguments is left out here and marked. The language is Triton (Part Two).
+>
+> ```python
+> @pointwise(...)
+> @triton.jit
+> def triton_(in_ptr0, out_ptr0, xnumel, XBLOCK : tl.constexpr):
+>    xnumel = 10000
+>    xoffset = tl.program_id(0) * XBLOCK
+>    xindex = xoffset + tl.arange(0, XBLOCK)[:]
+>    xmask = xindex < xnumel
+>    x0 = xindex
+>    tmp0 = tl.load(in_ptr0 + (x0), xmask, other=0.0)
+>    tmp1 = tl.cos(tmp0)
+>    tmp2 = tl.sin(tmp1)
+>    tl.store(out_ptr0 + (x0 + tl.zeros([XBLOCK], tl.int32)), tmp2, xmask)
+> ```
+>
+> "And you can verify that fusing the cos and sin did actually occur because the cos and sin operations occur within a single Triton kernel and the temporary variables are held in registers with very fast access." The page adds: "Depending on your hardware, you might see different code generated."
+
+| Suite of models | Single precision, inference | Single precision, training | Half precision, inference | Half precision, training |
+| --- | --- | --- | --- | --- |
+| TorchBench | 2.73 | 1.38 | 2.59 | 1.50 |
+| HuggingFace | 1.47 | 1.24 | 1.91 | 1.45 |
+| TIMM | 2.48 | 1.38 | 2.77 | 1.50 |
+
+**Exhibit 12.4.** The paper's Table 3, its TorchInductor rows, set here by suite: geometric mean speedups over eager PyTorch at the same precision. HuggingFace's are the transformers. The arrangement, whole: "Experiments were run on an NVIDIA A100 GPU, CUDA 11.6, and an Intel Xeon 8275CL CPU. Experiments were repeated 100 times to reduce noise, with 3 warm up iterations. […] TorchInductor was run with a PyTorch nightly build from 8/30/2023, with max-autotune, freezing, and cudagraphs enabled. […] For training experiments, we measure a single step of both the forwards and backwards pass excluding the optimizer." The abstract's "2.27$\times$ inference and 1.41$\times$ training geometric mean speedup" is, by lab 12b, the plain geometric mean of the six cells of each kind: 2.269 and 1.405; of six ways of averaging tried, the only one that gives both. The paper does not say which cells it took. The transformers' four cells are below the abstract's figures in three cases and above in one (training in half precision). Its own caution: "Speedups and model coverage results have improved in recent versions of PyTorch compared to results shown in this paper."
+
+| HuggingFace models, half precision, A100 | Inference | Training |
+| --- | --- | --- |
+| All TorchInductor optimizations | 1.91 | 1.45 |
+| Without loop and layout reordering | 1.91 | 1.28 |
+| Without matmul templates | 1.85 | 1.41 |
+| Without parameter freezing | 1.85 | 1.45 |
+| Without pattern matching | 1.83 | 1.45 |
+| Without cudagraphs | 1.81 | 1.37 |
+| Without fusion | 1.68 | 1.27 |
+| Without inlining | 1.58 | 1.31 |
+| Without fusion and inlining | 0.80 | 0.59 |
+
+**Exhibit 12.5.** The paper's Table 4: each improvement removed in turn. "Without both of those passes, TorchInductor generates slowdowns rather than speedups. This is because the decompositions performed by TorchInductor break up larger optimized operators into many smaller primitive operators, and we rely on fusions to recombine them to recover 1$\times$ performance." The last row is therefore the compiler without its own repair, and not what fusion is worth against eager PyTorch. Of the multiplication: "Matmul templates use Triton templates with pointwise epilogue fusion for matrix multiply instead of cuBLAS/cuDNN. There is an autotuner (enabled by mode="max-autotune") to select when to use these templates. Without this optimization, TorchInductor does not use templates at all."
+
+| Mode | In the documentation's words |
+| --- | --- |
+| `default` | "a good balance between performance and overhead" |
+| `reduce-overhead` | "reduces the overhead of python with CUDA graphs, useful for small batches. Reduction of overhead can come at the cost of more memory usage, as we will cache the workspace memory required for the invocation" |
+| `max-autotune` | "leverages Triton or template based matrix multiplications on supported devices and Triton based convolutions on GPU. It enables CUDA graphs by default on GPU." |
+
+**Exhibit 12.6.** The modes of `torch.compile` (PyTorch 2.15). A small batch is Chapter 4's case of a step bound by the host. Of the first call and of compiling again: "A single frame may be compiled multiple times if previous compiled results are not applicable for subsequent calls (this is called a 'guard failure')"; and for serving, "you may not want unexpected compiles after a program has warmed up […] TorchDynamo provides an alternate mode where prior compiled graphs are used, but no new ones are generated". That compiler's *guard* is an assumption checked at run time, and no relation of the kernel's guard of Chapter 1. No page read gives a figure for the first call's cost on a named machine.
+
+**Training.** "torch.compile supports training, using AOTAutograd to capture backwards"; "For each segment of .forward() that torchdynamo captures, it uses AOTAutograd to generate a backward graph segment." The paper: "the early focus was on training, since training is a much harder compiler problem than inference." Its training figures leave the optimizer out, so nothing read measures Chapter 9's elementwise tail under the compiler.
+
+### 12.2 Part Two — A Language Without Threads
+
+"TorchDynamo supports many different backends, but TorchInductor specifically works by generating Triton kernels" (PyTorch 2.15). The paper's reason: "our main reason for selecting Triton as an output target was its proven ability to generate kernels faster than handwritten libraries with simple input code"; and "generate output code that is understandable by PyTorch users".
+
+> **Definition 12.4 (Program; block, in Triton's sense).** Triton's documentation: "We specifically revisit traditional 'Single Program, Multiple Data' execution models for GPUs, and propose a variant in which programs – rather than threads – are blocked." Its two headings: "CUDA Programming Model (Scalar Program, Blocked Threads)" and "Triton Programming Model (Blocked Program, Scalar Threads)". A *program* is one instance of the kernel: `program_id` "Returns the id of the current program instance along the given axis", and the launch grid "denotes the number of kernel instances that run in parallel. It is analogous to CUDA launch grids." Triton's *block* is a block of data, the run of elements one program handles. It is not this volume's thread block.
+
+> **Kernel — Box 12.4: one kernel in three notations, the first two**
+> The addition of two arrays into a third. First in this volume's own form, after Box 1.2: a function for one thread.
+>
+> ```cuda
+> extern "C" __global__
+> void add(const float* x, const float* y, float* out, const int n)
+> {
+>     int i = blockIdx.x * blockDim.x + threadIdx.x;   // which element is mine?
+>     if (i < n) {                                     // the guard
+>         out[i] = x[i] + y[i];
+>     }
+> }
+> ```
+>
+> ```cuda
+> int block = 256;
+> int grid  = (n + block - 1) / block;
+> add<<<grid, block>>>(x, y, out, n);
+> ```
+>
+> Then in Triton: the kernel of the project's first tutorial (`python/tutorials/01-vector-add.py` at tag v3.9.0), its comments abridged. A function for one program.
+>
+> ```python
+> @triton.jit
+> def add_kernel(x_ptr, y_ptr, output_ptr, n_elements, BLOCK_SIZE: tl.constexpr):
+>     pid = tl.program_id(axis=0)  # We use a 1D launch grid so axis is 0.
+>     block_start = pid * BLOCK_SIZE
+>     offsets = block_start + tl.arange(0, BLOCK_SIZE)
+>     # Create a mask to guard memory operations against out-of-bounds accesses.
+>     mask = offsets < n_elements
+>     x = tl.load(x_ptr + offsets, mask=mask)
+>     y = tl.load(y_ptr + offsets, mask=mask)
+>     output = x + y
+>     tl.store(output_ptr + offsets, output, mask=mask)
+> ```
+>
+> Its launch, from the same file:
+>
+> ```python
+> grid = lambda meta: (triton.cdiv(n_elements, meta['BLOCK_SIZE']), )
+> add_kernel[grid](x, y, output, n_elements, BLOCK_SIZE=1024)
+> ```
+>
+> The tutorial's own comment on what follows the launch: "since `torch.cuda.synchronize()` hasn't been called, the kernel is still running asynchronously at this point." The number of threads appears in neither the kernel nor the launch.
+
+**What the compiler takes on.** The paper of 2019 (Tillet, Kung and Cox), whose language was "a C-based language" and not today's: "The Triton programming model is similar, but each kernel is single-threaded – though automatically parallelized – and associated with a set of global ranges that varies from instance to instance. This approach leads to simpler kernels in which CUDA-like concurrency primitives (shared memory synchronization, inter-thread communication, etc.) are inexistent." Its compiler's passes for the device are four: "(1) hierarchical tiling, (2) memory coalescing, (3) shared memory allocation and (4) shared memory synchronization." Of the second: "our compiler backend is able to order threads internally within each micro-tile so as to avoid uncoalesced memory accesses when possible." Of the fourth: it "automatically inserts barriers in the generated GPU source code so as to preserve program correctness. This is done by detecting read-after-writes (RAW) and write-after-read (WAR) hazards using forward data-flow analysis". Those are Chapter 5's coalescing and Chapter 7's two hazards. Today's documentation lists what its compiler applies: "automatic coalescing, thread swizzling, pre-fetching, automatic vectorization, tensor core-aware instruction selection, shared memory allocation/synchronization, asynchronous copy scheduling". Why a mask and not a branch, from the paper: "a program may need to partially guard tile-level loads against memory access violations, but this cannot be achieved using branching since tile elements cannot be accessed individually."
+
+> **Definition 12.5 (Tile kernel).** NVIDIA's guide (v13.5, §2.4): "In a SIMT kernel, the programmer thinks in terms of individual threads: computing a global thread index, loading the thread's elements, performing operations on them, and storing the results. In a tile kernel, the programmer thinks at the level of an entire block: loading a tile of many elements, performing an operation on the whole tile, and storing the result. The compiler takes responsibility for mapping tile operations to the hardware threads of each block, a concern that the SIMT programmer handles explicitly." A *tile* there is a unit of data: the guide warns, "It is important not to confuse blocks—units of execution—with tiles—units of data". NVIDIA's tile is Triton's block.
+
+> **Kernel — Box 12.5: the same kernel as a tile kernel**
+> From NVIDIA's guide, v13.5, §2.4.6.1.1, in the Python of its two languages (`import cuda.tile as ct`); the guide prints no launch beside this kernel.
+>
+> ```python
+> @ct.kernel
+> def vec_add(a, b, c, TILE: ct.Constant[int]):
+>     a_view = a.tiled_view((TILE,))
+>     b_view = b.tiled_view((TILE,))
+>     c_view = c.tiled_view((TILE,))
+>
+>     bid = ct.bid(0)
+>     a_tile = a_view.load((bid,))
+>     b_tile = b_view.load((bid,))
+>     c_view.store((bid,), a_tile + b_tile)
+> ```
+>
+> The launch of a tile kernel in general, from the same section, in its C++:
+>
+> ```cuda
+> my_kernel<<<dim3(num_blocks_x, num_blocks_y), 1>>>(a, b, c);  // second arg must be 1
+> ```
+>
+> "From the programmer's perspective, each tile block is executed by a single logical thread." The guard has moved and not gone: in Python a store "bounds-checks the tile against the array and silently discards writes to out-of-bounds positions", but "Loading from or storing to a tile that lies entirely outside the array is undefined."
+
+> **Remark 12.6 (Two makers, no lineage claimed).** Triton and NVIDIA's tile kernels divide the labour alike: the programmer says what is done to a run of data, and a compiler says which thread does it. No source read connects them, and the guide's section does not mention Triton. This volume claims no descent of one from the other. Nor does the tile model replace the other: "Tile programming does not replace SIMT programming" (the guide).
+
+**What the programmer of Triton still decides.** The kernel's body has no thread in it; the work round it has. The softmax tutorial's launch says "pre-compile kernel to get register usage and compute thread occupancy", and remarks that one can "ask the compiler to use more threads per row by increasing the number of warps". The multiplication tutorial orders the programs by hand: "the order in which these blocks are computed does matter, since it affects the L2 cache hit rate of our program"; and it lists sixteen configurations of `num_warps` and `num_stages` for an autotuner to try. Two limits, in the tutorials' words: "one important limitation of Triton is that each block must have a power-of-two number of elements"; "exponentiation in Triton is fast but approximate".
+
+**Its speed, with the arrangements.** The paper of 2019: "Triton and cuBLAS are generally on par with each other", on a GeForce GTX 1070, against cuBLAS 10.0; "CuBLAS, however, remains faster than Triton on shallow transformer neural networks", and the paper's Triton used no tensor cores ("Directions of future work includes support for tensor cores"). The authors of the fourth attention kernel report theirs "2.1–2.7$\times$ faster than Triton" on a B200 (Chapter 8): two different kernels, and not one kernel in two languages. The softmax tutorial claims four times its unfused form in PyTorch and names no card; by its own count the naive form moves $8MN + 4M$ numbers and the fused $2MN$, a ratio of $4 + 2/N$ (lab 12b).
+
+### 12.3 Part Three — A Language That Keeps Them
+
+> **Definition 12.7 (Layout).** CuTe's documents (CUTLASS v4.8.1): "CuTe is a collection of C++ CUDA template abstractions for defining and operating on hierarchically multidimensional layouts of threads and data." "Fundamentally, a Layout maps from coordinate space(s) to an index space." "A Layout is a tuple of (Shape, Stride)." "Layouts are functions from integers to integers." "Layouts can be combined and manipulated to construct more complicated layouts and to tile layouts across other layouts. This can help users do things like partition layouts of data over layouts of threads." The library performs "the complicated indexing for the user": it "does the mechanical bookkeeping".
+
+Threads and data are described by one kind of object. The thread is not hidden; its index arithmetic is.
+
+> **Kernel — Box 12.6: the same kernel in the CuTe DSL**
+> The first kernel of NVIDIA's own notebook, `elementwise_add.ipynb`, among the CuTe DSL examples of CUTLASS at tag v4.8.1 (under `examples/python/CuTeDSL`); its comments abridged. A function for one thread, again: but the arrays are tensors with layouts, and the last three lines index them by coordinate. The example is of a matrix of half-precision numbers.
+>
+> ```python
+> @cute.kernel
+> def naive_elementwise_add_kernel(
+>     gA: cute.Tensor,  # Input tensor A
+>     gB: cute.Tensor,  # Input tensor B
+>     gC: cute.Tensor,  # Output tensor C = A + B
+> ):
+>     tidx, _, _ = cute.arch.thread_idx()  # Thread index within block (0 to bdim-1)
+>     bidx, _, _ = cute.arch.block_idx()  # Block index in grid (0 to grid_dim-1)
+>     bdim, _, _ = cute.arch.block_dim()  # Number of threads per block
+>
+>     thread_idx = bidx * bdim + tidx  # Global thread ID
+>
+>     m, n = gA.shape
+>     ni = thread_idx % n  # Column index (faster varying dimension)
+>     mi = thread_idx // n  # Row index (slower varying dimension)
+>
+>     # The tensor layout automatically handles the conversion from
+>     # logical indices (mi, ni) to physical memory addresses
+>     a_val = gA[mi, ni]  # Load element from tensor A
+>     b_val = gB[mi, ni]  # Load element from tensor B
+>
+>     gC[mi, ni] = a_val + b_val
+> ```
+>
+> Its launch, from the function beside it:
+>
+> ```python
+>     # - Using integer division here assumes m * n is multiple of threads_per_block
+>     kernel.launch(
+>         grid=((m * n) // num_threads_per_block, 1, 1),  # Number of blocks in x,y,z
+>         block=(num_threads_per_block, 1, 1),  # Threads per block in x,y,z
+>     )
+> ```
+>
+> There is no guard: the launch's own comment says what it assumes (Problem 12.4). The repository has a second form of the kernel, in which a layout of threads, 4 by 32, and a layout of values say who takes what, and the index arithmetic above is not written at all; it is the longer of the two, and longer than the kernel in CUDA C++. The makers on stability: "while the DSL is still in beta, we do not promise any portability as we may make changes to the DSL itself."
+
+|  | CUDA C++ | Triton; a tile kernel | CuTe DSL |
+| --- | --- | --- | --- |
+| Who is "I" | a thread | a program; a block | a thread |
+| Index arithmetic | written, one element | written once for a run; by a view | written, or replaced by layouts |
+| The guard | a test of the index | a mask; a bounds check | none in the example; a predicate in the second form |
+| Threads to a block | the launch | the compiler | the launch |
+| Which thread touches which element | the programmer | the compiler | the programmer |
+| Compiled | ahead, or at first launch | at first call | at first call |
+
+**Exhibit 12.7.** What each notation makes the programmer write, from the listings of Boxes 12.4 to 12.6 and the makers' statements. The three do not lie in a row from low to high: two take the thread away, and the third keeps it and takes its arithmetic. The examples are one kernel in the sense that each adds two arrays; they differ in dimension, in type and in guard.
+
+| Where | What is said |
+| --- | --- |
+| CUTLASS README, v4.8.1 | "Python native interfaces for writing high-performance CUDA kernels based on core CUTLASS and CuTe concepts without any performance compromises" |
+| Its documentation, the FAQ | "fully isomorphic in its programming model and performance with CuTe C++ for Blackwell" |
+| Its documentation, the Overview | "Generated kernels aim to match CUTLASS C++ kernels in performance; however, some performance gaps may exist" |
+| The fourth attention kernel's authors | compile time: 55 and 45 seconds for the third kernel's forward and backward, 2.5 and 1.4 for the fourth's |
+
+**Exhibit 12.8.** The CuTe DSL against the C++ it mirrors. NVIDIA gives no figure and three sentences of differing strength; the one measurement is of the time to compile, and it is Shah and others' (their Table 4; ratios of 22 and 32). The README: "a low-level programming model that is fully consistent with CuTe C++ abstractions - exposing core concepts such as layouts, tensors, hardware atoms, and full control over the hardware thread and data hierarchy." And the Overview: "CUTLASS Python is not a replacement for the CUTLASS C++ library". How it compiles, by the FAQ: "CuTe DSL compiles the program down to PTX. After that, we currently use the PTX compiler that ships with the CUDA toolkit to compile the PTX down to SASS."
+
+**Why the fourth kernel moved.** "Compile time has been a bottleneck in past FlashAttention implementations, due to complex C++ template metaprograms." "The CuTe-DSL programming model is isomorphic to CUTLASS C++, ensuring that FlashAttention-4 retains the full expressivity of low-level GPU programming". "By lowering the barrier to entry, our approach enables researchers and engineers with just a few months of GPU programming experience to contribute meaningful extensions without requiring deep expertise in C++ template metaprogramming." The kernel's speed the paper credits to its pipeline and its arithmetic (Chapter 8), not to the language.
+
+### 12.4 Part Four — Who Wrote Which
+
+| Kernel | Written in | By the statement of |
+| --- | --- | --- |
+| This volume's own | CUDA C++, by hand | Box 1.2 |
+| The library's multiplication | not stated | cuBLAS's documentation says nothing of it (Chapter 7) |
+| CUTLASS's multiplication | CUDA C++ templates | its README |
+| The first attention kernel | "a new CUDA kernel", by hand | its paper |
+| The second and third | C++ with CUTLASS | their papers |
+| The fourth | the CuTe DSL | its paper |
+| PyTorch's attention | the second, integrated, among three forms | its paper's acknowledgement |
+| PyTorch's elementwise kernels, compiled | Triton, generated | PyTorch's documentation |
+| vLLM's paged kernel | CUDA C++; since deleted | vLLM's own page (Chapter 10) |
+| What vLLM uses now | FlashAttention's, FlashInfer's, and a Triton kernel in its own source | vLLM's own page |
+
+**Exhibit 12.9.** Who wrote which kernel this volume has met, each from its maker's own statement. No source gathers the list or gives a share; the pattern is this volume's reading: the multiplication is the vendor's, attention a specialist's, the elementwise remainder the framework's or, where one is asked for, a compiler's. The paged kernel's authors fused by hand, at inference, and of the kernel that reshapes a new token's keys and values and writes them to the cache they gave launches as the reason: "To minimize kernel launch overheads, we fuse them into a single kernel" (Kwon and others, §5.1).
+
+### 12.5 Part Five — Where the Time Went
+
+> **Definition 12.8 (Profiler; the two kinds of event; flow; self time).** "PyTorch Profiler is a tool that allows the collection of performance metrics during training and inference." It records two kinds of activity: "ProfilerActivity.CPU - PyTorch operators, TorchScript functions and user-defined code labels"; "ProfilerActivity.CUDA - on-device CUDA kernels". The device's side comes through the card maker's tracing interface, CUPTI, whose records of kernels "capture grid and block dimensions, kernel function details, stream, context, and device identifiers, timing information". A *flow* ties the two: "The profiler can draw connections (i.e. 'flows') between the accelerator and CPU events to show which CPU event launched a accelerator kernel. This is particularly helpful because, with a few exceptions, accelerator kernels are launched asynchronously." *Self time*: "operators can call other operators, self cpu time excludes time spent in children operator calls, while total cpu time includes it." The documentation defines self time for the host's columns only.
+
+This profiler is not the CUTLASS Profiler of Chapter 7, which is "a command-line driven test and profiling environment for CUTLASS computations".
+
+```
+Name                                                       Self CUDA    CUDA total
+model_inference                                              0.000us      11.666ms
+aten::conv2d                                                 0.000us      10.484ms
+aten::convolution                                            0.000us      10.484ms
+aten::_convolution                                           0.000us      10.484ms
+aten::_convolution_nogroup                                   0.000us      10.484ms
+aten::thnn_conv2d                                            0.000us      10.484ms
+aten::thnn_conv2d_forward                                   10.484ms      10.484ms
+void at::native::im2col_kernel<float>(long, float co...      3.844ms       3.844ms
+sgemm_32x32x32_NN                                            3.206ms       3.206ms
+sgemm_32x32x32_NN_vec                                        3.093ms       3.093ms
+Self CPU time total: 23.015ms
+Self CUDA time total: 11.666ms
+```
+
+**Exhibit 12.10.** A table the documentation prints (PyTorch's profiler recipe; "omitting some columns", ten rows; the cells are the page's, their spacing lost in the relay and set again here, the rules left out). A small network for images, run forward once inside the profiler with no warm-up; no hardware is named, and the recipe is marked "Last Verified: Not Verified". It shows the form of the thing and measures nothing nameable.
+
+| Read from the table | By lab 12a |
+| --- | --- |
+| The convolution's share of the device's time | $10.484 / 11.666$: 89.9 parts in a hundred |
+| The three kernels beneath it, together | 10.143 ms; 0.341 of the operator's time is not among the ten rows |
+| The rearranging kernel against each multiplication | 3.844 against 3.206 and 3.093 |
+| The Self CUDA column, added | 20.627 ms, against a footer of 11.666 |
+| The host's footer beside the device's | 23.015 and 11.666 ms; neither is the call's time by the clock |
+
+**Exhibit 12.11.** The table read to a conclusion, and to its limits. That the convolution was done as a rearrangement followed by matrix multiplications is read from the kernels' names alone. That an operator's row and the kernels beneath it are one time seen twice is read from this table's arithmetic, and from a second table on the same page, of another maker's device, in which an operator's self time, 1,871.20 microseconds by its row's own finer figures, is its two kernels' to the last digit ($1{,}484.32 + 386.88$), and whose own column of percentages sums to 162.63. No documentation read states it, and lab 12c puts it to a device.
+
+> **Remark 12.9 (What the table cannot say).** (i) The step's time: the host and the device work at once (Chapter 4), and the table holds no clock time. (ii) That the host is the bottleneck: the sign the documentation gives is on the timeline, "large gaps between kernels on the GPU", which is "often the result of CPU overhead, e.g. if the amount of time spent on the CPU between kernel launches is larger than the amount of time spent by the GPU to process the kernels. The issue is more common for small batch sizes." (iii) Why a kernel is slow: "To understand kernel-level performance, other tools exist, such as Nvidia Nsight compute tool". (iv) Bytes: it has times and counts, and neither of the roofline's two quantities.
+
+| Tool | Its maker's description | The question it answers |
+| --- | --- | --- |
+| PyTorch's profiler | "what model operators are the most expensive […] study device kernel activity and visualize the execution trace" | which operators and kernels the time went to |
+| Nsight Systems | "visualizes system workload metrics on a timeline" | when the host and the device each did what |
+| Nsight Compute | "an interactive kernel profiler for CUDA applications" | what one kernel did with the hardware |
+
+**Exhibit 12.12.** Three instruments (the last two NVIDIA's; their long pages were read in part). The third has a price: "Nsight Compute serializes kernel launches, unless a dedicated replay mode is used", and "kernels might need to be replayed one or more times". The division is the documentation's advice and no hard wall: PyTorch's profiler can itself sample hardware counters where its build allows.
+
+**The schedule, and two warm-ups.** For a long run the profiler takes a schedule: it "will skip the first skip_first steps, then wait for wait steps, then do the warmup for the next warmup steps, then do the active recording for the next active steps and then repeat the cycle starting with wait steps." The recipe's example skips 10, waits 5, warms up 1, records 3, and repeats twice: by lab 12a it records steps 16 to 18 and 25 to 27 and no others, the steps numbered from zero, with steps 15 and 24 traced and thrown away. The profiler's warm-up discards its own first samples, "usually skewed by an extra overhead". The program's warm-up is another thing: the step run a few times before anything is measured, for compilation, the allocator and first calls.
+
+**The instrument's cost, and what it shows of a compiled step.** vLLM: "vLLM end-users should never turn on profiling as it will significantly slow down the inference." The recipe: "Tracing all of the execution can be slow and result in very large trace files." And of kernels a compiler wrote, PyTorch's page on profiling compiled code: "The CPU-side event should appear as an event prefixed with 'triton_'. The events currently have minimal information - the kernel name and a launch, but less information than typical aten kernel launches (which contain input shapes, types, etc.)." A Triton kernel written by hand "may not appear in traces, unless users have annotated them manually."
+
+**Exhibit 12.13.** *Awaiting the device run.* Lab 12c runs steps of its own making under PyTorch's profiler: a training step and an inference step, each in an arrangement bound by the device and in one bound by the host, by construction. It measures a step's time by the clock apart from the profiler, with a wait before each reading. It asserts that the profiler returns events of both kinds; that the device's total for the labelled steps does not exceed those same steps' time by the clock, each timed inside the profile with a wait before the reading; that the steps recorded are those the schedule's rule gives; and that a multiplication made heavy on purpose, under a label of its own, stands among the first five rows with at least a tenth of the device's time, and with the multiplication removed has less than a tenth and stands lower in the order. It reports whether the Self CUDA column is additive on its PyTorch, which is Exhibit 12.11's question put to a device. It expects, from Chapter 4, the device's share of the clock time to be smaller in the arrangement bound by the host than in the other; and, where the compiler can be had, fewer kernels a step after compiling than before.
+
+**Exhibit 12.14.** *Awaiting the device run.* Lab 12d runs the two ways of Exhibit 12.3, each within a derived bound of the host's double precision, and asserts that an element changed on the device moves the sum beyond the bound. It expects the fused way not slower, and reports the ratio of times beside the ratio of bytes and the device memory each way holds. Beside it, horizontal fusion: 256 small arrays laid end to end, three of them of no length, and updated by one kernel in 253 launches, one for each array that is not empty, against one launch that is handed the arrays' offsets. The weights' bytes are the same; by request the one launch also asks for two offsets in every thread it launches, and its grid is as wide as the longest array, so that nearly half its threads stand past an end. The lab asserts the two agree bit for bit where one compiled kernel does both, and within a bound otherwise; it expects the single launch not slower for many small arrays, and it prints what the threads past an end ask for, on whose cheapness that expectation rests; of a few large arrays it expects nothing.
+
+### 12.6 The Bill
+
+> **The Bill — Box 12.7: who writes, and where the time went**
+> *A compiler's fusion.* Moved: $2Nb$ where $k$ kernels moved $2kNb$ (Proposition 12.3); held: $k - 1$ arrays fewer; launches: one for $k$. Computed: the same. Paid for elsewhere: the first call, and a compilation again when a guard fails. *A CUDA graph.* Launches saved; no bytes. *Another notation.* No bytes and no operations: who works out the index, and how long the compiler takes. *The profiler.* Time in the step it watches; nothing in the step it does not.
+
+Fewer of the kernels in a step are written by whoever wrote the step: the multiplication is the vendor's, attention a specialist's, and the elementwise remainder the framework's or, under a compiler, a compiler's, which fuses operators greedily where fusing is certainly right and counts the bytes it saves. The compiler writes in Triton, where the kernel is for a run of data and the threads are the compiler's; NVIDIA's tile kernels divide the labour the same way; the CuTe DSL keeps the thread and removes its arithmetic and the long compile. And therefore the profiler: operators on the host, kernels on the device, each kernel tied to the operator that launched it. Its table says which kernels the device's time went to. Find the kernel before you fix it.
+
+**The register.** *Debts paid*: the tile programming model (Chapter 3); the language of the fourth attention kernel (Chapter 8); where a step's time went (Chapter 11's question, with two corrections of how it was put). *Debts issued*: gradients computed on eight devices, and what must travel before the step (Chapter 13's question). *The audio chapter*: 6,417 spoken words. *Labs*: 12a and 12b are pencil labs; 12c and 12d are device labs, authored and unverified — Exhibits 12.13 and 12.14 await them.
+
+### 12.7 Problems
+
+#### Tier I
+
+> **Problem 12.1 (The bill of one fusion).** The operations $\cos$ and then $\sin$ are applied to an array of 10,000 single-precision numbers, as two kernels and as the one kernel of Box 12.3. For each: bytes read, bytes written, launches, and the intermediate array held.
+
+> **Problem 12.2 (A grid of programs).** The kernel of Box 12.4 is launched in Triton on 98,432 elements with blocks of 1,024. How many programs are there, and how many of the last program's elements are masked off?
+
+> **Problem 12.3 (Reading a table).** From Exhibit 12.10 alone: what share of the device's time went to the convolution, and which single kernel took most?
+
+#### Tier II
+
+> **Problem 12.4 (Sabotage: the grid that rounds down).** The launch of Box 12.6 sizes its grid by an integer division and has no guard. It is handed a matrix of 37 rows by 53 columns, with 256 threads to a block. (a) How many blocks are launched, and how many elements are never written? (b) Which elements? (c) Suppose the grid is rounded up instead and the kernel left as it is: what does the last block do? (d) Give the smallest change that makes the kernel right for any size, and say which of this chapter's other notations would not have needed it.
+
+> **Problem 12.5 (Do not add the column).** Add the Self CUDA column of Exhibit 12.10. Compare the sum with the footer. Which rows must be left out for the sum to be the device's time, and what remains unaccounted for among the ten?
+
+> **Problem 12.6 (The tutorial's four).** Triton's softmax tutorial counts $5MN + 2M$ numbers read and $3MN + 2M$ written by its naive form, and $MN$ read and $MN$ written by a fused kernel. (a) Give the ratio as a function of $N$. (b) Chapter 6 billed a safe softmax written as one kernel at four accesses a number. Why is the tutorial's naive form eight?
+
+#### Tier III
+
+> **Problem 12.7 (Greedy is not best ($\ast$)).** Construct a small graph of elementwise operations and a rule of legality under which joining the pair that saves most bytes first leaves a worse result than another order of joining. State the rule you used; the paper's rule of legality is not fully given in what was read.
+
+> **Problem 12.8 (A step bound by the host, from a table ($\ast$)).** Remark 12.9 says the table cannot show that a step is bound by the host. Suppose you are also given the step's time by the clock, measured with a wait. What can now be said from the table's footer, and what can still not?
+
+### 12.8 Hints
+
+> **Hint (Problem 12.1).** Proposition 12.3 with $k = 2$ and $b = 4$.
+
+> **Hint (Problem 12.2).** The grid is the size divided by the block, rounded up.
+
+> **Hint (Problem 12.3).** The six operator rows show one stretch of time from six depths.
+
+> **Hint (Problem 12.4).** The number of elements is not a multiple of 256. Which thread indices exist?
+
+> **Hint (Problem 12.5).** An operator's self time on the device and its kernels' are the same time.
+
+> **Hint (Problem 12.6).** Count kernels, not operations: each line of the naive form is a kernel of its own.
+
+> **Hint (Problem 12.7).** Let a join forbid another: a kernel may hold only so many operations, say.
+
+> **Hint (Problem 12.8).** The device's total over the clock's time is a share of the step in which the device was at work.
+
+### 12.9 Solutions
+
+> **Solution (Problem 12.1).** Two kernels: 80,000 bytes read and 80,000 written, two launches, one intermediate array of 40,000 bytes. One kernel: 40,000 read and 40,000 written, one launch, no intermediate. The page's own words: "we can turn 2 reads (x, a) and 2 writes (a, b) into 1 read (x) and 1 write (b)".
+
+> **Solution (Problem 12.2).** $98{,}432 / 1{,}024 = 96.125$: 97 programs. The last holds $98{,}432 - 96 \times 1{,}024 = 128$ elements, and 896 are masked off.
+
+> **Solution (Problem 12.3).** $10.484 / 11.666$, or 89.9 parts in a hundred. The kernel that rearranges the image, at 3.844 ms, took more than either multiplication.
+
+> **Solution (Problem 12.4).** (a) $37 \times 53 = 1{,}961$ elements; $1{,}961 / 256$ is 7 and a remainder: 7 blocks, 1,792 threads, and 169 elements never written, with no word said. (b) Thread indices 1,792 to 1,960 do not exist: from the forty-fourth element of row 33 to the end of the matrix. (c) The eighth block's threads have indices to 2,047; the 87 beyond the end compute row indices of 37 and 38, which do not exist, and would load and store there. (d) Round the grid up and guard the body with a test that the thread's index is less than $m n$. Triton's kernel carries its mask, and a tile kernel in Python is bounds-checked: neither needs the change. *Demonstrated* (lab 12b, on the host, the indices enumerated).
+
+> **Solution (Problem 12.5).** $10.484 + 3.844 + 3.206 + 3.093 = 20.627$ ms, against 11.666. Leave out the operator's row: the kernels give 10.143. The difference from the footer, 1.523 ms, is device time of kernels not among the ten rows: 0.341 inside the convolution and 1.182 outside it.
+
+> **Solution (Problem 12.6).** (a) $(8MN + 4M) / 2MN = 4 + 2/N$. (b) The naive form is five lines of PyTorch, each a kernel that reads its operands from memory and writes its result there; Chapter 6's was one kernel that read the row for the maximum, again for the sum, and again to divide, and wrote once. The tutorial's ratio is against the unfused program, not against a hand-written kernel.
+
+> **Solution (Problem 12.7).** Withheld; lab 12b has one, of four operations, on which the greedy order leaves $12N$ elements of traffic and another order $11N$, found by a search over every order of fusing under rules it states.
+
+> **Solution (Problem 12.8).** Withheld.
+
+### 12.10 The Reading
+
+Each entry was read at the page; the entry says in what.
+
+- J. Ansel and forty-eight others, ["PyTorch 2: Faster Machine Learning Through Dynamic Python Bytecode Transformation and Graph Compilation"](https://docs.pytorch.org/assets/pytorch2-2.pdf), ASPLOS 2024. All eighteen pages, in the PDF at the framework's own site; Tables 1 to 4 by eye.
+- P. Tillet, H. T. Kung and D. Cox, ["Triton: An Intermediate Language and Compiler for Tiled Neural Network Computations"](https://www.eecs.harvard.edu/~htk/publication/2019-mapl-tillet-kung-cox.pdf), MAPL 2019. All ten pages, in the PDF at the second author's page; the figures' values were not read off.
+- PyTorch, version 2.15: `torch.compile`; the compiler's "Getting Started" and FAQ; "Profiling to understand torch.compile performance"; the profiler's page; and the profiler recipe, with its printed tables. Through the relay.
+- Triton, at tag v3.9.0: the documentation's Introduction, and the source of its first three tutorials, whole. Through the relay.
+- NVIDIA, CUTLASS at tag v4.8.1: the README, the opening sections of CuTe's documents on layouts and tensors, and two examples of the CuTe DSL; the documentation's Overview, its page on code generation and its FAQ. Through the relay.
+- NVIDIA, *CUDA Programming Guide*, v13.5, §2.4, "Writing Tile Kernels": its introduction, its first listings and its section on loads and stores. Through the relay; the rest of the section was not read.
+- NVIDIA's pages on Nsight Systems, Nsight Compute and CUPTI, each in its first part only.
+- XLA's own page, its introduction; vLLM's page on profiling. Through the relay.
