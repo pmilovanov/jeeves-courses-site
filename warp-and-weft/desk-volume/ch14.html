@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 14. Other Silicon · Warp and Weft</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&display=swap');
+:root{--fg:#1c1a17;--bg:#faf8f4;--rule:#8a8378;--boxbg:#f0ece4;--protbg:#e8edf2;--accent:#4a4640;--link:#1f6b73;}
+@media(prefers-color-scheme:dark){:root{--fg:#d8d3ca;--bg:#191817;--rule:#6a655c;--boxbg:#211f1d;--protbg:#1d2126;--accent:#a8a196;--link:#7ab8c0;}
+ .exhibit svg{filter:invert(.92) hue-rotate(180deg);}}
+html{-webkit-text-size-adjust:100%;}
+body{font-family:'Crimson Pro',Georgia,'Times New Roman',serif;color:var(--fg);
+ background:var(--bg);max-width:43rem;margin:0 auto;padding:1.2rem 1.05rem 4rem;
+ font-size:19px;line-height:1.58;}
+h1,h2,h3{line-height:1.2;font-weight:600;}
+h1{font-size:1.75em;margin:2.2em 0 .7em;}
+h1 .chnum{display:block;font-size:.55em;letter-spacing:.14em;
+ text-transform:uppercase;color:var(--accent);margin-bottom:.35em;}
+h2{font-size:1.28em;margin:1.9em 0 .5em;}
+h3{font-size:1.05em;margin:1.6em 0 .4em;font-style:italic;}
+p{margin:.55em 0;text-align:left;}
+.titleblock{text-align:center;margin:3.5rem 0 2.5rem;}
+.titleblock .t1{font-size:2.1em;font-weight:700;line-height:1.15;}
+.titleblock .t2{font-size:1.4em;margin-top:.4em;}
+.titleblock .t3{margin-top:1.2em;color:var(--accent);}
+.box{border:1.5px solid var(--rule);padding:.75em .9em;margin:1.3em 0;
+ border-radius:2px;}
+.minutes{background:var(--bg);}
+.modelbox{background:var(--boxbg);}
+.protocolbox{background:var(--protbg);}
+.tracebox{background:var(--protbg);}
+.billbox{background:var(--boxbg);}
+.boxtitle{font-weight:700;font-size:1.05em;margin-bottom:.45em;}
+.thm{margin:1.1em 0;}
+.thmhead{font-weight:700;}
+.thm.plain{font-style:italic;}
+.thm.plain .thmhead{font-style:normal;}
+.thm.plain em{font-style:normal;}
+li>p:first-of-type{display:inline;}
+.thm>p:first-of-type,.proof>p:first-of-type{display:inline;}
+.proof{margin:1em 0;}
+.proofhead{font-style:italic;}
+.qed{float:right;}
+ul,ol{padding-left:1.35em;margin:.6em 0;}
+li{margin:.4em 0;}
+.optlbl{font-weight:700;margin-right:.25em;}
+table{border-collapse:collapse;margin:1.2em 0;width:100%;
+ border-top:2px solid var(--fg);border-bottom:2px solid var(--fg);}
+.tblwrap{overflow-x:auto;}
+table.wide{min-width:38em;font-size:.94em;}
+table.wide td{padding-right:.9em;}
+th{text-align:left;border-bottom:1px solid var(--fg);padding:.35em .5em .35em 0;}
+td{padding:.35em .5em .35em 0;vertical-align:top;border-bottom:1px solid var(--boxbg);}
+.alg{margin:.7em 0;padding:.5em .2em;}
+.algline{display:flex;gap:.6em;margin:.12em 0;}
+.algline .ln{min-width:1.4em;text-align:right;color:var(--accent);
+ font-size:.8em;padding-top:.25em;}
+.algline.d1 .alc{padding-left:1.4em;}
+.algline.d2 .alc{padding-left:2.8em;}
+.alggap{height:.5em;}
+figure.exhibit{margin:1.4em 0;text-align:center;}
+figure.exhibit svg{max-width:100%;height:auto;display:block;margin:.35em auto;}
+.excap{font-size:.94em;margin-top:.2em;}
+.dmath{overflow-x:auto;margin:.6em 0;}
+.sc{font-variant:small-caps;}
+.sf{font-family:system-ui,sans-serif;font-size:.92em;}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.85em;}
+pre.listing{overflow-x:auto;margin:.7em 0;padding:.6em .75em;line-height:1.38;
+ background:var(--boxbg);border-left:3px solid var(--rule);
+ -moz-tab-size:4;tab-size:4;}
+pre.listing code{font-size:.78em;white-space:pre;}
+.box pre.listing{background:var(--bg);}
+nav.toc{border:1.5px solid var(--rule);padding:.8em 1em;margin:2em 0;}
+nav.toc a{color:inherit;text-decoration:none;}
+nav.toc .l1{font-weight:700;margin-top:.5em;}
+nav.toc .l2{padding-left:1.2em;font-size:.95em;}
+.colophon{margin-top:3.5rem;font-size:.9em;color:var(--accent);
+ border-top:1px solid var(--rule);padding-top:1em;}
+a{color:inherit;}
+a[href^="http"]{color:var(--link);text-decoration:underline;
+ text-decoration-thickness:.5px;text-underline-offset:2px;}
+/* Cross-references: the number is the link. Coloured but not underlined
+   --- there are a thousand of them, and the page must not read as speckled;
+   the rule appears on hover, where the pointer has already asked. */
+a.xref{color:var(--link);text-decoration:none;}
+a.xref:hover{text-decoration:underline;text-decoration-thickness:.5px;
+ text-underline-offset:2px;}
+:target{scroll-margin-top:1.2rem;}
+</style>
+<script>
+window.MathJax={tex:{inlineMath:[['$','$']],displayMath:[['\\[','\\]']],
+ macros:{textsc:['\\class{sc}{\\text{#1}}',1],pounds:'\\unicode{x00A3}'}},
+ chtml:{scale:0.96}};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<script>
+(function(){try{var t=localStorage.getItem('jeeves-theme');
+if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}
+catch(e){}})();
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-9RVGRR66XM"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-9RVGRR66XM');
+</script>
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../../assets/jeeves-mark.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<style>
+nav.bar{font-size:.9em;color:var(--accent);margin:0 0 1.4rem;
+ padding-bottom:.45em;border-bottom:1px solid var(--rule);}
+/* The bar is at most two lines: what this page is, and where one may go
+   from it. Items are set apart by the gap alone — a wrapped separator
+   character is left stranded at the end of a line, which is how the bar
+   used to look on a telephone. */
+nav.bar .brow{display:flex;gap:.35em .8em;flex-wrap:wrap;align-items:baseline;
+ min-height:1.6em;}
+nav.bar .brow + .brow{margin-top:.15em;}
+/* Room for the handle where the column runs to the edge of the screen; on a
+   wide one it sits out in the margin and the bar starts flush. */
+nav.bar.top{padding-left:2.9rem;}
+@media(min-width:49rem){nav.bar.top{padding-left:0;}}
+nav.bar .mark{flex:none;align-self:center;line-height:0;margin:0 .2em 0 0;}
+nav.bar .mark img{display:block;width:1.6em;height:1.6em;
+ border:1px solid var(--rule);border-radius:2px;}
+nav.bar .mark:hover img{border-color:var(--link);}
+nav.bar.bottom{border-bottom:none;border-top:1px solid var(--rule);
+ margin:3rem 0 0;padding-top:.55em;}
+nav.bar a{text-decoration:none;}
+nav.bar a:hover{text-decoration:underline;}
+nav.bar .grow{flex:1;}
+/* The crossing to the other register. It names the register and nothing
+   else — the chapter's own title is a click away, and was taking two lines
+   to say what the destination says for itself — and it wears the mark the
+   Desk Volume puts on its links, so that it reads as one. */
+a.xlink{color:var(--link);text-decoration:underline;
+ text-decoration-thickness:.5px;text-underline-offset:2px;}
+a.xlink::before{content:"";display:inline-block;
+ width:.72em;height:.72em;margin-right:.28em;vertical-align:-.04em;
+ background-color:currentColor;
+ -webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Cpath%20d='M432%20320h-32c-8.8%200-16%207.2-16%2016v112H64V128h144c8.8%200%2016-7.2%2016-16V80c0-8.8-7.2-16-16-16H48C21.5%2064%200%2085.5%200%20112v352c0%2026.5%2021.5%2048%2048%2048h352c26.5%200%2048-21.5%2048-48V336c0-8.8-7.2-16-16-16zM488%200H360c-21.4%200-32.1%2025.9-17%2041l35.7%2035.7L135%20320.4c-4.7%204.7-4.7%2012.3%200%2017l22.6%2022.6c4.7%204.7%2012.3%204.7%2017%200L418.3%20133.3%20454%20169c15.1%2015.1%2041%204.4%2041-17V24c0-13.3-10.7-24-23-24z'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Cpath%20d='M432%20320h-32c-8.8%200-16%207.2-16%2016v112H64V128h144c8.8%200%2016-7.2%2016-16V80c0-8.8-7.2-16-16-16H48C21.5%2064%200%2085.5%200%20112v352c0%2026.5%2021.5%2048%2048%2048h352c26.5%200%2048-21.5%2048-48V336c0-8.8-7.2-16-16-16zM488%200H360c-21.4%200-32.1%2025.9-17%2041l35.7%2035.7L135%20320.4c-4.7%204.7-4.7%2012.3%200%2017l22.6%2022.6c4.7%204.7%2012.3%204.7%2017%200L418.3%20133.3%20454%20169c15.1%2015.1%2041%204.4%2041-17V24c0-13.3-10.7-24-23-24z'/%3E%3C/svg%3E") center/contain no-repeat;}
+/* Three voices in the bar, and they should not sound alike: what one is
+   reading is stated in the page's own ink, the crossing to the other
+   register is a link and coloured as one, and the neighbours murmur. */
+nav.bar .crs{color:var(--fg);font-weight:600;}
+/* The neighbours, hard left and hard right of a line of their own. Their
+   titles are a courtesy of the wide screen; on a narrow one the direction
+   is all there is room for, and all that is wanted. */
+nav.bar .turn{display:flex;align-items:baseline;gap:.45em;max-width:47%;
+ font-size:.94em;}
+nav.bar .turn .ang{opacity:.65;}
+nav.bar .turn .t{min-width:0;overflow:hidden;text-overflow:ellipsis;
+ white-space:nowrap;}
+nav.bar .turn .ang{flex:none;}
+nav.bar .turn .l{display:none;}
+@media(min-width:38rem){nav.bar .turn .s{display:none;}
+ nav.bar .turn .l{display:inline;}}
+/* The course's name: on a telephone it is furniture, and the drawer names
+   the course at its head in any case. */
+@media(max-width:37.99rem){nav.bar .crs{display:none;}}
+/* The drawer's handle: the bare hamburger, so that it takes only the margin
+   the top bar already yields it. */
+.navbtn{position:fixed;top:.5rem;left:.5rem;z-index:60;cursor:pointer;
+ font-family:inherit;font-size:1rem;line-height:1;padding:.42em .55em;
+ color:var(--accent);background:var(--bg);border:1.5px solid var(--rule);
+ border-radius:3px;}
+.navbtn:hover{color:var(--link);border-color:var(--link);}
+.navscrim{position:fixed;inset:0;z-index:65;background:rgba(0,0,0,.45);
+ opacity:0;pointer-events:none;transition:opacity .18s;}
+.drawer{position:fixed;top:0;left:0;bottom:0;z-index:70;width:21rem;
+ max-width:86vw;overflow-y:auto;background:var(--bg);
+ border-right:1.5px solid var(--rule);padding:1rem 1.15rem .25rem;
+ transform:translateX(-102%);transition:transform .2s ease;
+ font-size:.93em;line-height:1.4;}
+body.navopen .drawer{transform:none;}
+body.navopen .navscrim{opacity:1;pointer-events:auto;}
+.drawer .dhead{font-weight:700;font-size:1.05em;margin-bottom:.1em;}
+.drawer .dhead a{text-decoration:none;}
+.drawer .dsub{color:var(--accent);font-size:.85em;margin-bottom:1.1em;}
+.drawer .dsec{font-size:.75em;letter-spacing:.14em;text-transform:uppercase;
+ color:var(--accent);font-weight:700;margin:1.4em 0 .4em;
+ padding-bottom:.25em;border-bottom:1px solid var(--rule);}
+.drawer .dsec:first-of-type{margin-top:.6em;}
+.drawer .dgrp{font-style:italic;color:var(--accent);font-size:.9em;
+ margin:.7em 0 .25em;}
+.drawer ol{list-style:none;padding:0;margin:0;}
+.drawer li{display:flex;align-items:baseline;gap:.3em;margin:.15em 0;
+ border-left:2px solid transparent;}
+.drawer li:hover{background:var(--boxbg);}
+.drawer li.cur{border-left-color:var(--link);background:var(--boxbg);flex-wrap:wrap;}
+.drawer li.cur .u{font-weight:700;}
+/* the parts of whatever you are reading, opened out beneath its row */
+.drawer ol.subs{flex-basis:100%;width:100%;margin:.1em 0 .4em .55em;
+ padding-left:.5em;border-left:1px solid var(--rule);}
+.drawer ol.subs li{display:block;border-left:none;margin:0;}
+.drawer ol.subs li:hover{background:none;}
+.drawer ol.subs a{display:block;text-decoration:none;font-weight:400;
+ color:var(--accent);font-size:.92em;line-height:1.3;padding:.18em .1em .18em .4em;}
+.drawer ol.subs a:hover{color:var(--link);}
+.drawer ol.subs a.here{color:var(--fg);font-weight:700;}
+.drawer .u{flex:1;text-decoration:none;padding:.2em .1em .2em .5em;}
+.drawer .n{color:var(--accent);font-size:.85em;margin-right:.4em;}
+/* All that remains of the old per-row crossings: the note on a unit that
+   exists in one register only. */
+.drawer .alt.off{flex:none;color:var(--accent);padding:.2em .5em;
+ white-space:nowrap;opacity:.55;font-style:italic;font-size:.78em;}
+.drawer .dfront{margin:.4em 0 0 .5em;font-size:.85em;font-style:italic;}
+.drawer .dl a{display:inline-block;margin:.15em .9em .15em 0;}
+/* The drawer's own foot, pinned to the bottom of it: whatever the contents
+   list has been scrolled to, the reader's own settings stay to hand. */
+.drawer .dfoot{position:sticky;bottom:0;display:flex;align-items:center;
+ gap:.4em .7em;flex-wrap:wrap;margin:1.3em -1.15rem 0;
+ padding:.5em 1.15rem .55em;background:var(--bg);
+ border-top:1px solid var(--rule);}
+.drawer .dfoot .lbl{font-size:.75em;letter-spacing:.14em;text-transform:uppercase;
+ color:var(--accent);font-weight:700;}
+@media print{.navbtn,.navscrim,.drawer,nav.bar{display:none;}}
+:root{color-scheme:light dark;}
+
+/* Which of the two registers you are reading, told in a figure: the
+   headphones for the spoken hand, the open book for the read one. Drawn as
+   masks over the current colour, so they take the page's ink and follow the
+   palette without a second thought. The bar carries the figure alone — the
+   drawer says it in words beside it, for anyone the figure does not reach. */
+.reg{flex:none;display:inline-block;width:1.35em;height:1.35em;
+ vertical-align:-.28em;background-color:currentColor;}
+.reg.listen{-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M3.6%2015.6v-3.4a8.4%208.4%200%200%201%2016.8%200v3.4'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'/%3E%3Crect%20x='1.7'%20y='13.4'%20width='4.8'%20height='7.6'%20rx='2.4'/%3E%3Crect%20x='17.5'%20y='13.4'%20width='4.8'%20height='7.6'%20rx='2.4'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M3.6%2015.6v-3.4a8.4%208.4%200%200%201%2016.8%200v3.4'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'/%3E%3Crect%20x='1.7'%20y='13.4'%20width='4.8'%20height='7.6'%20rx='2.4'/%3E%3Crect%20x='17.5'%20y='13.4'%20width='4.8'%20height='7.6'%20rx='2.4'/%3E%3C/svg%3E") center/contain no-repeat;}
+.reg.desk{-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M2.6%205.3c3.3-.7%206.8-.2%209.4%201.7%202.6-1.9%206.1-2.4%209.4-1.7v13.3c-3.3-.7-6.8-.2-9.4%201.7-2.6-1.9-6.1-2.4-9.4-1.7z'%20fill='none'%20stroke='black'%20stroke-width='1.9'%20stroke-linejoin='round'/%3E%3Cpath%20d='M12%207v13.3'%20fill='none'%20stroke='black'%20stroke-width='1.9'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M2.6%205.3c3.3-.7%206.8-.2%209.4%201.7%202.6-1.9%206.1-2.4%209.4-1.7v13.3c-3.3-.7-6.8-.2-9.4%201.7-2.6-1.9-6.1-2.4-9.4-1.7z'%20fill='none'%20stroke='black'%20stroke-width='1.9'%20stroke-linejoin='round'/%3E%3Cpath%20d='M12%207v13.3'%20fill='none'%20stroke='black'%20stroke-width='1.9'/%3E%3C/svg%3E") center/contain no-repeat;}
+nav.bar .reg{align-self:center;color:var(--fg);}
+/* The evening's two registers at the head of the drawer: the one in hand,
+   and the crossing to the other — which the bar also offers, but the bar
+   scrolls away and this does not. */
+.drawer .dnow{margin:0 0 1.1em;display:flex;flex-wrap:wrap;align-items:center;
+ justify-content:space-between;gap:.3em .9em;}
+.drawer .dsub + .dnow{margin-top:-.85em;}
+.drawer .dnow .now{display:flex;align-items:center;gap:.4em;color:var(--fg);
+ font-weight:600;}
+.drawer .dnow .reg{color:var(--fg);}
+
+/* Light, dark, or as the machine wishes — remembered between visits. */
+.themeset{display:inline-flex;border:1px solid var(--rule);border-radius:3px;
+ overflow:hidden;margin:.15em 0;}
+.themeset button{font-family:inherit;font-size:.75em;letter-spacing:.11em;
+ text-transform:uppercase;padding:.34em .62em;line-height:1.2;cursor:pointer;
+ color:var(--accent);background:transparent;border:0;
+ border-left:1px solid var(--rule);}
+.themeset button:first-child{border-left:0;}
+.themeset button:hover{color:var(--link);}
+.themeset button[aria-pressed="true"]{background:var(--boxbg);color:var(--fg);
+ font-weight:700;}
+.themebar{display:flex;justify-content:flex-end;margin:0 0 -1rem;}
+@media print{.themeset,.themebar{display:none;}}
+html[data-theme="light"]{color-scheme:light;--fg:#1c1a17;--bg:#faf8f4;--rule:#8a8378;--boxbg:#f0ece4;--protbg:#e8edf2;--accent:#4a4640;--link:#1f6b73;}
+html[data-theme="dark"]{color-scheme:dark;--fg:#d8d3ca;--bg:#191817;--rule:#6a655c;--boxbg:#211f1d;--protbg:#1d2126;--accent:#a8a196;--link:#7ab8c0;}
+html[data-theme="dark"] .exhibit svg{filter:invert(.92) hue-rotate(180deg);}
+html[data-theme="light"] .exhibit svg{filter:initial;}
+</style>
+</head><body>
+<button class="navbtn" aria-label="Contents" title="Contents" aria-expanded="false">&#9776;</button>
+<div class="navscrim"></div>
+<nav class="drawer" aria-label="Course contents">
+<div class="dhead"><a href="../index.html">Warp and Weft</a></div>
+<div class="dsub">An Audio Course in GPU Programming</div>
+<div class="dnow"><span class="now"><span class="reg desk" role="img" aria-label="Desk chapter" title="Desk chapter"></span><span>Desk chapter</span></span><a class="xlink" href="../episodes/chapter-14-other-silicon.html">Episode script</a></div>
+<div class="dsec">The course, evening by evening</div>
+<ol><li><a class="u" href="../desk-volume/ch01.html"><span class="n">1</span>Two Kinds of Machine</a></li><li><a class="u" href="../desk-volume/ch02.html"><span class="n">2</span>The Roof</a></li><li><a class="u" href="../desk-volume/ch03.html"><span class="n">3</span>Threads, Blocks and Warps</a></li><li><a class="u" href="../desk-volume/ch04.html"><span class="n">4</span>The Launch</a></li><li><a class="u" href="../desk-volume/ch05.html"><span class="n">5</span>Where the Bytes Live</a></li><li><a class="u" href="../desk-volume/ch06.html"><span class="n">6</span>Things That Are Not Multiplication</a></li><li><a class="u" href="../desk-volume/ch07.html"><span class="n">7</span>The Solved Problem</a></li><li><a class="u" href="../desk-volume/ch08.html"><span class="n">8</span>Attention as a Kernel</a></li><li><a class="u" href="../desk-volume/ch09.html"><span class="n">9</span>The Step Run Backwards</a></li><li><a class="u" href="../desk-volume/ch10.html"><span class="n">10</span>One Query, Many Contexts</a></li><li><a class="u" href="../desk-volume/ch11.html"><span class="n">11</span>Sixteen, Eight, Four</a></li><li><a class="u" href="../desk-volume/ch12.html"><span class="n">12</span>Who Writes Kernels Now</a></li><li><a class="u" href="../desk-volume/ch13.html"><span class="n">13</span>Many Looms</a></li><li class="cur"><a class="u" href="../desk-volume/ch14.html"><span class="n">14</span>Other Silicon</a><ol class="subs"><li><a href="#s14.1"><span class="n">14.1</span>The Concordance</a></li><li><a href="#s14.2"><span class="n">14.2</span>Part One &mdash; The Same Machine, Renamed</a></li><li><a href="#s14.3"><span class="n">14.3</span>Part Two &mdash; Every Number a Question</a></li><li><a href="#s14.4"><span class="n">14.4</span>Part Three &mdash; No Threads at All</a></li><li><a href="#s14.5"><span class="n">14.5</span>Part Four &mdash; The Weights on the Chip</a></li><li><a href="#s14.6"><span class="n">14.6</span>The Bill</a></li><li><a href="#s14.7"><span class="n">14.7</span>Problems</a></li><li><a href="#s14.8"><span class="n">14.8</span>Hints</a></li><li><a href="#s14.9"><span class="n">14.9</span>Solutions</a></li><li><a href="#s14.10"><span class="n">14.10</span>The Reading</a></li></ol></li></ol>
+<div class="dfront"><a href="../desk-volume/index.html">Desk Volume: contents &amp; front matter &rsaquo;</a></div>
+<div class="dsec">Take it away</div><div class="dl">
+<a href="../dl/warp-and-weft-v0.15.0.epub">EPUB (listen)</a>
+<a href="../dl/warp-and-weft-desk-volume-v0.15.0.pdf">Desk PDF</a>
+<a href="../dl/warp-and-weft-context-for-ai-v0.15.0.md">Context for AI</a>
+<a href="../index.html">All resources &rsaquo;</a>
+</div>
+<div class="dfoot"><span class="lbl">Appearance</span><div class="themeset" role="group" aria-label="Colour scheme"><button type="button" data-theme-set="light" aria-pressed="false">Light</button><button type="button" data-theme-set="dark" aria-pressed="false">Dark</button><button type="button" data-theme-set="system" aria-pressed="true">System</button></div></div>
+</nav><nav class="bar top"><div class="brow"><a class="mark" href="../../index.html" title="The Jeeves Courses"><img src="../../assets/jeeves-mark.png" width="144" height="144" alt="The Jeeves Courses"></a><a class="crs" href="../index.html">Warp and Weft</a><span class="reg desk" role="img" aria-label="Desk chapter" title="Desk chapter"></span><span class="grow"></span><a class="xlink" href="../episodes/chapter-14-other-silicon.html" title="Chapter Fourteen: Other Silicon">To the episode</a></div><div class="brow"><a class="turn prev" href="ch13.html"><span class="ang">&lsaquo;</span><span class="t">Chapter 13</span></a><span class="grow"></span></div></nav><h1 id="ch14"><span class="chnum">Chapter 14</span>Other Silicon</h1>
+<p><em>Companion to Chapter Fourteen. The same ideas at four other makers: AMD, whose machine is the same and whose warp is not always thirty-two; Apple, where every size is asked of the device and host and device are one memory; Google, whose machine has no threads and whose programmer is a compiler; and the machines built for decoding, which keep the weights in static memory on the chip. A concordance of terms on one page. What goes with you and what stays behind.</em></p>
+<p>Documentation pages were read through a tool that relays a page in exact short pieces; a quotation here may be a piece of a sentence, and is never two pieces that were not adjacent. Each maker&rsquo;s pages are quoted as they stood on 28 November 2026. No figure for a product is this volume&rsquo;s: each is quoted from its maker, for the product its maker names; and <strong>no figure of one maker&rsquo;s is set beside another&rsquo;s as faster or slower</strong>: no maker printed such a comparison with its arrangement on any page read.</p>
+<h2 id="s14.1">14.1&ensp;The Concordance</h2>
+<p></p>
+<p>The page that follows sets each of this course&rsquo;s terms beside the other makers&rsquo; own words for it. Read it by its rows for a term, and by its columns for a maker: AMD&rsquo;s column is nearly full and in places is this course&rsquo;s own vocabulary; Apple&rsquo;s is full for the execution model and empty for performance; Google&rsquo;s is half empty, and the emptiness is the finding, for a machine with no threads has no word for a warp. Before it, a warning about words.</p>
+<div class="thm defn" id="rem:ch14-words"><span class="thmhead">Remark 14.1 (Seven words that change their meaning).</span> 
+<p><em>Unified memory</em>: in Chapter&nbsp;5, NVIDIA&rsquo;s arrangement in which one address is good on host and device while each page lives on one side and moves when touched; at Apple, one physical memory that &ldquo;the CPU and the GPU share&rdquo;. <em>Shared memory</em>: in Chapter&nbsp;5, the thread block&rsquo;s scratch memory; at Apple (&ldquo;storageModeShared&rdquo;) and in MLX, memory shared by host and device, and Chapter&nbsp;5&rsquo;s thing is <em>threadgroup memory</em>. <em>TensorCore</em>: Google&rsquo;s name for a whole processor core of a TPU chip, holding &ldquo;one or more matrix-multiply units (MXUs), a vector unit, and a scalar unit&rdquo;; NVIDIA&rsquo;s tensor core corresponds to the MXU. <em>Block</em>: a thread block at AMD; a block of data in Pallas, as in Chapter&nbsp;12&rsquo;s Triton. <em>Lane</em>: a thread&rsquo;s place in a warp at AMD and at Apple (&ldquo;lane ID&rdquo;); the width of a vector register on a TPU (&ldquo;128 lanes x 8 sublanes&rdquo;). <em>SIMD</em>: in Chapter&nbsp;3 the host&rsquo;s vector instructions, set apart from the warp&rsquo;s single-instruction, multiple-thread; Apple&rsquo;s page calls the warp itself a SIMD group, and AMD&rsquo;s uses both phrases in one paragraph. <em>Grid</em>: a crowd of thread blocks at NVIDIA, AMD and Apple; in Pallas a sequence of blocks of data, &ldquo;generally not processed in parallel, but sequentially&rdquo;.</p>
+</div>
+<div class="tblwrap"><table class="wide"><thead><tr><th>This course (NVIDIA)</th><th>AMD (HIP, ROCm)</th><th>Apple (Metal)</th><th>Google (TPU)</th></tr></thead><tbody><tr><td>kernel</td><td>kernel</td><td>compute function, &ldquo;also known as a compute kernel&rdquo;; a shader</td><td>none as a rule (a compiler); a kernel in Pallas</td></tr><tr><td>thread</td><td>thread; work-item</td><td>thread</td><td>no page read says; &ldquo;sequential machines&rdquo;</td></tr><tr><td>thread block</td><td>block; work-group</td><td>threadgroup</td><td>no page read says (Pallas&rsquo;s block is of data)</td></tr><tr><td>warp, of 32</td><td>warp; wavefront; 64 on CDNA, 32 on RDNA</td><td>SIMD group, &ldquo;also known as warps or wavefronts&rdquo;; size asked of the device</td><td>no page read says</td></tr><tr><td>divergence</td><td>&ldquo;thread divergence&rdquo;; &ldquo;masked out&rdquo;</td><td>&ldquo;diverge&rdquo;; &ldquo;execute both branches&rdquo;</td><td>&ldquo;not suited&rdquo; to frequent branching</td></tr><tr><td>streaming multiprocessor</td><td>compute unit (CU)</td><td>no page read says</td><td>(a TensorCore is a whole core)</td></tr><tr><td>occupancy</td><td>occupancy</td><td>no page read says</td><td>no page read says</td></tr><tr><td>shared memory</td><td>shared memory; the local data share (LDS)</td><td>threadgroup memory</td><td>VMEM, by this volume&rsquo;s pairing</td></tr><tr><td>the barrier</td><td><code>__syncthreads()</code></td><td>not read</td><td>no page read says</td></tr><tr><td>coalescing</td><td>coalescing</td><td>no page read says</td><td>no page read says</td></tr><tr><td>tensor core</td><td>matrix core; MFMA unit</td><td>no page read says</td><td>MXU, the matrix-multiply unit</td></tr><tr><td>stream</td><td>stream</td><td>command queue, by this volume&rsquo;s pairing</td><td>no page read says</td></tr><tr><td>host to device</td><td><code>hipMemcpyAsync</code>; pinned memory</td><td>no copy in the shared mode</td><td>infeed queue</td></tr><tr><td>roofline</td><td>by name</td><td>no page read says</td><td>by name</td></tr><tr><td>the two numbers</td><td>printed (MI300X)</td><td>no page read says</td><td>printed (TPU7x)</td></tr><tr><td>collective</td><td>RCCL (a library)</td><td>no page read says</td><td>&ldquo;All-Gather&rdquo;, &ldquo;Reduce-Scatter&rdquo;, &ldquo;All-to-All&rdquo;</td></tr><tr><td>NVLink</td><td>Infinity Fabric; xGMI</td><td>no page read says</td><td>ICI</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-14.1">Exhibit 14.1</span>.</strong> The concordance. Each cell is the maker&rsquo;s own word at the maker&rsquo;s own page (AMD&rsquo;s HIP 7.17.0 and ROCm 10.2.0 documentation; Apple&rsquo;s developer documentation for Metal; Google&rsquo;s Cloud TPU documentation and JAX&rsquo;s), or says that no page read gives one; &ldquo;no page read says&rdquo; is a statement about this volume&rsquo;s reading and not about the maker. Two makers state the correspondence themselves. AMD: &ldquo;The innermost grouping of threads is called a warp (HIP terminology) or wavefront (AMD ISA terminology)&rdquo;; &ldquo;thread block (or work-group in OpenCL terminology)&rdquo;; &ldquo;Shared memory corresponds to the Local Data Share (LDS)&rdquo;. Apple: &ldquo;single-instruction, multiple-data (SIMD) groups, also known as warps or wavefronts&rdquo;. The pairing of AMD&rsquo;s compute unit with the streaming multiprocessor is this volume&rsquo;s (AMD&rsquo;s page once writes &ldquo;GPU multiprocessors&rdquo;), as is every cell so marked. The machines built for decoding have no column: their pages name no unit of programming at all (Exhibit&nbsp;<a class="xref" href="#exh-14.3">14.3</a>).</p>
+<h2 id="s14.2">14.2&ensp;Part One &mdash; The Same Machine, Renamed</h2>
+<p></p>
+<p><strong class="parahead">The interface.</strong>&ensp; AMD: &ldquo;HIP is a C++ runtime API and kernel programming language designed for AMD GPUs.&rdquo; &ldquo;By providing an interface closely aligned with NVIDIA CUDA, HIP allows developers to write portable&rdquo; applications. No page read says what the letters stand for. &ldquo;Functions marked __global__ are executed on the device and are referred to as kernels.&rdquo; Kernels &ldquo;are called using the triple chevron&rdquo; syntax &ldquo;known from CUDA&rdquo;. &ldquo;Variables marked with __shared__ are only accessible by threads within the same block&rdquo;; &ldquo;void __syncthreads() simply synchronizes the threads of a block.&rdquo; AMD&rsquo;s table &ldquo;CUDA to HIP API Function Comparison&rdquo; has sixteen rows, and in each the HIP name is the CUDA name with <code>hip</code> for <code>cuda</code> (<code>cudaMalloc</code>, <code>hipMalloc</code>; <code>cudaStream_t</code>, <code>hipStream_t</code>; <code>cudaMemcpyAsync</code>, <code>hipMemcpyAsync</code>); the page sends the reader elsewhere for &ldquo;a complete list of mappings&rdquo;, which was not read. That CUDA code runs unchanged is said by no page read: code is converted, by tools.</p>
+<p><strong class="parahead">The hardware&rsquo;s own names.</strong>&ensp; &ldquo;The smallest unit of execution in the HIP programming model is a thread, also called a work-item&rdquo;. &ldquo;The next level of the thread hierarchy is called a thread block (or work-group in OpenCL terminology).&rdquo; &ldquo;GPUs in general are made up of basic building blocks called compute units (CUs), that execute the threads of a kernel.&rdquo; &ldquo;All warps of a block execute on the same CU, ensuring they can access the same LDS and synchronize efficiently.&rdquo; &ldquo;Shared memory corresponds to the Local Data Share (LDS), a fast, on-chip SRAM region within each compute unit&rsquo;s L1 cache subsystem.&rdquo; Occupancy, coalescing, bank conflicts, the warp scheduler and predication are all on AMD&rsquo;s pages by those names: the locality of Chapter&nbsp;5 crosses whole. The links between cards are &ldquo;AMD Infinity Fabric&rdquo; links, seven to a card &ldquo;to form a fully connected 8-GPU system&rdquo;; no rate for one was read.</p>
+<div class="tblwrap"><table><thead><tr><th>Whose</th><th>How many threads to a warp, in the maker&rsquo;s words</th></tr></thead><tbody><tr><td>NVIDIA (Chapter&nbsp;1)</td><td>thirty-two</td></tr><tr><td>AMD</td><td>&ldquo;The size of a warp is architecture dependent and always fixed&rdquo;: &ldquo;64 threads for CDNA architectures&rdquo;, &ldquo;32 threads for RDNA architectures&rdquo;; &ldquo;Code should not assume a warp size of 32 or 64&rdquo;; &ldquo;While code that assumes a warpSize of 32 can run on devices with a warpSize of 64, it only utilizes half of the compute resources.&rdquo;</td></tr><tr><td>Apple</td><td>&ldquo;The number of threads in a SIMD group is returned by the threadExecutionWidth of your compute pipeline state object.&rdquo; No size is given for any Apple GPU on a page read; sixteen is the documentation&rsquo;s example</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-14.2">Exhibit 14.2</span>.</strong> The number that stays behind. CDNA is the architecture AMD describes as for &ldquo;high-performance computing and machine learning workloads&rdquo;; RDNA &ldquo;optimizes for graphics and lower-latency compute workloads&rdquo;. With the size go the masks: at AMD &ldquo;the __ballot and __activemask built-ins in HIP have a 64-bit return value (unlike the 32-bit value returned by the CUDA built-ins).&rdquo;</p>
+<p><strong class="parahead">The matrix cores.</strong>&ensp; &ldquo;Matrix cores are GPU execution units that perform large-scale matrix operations in a single instruction.&rdquo; &ldquo;In AMD architectures, these units are formally known as MFMA (matrix fused multiply-add) units&rdquo;. &ldquo;Operating on entire tiles of matrices per instruction allows MFMA units to deliver far greater arithmetic throughput and energy efficiency than scalar and/or vector ALUs.&rdquo; &ldquo;The MFMA units implement a mini-systolic array design that efficiently processes matrix tiles&rdquo;: the word Google uses of its whole matrix unit (Part Three). The interface of Chapter&nbsp;7 is absent: &ldquo;HIP does not support warp matrix types or functions.&rdquo; In its place, &ldquo;rocWMMA is a C++ header library for accelerating mixed-precision matrix multiply-accumulate operations&rdquo;, and &ldquo;compiler intrinsics, and/or inline assembly&rdquo;.</p>
+<p><strong class="parahead">The roofline, at AMD&rsquo;s page.</strong>&ensp; AMD&rsquo;s page &ldquo;Understanding GPU performance&rdquo; has sections named &ldquo;Roofline model&rdquo;, &ldquo;Compute-bound performance&rdquo;, &ldquo;Memory-bound performance&rdquo;, &ldquo;Arithmetic intensity&rdquo; and &ldquo;Occupancy theory&rdquo;. &ldquo;The roofline model is a simplified, visual model of performance used to quickly determine whether a program is limited by memory bandwidth or arithmetic bandwidth.&rdquo; &ldquo;Kernels falling into the area to the left of the ridge point are memory-bound, while they are compute-bound if they fall into the right area.&rdquo; &ldquo;Because modern GPUs deliver far more arithmetic throughput than memory bandwidth, the most efficient kernels are those with high arithmetic intensity&rdquo;. A third limit beside the two: &ldquo;The kernel is limited by latency (host-side scheduling, kernel launch overhead, or small array operations)&rdquo;. And of training: &ldquo;techniques like gradient checkpointing reduce memory storage of activations (fewer bytes stored and loaded) but add recompute work&rdquo;.</p>
+<div class="thm defn" id="rem:ch14-saxpy"><span class="thmhead">Remark 14.2 (AMD&rsquo;s saxpy is one quarter; this volume&rsquo;s is one sixth).</span> 
+<p>AMD&rsquo;s page gives saxpy as $2N$ operations over $8N$ bytes, an intensity of one quarter; Chapter&nbsp;2 counted the read of $x$, the read of $y$ and the write of $y$, twelve bytes, one sixth. The page as relayed does not say which eight bytes it counts. For the matrix multiplication the two agree: $2N^3$ over $6N^2$ is Chapter&nbsp;7&rsquo;s $n/3$. An intensity is a count, and a count has a convention: ask what was counted before comparing two.</p>
+</div>
+<div class="box modelbox"><div class="boxtitle">Model — <span id="box-14.1">Box 14.1</span>: Chapter 2&rsquo;s division on another maker&rsquo;s sheet</div>
+<p><em>AMD, the Instinct MI300X</em> (ROCm documentation, &ldquo;AMD Instinct MI300 Series microarchitecture&rdquo;). AMD&rsquo;s table of &ldquo;Peak-performance capabilities of the MI300X for different data types&rdquo; gives &ldquo;Matrix FP16&rdquo; as 1307.4 &ldquo;Peak TFLOPS&rdquo; and &ldquo;Vector FP32&rdquo; as 163.4; and &ldquo;The theoretical aggregated peak memory bandwidth of the GPU is 5.3 TB per second.&rdquo; By this volume&rsquo;s division, on those two figures alone: a ridge point of 246.7 operations per byte in half precision on the matrix cores, and of 30.8 in single precision on the vector units; and Chapter&nbsp;2&rsquo;s envelope for one decoding request against 16&nbsp;GB of weights, $5300 / 16 = 331$ tokens a second.</p>
+<p><em>Google, the TPU7x (Ironwood)</em> (Cloud TPU documentation). &ldquo;Peak compute per chip (BF16) (TFLOPs)&rdquo;: 2307; &ldquo;HBM bandwidth per chip (GBps)&rdquo;: 7380, and in the page&rsquo;s prose &ldquo;approximately 7.37 TB/s&rdquo;. By this volume&rsquo;s division, reading GBps as gigabytes a second: a ridge point of 312.6 operations per byte in BF16; and the same envelope, $7380 / 16 = 461$ tokens a second.</p>
+<p><em>What these are</em>: bounds from each maker&rsquo;s peak figures, as Chapter&nbsp;2&rsquo;s were from a specification sheet; no measurement. <em>What they are not</em>: a comparison. The two paragraphs are of different makers&rsquo; figures, on pages of different dates, and neither maker printed the other&rsquo;s beside its own.</p>
+</div>
+<h2 id="s14.3">14.3&ensp;Part Two &mdash; Every Number a Question</h2>
+<p></p>
+<div class="box kernelbox"><div class="boxtitle">Kernel — <span id="box-14.2">Box 14.2</span>: Apple&rsquo;s first kernel, in the Metal Shading Language</div>
+<pre class="listing"><code>kernel void add_arrays(device const float* inA,
+                       device const float* inB,
+                       device float* result,
+                       uint index [[thread_position_in_grid]])
+{
+    // the for-loop is replaced with a collection of threads, each of which
+    // calls this function.
+    result[index] = inA[index] + inB[index];
+}</code></pre>
+<p>From Apple&rsquo;s article &ldquo;Performing calculations on a GPU&rdquo;, whole and as printed. &ldquo;A compute function (also known as a compute kernel), which performs a parallel calculation using a grid of threads.&rdquo; Two things differ from Chapter&nbsp;1&rsquo;s kernel. The thread is handed its index: &ldquo;This keyword declares that Metal should calculate a unique index for each thread and pass that index in this argument&rdquo;, where a CUDA thread computes it from its block&rsquo;s index, the block&rsquo;s size and its own. And the arrays are in the <code>device</code> address space, &ldquo;persistent memory that the GPU can read from and write to&rdquo;, which in the default storage mode is the host&rsquo;s memory too.</p>
+</div>
+<p><strong class="parahead">Threadgroups and SIMD groups.</strong>&ensp; &ldquo;Metal subdivides the grid into smaller grids called threadgroups.&rdquo; &ldquo;Each thread belongs to a threadgroup that run together and share a common block of memory.&rdquo; &ldquo;The threads in a threadgroup are further organized into single-instruction, multiple-data (SIMD) groups, also known as warps or wavefronts, that execute concurrently.&rdquo; &ldquo;Even if a single thread in a SIMD group takes a different path from the others, all threads in that group execute both branches, and the execution time for the group is the sum of the execution time of both branches.&rdquo; The sizes are properties of the compiled kernel: <code>threadExecutionWidth</code>, &ldquo;The number of threads that the GPU executes simultaneously&rdquo;, and <code>maxTotalThreadsPerThreadgroup</code>; and Chapter&nbsp;3&rsquo;s rule of the multiple becomes &ldquo;make the number of threads in the threadgroup a multiple of threadExecutionWidth&rdquo;. Threadgroup memory &ldquo;allows for sharing data between multiple threads in a threadgroup, which can be faster than using device memory in your kernels&rdquo;; its limit, too, is a property to be read. <strong>The barrier was not read</strong>: Apple&rsquo;s page refers to its language&rsquo;s specification, which could not be opened.</p>
+<p><strong class="parahead">One memory.</strong>&ensp; &ldquo;Apple GPUs have a unified memory model in which the CPU and the GPU share system memory.&rdquo; Of the shared storage mode: &ldquo;The CPU and GPU share access to the resource, allocated in system memory.&rdquo; Apple&rsquo;s sample &ldquo;gets a pointer to the buffer&rsquo;s memory and writes data to it on the CPU&rdquo;. MLX, &ldquo;brought to you by Apple machine learning research&rdquo;: &ldquo;Operations on MLX arrays can be performed on any of the supported device types without performing data copies.&rdquo; What is still owed is order: &ldquo;Ensure that all changes you schedule on either the CPU or GPU for a resource that uses shared memory complete before accessing that resource on the other processor.&rdquo; And the host still enqueues: &ldquo;After you commit the command buffer, Metal asynchronously prepares the commands for execution and then schedules the command buffer to execute on the GPU.&rdquo; No page read gives a memory bandwidth or a peak rate of arithmetic for any Apple processor, or says what one memory does to either; this volume looked in the documentation of Metal and of MLX and no further.</p>
+<h2 id="s14.4">14.4&ensp;Part Three &mdash; No Threads at All</h2>
+<p></p>
+<p><strong class="parahead">The machine.</strong>&ensp; Google: &ldquo;Google designed Cloud TPUs as a matrix processor specialized for neural network workloads.&rdquo; &ldquo;TPUs contain thousands of multiply-accumulators that are directly connected to each other to form a large physical matrix.&rdquo; &ldquo;This is called a systolic array architecture.&rdquo; &ldquo;An MXU is composed of either 256 x 256 (TPU v6e and TPU7x) or 128 x 128 (TPU versions prior to v6e) multiply-accumulators in a systolic array.&rdquo; &ldquo;No memory access is required during the matrix multiplication process.&rdquo; All multiplies &ldquo;take bfloat16 inputs&rdquo; or lower-precision formats, &ldquo;while accumulations are performed in FP32 number format&rdquo;: Chapter&nbsp;7&rsquo;s wider accumulator and Chapter&nbsp;11&rsquo;s formats. From JAX&rsquo;s documentation: &ldquo;the main difference between TPUs and GPUs is that TPUs are sequential machines with a very wide vector register (kind of like a CPU!).&rdquo;</p>
+<p><strong class="parahead">The programmer.</strong>&ensp; &ldquo;Code that runs on TPUs must be compiled by the accelerated linear algebra (XLA) compiler.&rdquo; &ldquo;The XLA compiler performs code transformations, including tiling a matrix multiply into smaller blocks, to efficiently execute computations on the matrix unit (MXU).&rdquo; &ldquo;When a matrix computation cannot occupy an entire MXU, the compiler pads tensors with zeros.&rdquo; &ldquo;Therefore, any model that has tensors with dynamic shapes isn&rsquo;t well suited to TPUs.&rdquo; &ldquo;A program whose computation is dominated by non-matrix operations such as add, reshape, or concatenate, will likely not achieve high MXU utilization.&rdquo; On Google&rsquo;s page for the TPU7x: &ldquo;You can use the JAX and PyTorch frameworks on TPU7x. TensorFlow is not supported.&rdquo; (Chapter&nbsp;12 introduced XLA as standing behind TensorFlow, which XLA&rsquo;s own page bears out; on this chip it is reached otherwise.)</p>
+<p><strong class="parahead">And yet a kernel.</strong>&ensp; &ldquo;Pallas is an extension to JAX for writing custom kernels for GPU and TPU.&rdquo; Its TPU backend &ldquo;is still in an experimental phase&rdquo;. In such a kernel &ldquo;the grid is generally not processed in parallel, but sequentially, in lexicographic order&rdquo;. Beneath the HBM there is &ldquo;a smaller, on-chip SRAM (static random-access memory) with significantly higher bandwidth to the Matrix Multiply Unit (MXU) than HBM. This memory acts as a high-speed scratchpad for custom kernels&rdquo;: VMEM, &ldquo;64 MiB&rdquo; to each of the two TensorCores of a TPU7x chip. That it does the office of Chapter&nbsp;5&rsquo;s shared memory is this volume&rsquo;s pairing. No TPU kernel&rsquo;s source was read, and none is walked here.</p>
+<p><strong class="parahead">The roof, and the wire.</strong>&ensp; &ldquo;Before selecting a sharding strategy, the first step in any performance tuning effort should be an arithmetic intensity analysis.&rdquo; &ldquo;This analysis determines whether a given computation is limited by compute, memory bandwidth, or interconnect bandwidth.&rdquo; &ldquo;HBM can still be a bottleneck, particularly for memory-bound vector operations or inefficient data access patterns.&rdquo; The collectives keep Chapter&nbsp;13&rsquo;s names: &ldquo;each device performs an All-Gather operation&rdquo;; &ldquo;an All-to-All communication collective is used to route tokens to their designated expert device&rdquo;. The two numbers are in Box&nbsp;<a class="xref" href="#box-14.1">14.1</a>.</p>
+<h2 id="s14.5">14.5&ensp;Part Four &mdash; The Weights on the Chip</h2>
+<p></p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Whose page, and its date</th><th>Where the weights live, in its words</th><th>Who programs it, in its words</th></tr></thead><tbody><tr><td>Cerebras, 27 August 2024</td><td>&ldquo;all its parameters must be moved from memory to computation&rdquo;; &ldquo;44GB of SRAM on a single chip&rdquo;; &ldquo;When models exceed the memory capacity of a single wafer, we split them at layer boundaries and map them to multiple CS-3 systems.&rdquo;</td><td>no page read says</td></tr><tr><td>Groq, 7 March 2025</td><td>&ldquo;LPUs include both memory and compute on-chip&rdquo;; its page speaks of data and never of weights, and gives no capacity</td><td>&ldquo;a generic, model-independent compiler&rdquo;; &ldquo;Data flow is statically scheduled by the software during compilation&rdquo;</td></tr><tr><td>NVIDIA, 16 March 2026, of the &ldquo;NVIDIA Groq 3 LPX&rdquo; (read in part)</td><td>&ldquo;500 MB of high-speed on-chip SRAM serves as the primary working storage for inference&rdquo;; &ldquo;the compiler and runtime place the active working set, including weights, activations, and KV state, into on-chip memory&rdquo;</td><td>the same sentence: &ldquo;the compiler and runtime&rdquo;</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-14.3">Exhibit 14.3</span>.</strong> The machines built for decoding, each in its maker&rsquo;s words. All three pages are written to sell. Each prints a bandwidth for its static memory (Groq, &ldquo;upwards of 80 terabytes/second&rdquo;, no chip named; Cerebras, of its WSE-3, &ldquo;21 petabytes/s of aggregate memory bandwidth&rdquo;; NVIDIA, in a figure&rsquo;s description, for a rack); none says between what and what the bytes move or under what arrangement, and they are printed here as the makers&rsquo; claims and used for nothing. Groq&rsquo;s and Cerebras&rsquo;s pages print comparisons with other makers&rsquo; devices without an arrangement; none is repeated. Only Cerebras&rsquo;s page states the bound of Chapter&nbsp;2; nothing was read of how its machine is programmed. They speak of inference only. Cerebras&rsquo;s own example is a model of &ldquo;70 billion parameters&rdquo; at two bytes, 140&nbsp;GB, against the wafer&rsquo;s 44: by this volume&rsquo;s division at least four wafers. NVIDIA&rsquo;s article, of which only quoted pieces were relayed, says &ldquo;decode is best thought of as a two-engine loop&rdquo; and that &ldquo;GPUs run attention over the accumulated KV cache&rdquo;. How a machine bearing Groq&rsquo;s name came to be NVIDIA&rsquo;s, no page read says.</p>
+<p><strong class="parahead">In this volume&rsquo;s terms.</strong>&ensp; Chapter&nbsp;2&rsquo;s bound for decode is the memory bandwidth over the bytes of the weights. These machines raise the first by keeping the weights in static memory beside the arithmetic; the bound remains, and its price is capacity. That reading is this volume&rsquo;s; no maker&rsquo;s page read draws a roofline for such a machine.</p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>At</th><th>Goes with you</th><th>Stays behind</th></tr></thead><tbody><tr><td>AMD</td><td>the roofline, by name; the kernel, the grid of thread blocks, shared memory and the barrier; coalescing and occupancy; a matrix unit fed a tile; fusion; streams</td><td>the number thirty-two; the warp matrix functions; the sizes of a transaction and of every limit; the names of the parts</td></tr><tr><td>Apple</td><td>the kernel as the body of a loop; groups of threads with a memory of their own; the warp and divergence&rsquo;s bill; the rule of the multiple</td><td>every size, which is asked of the device; the copy between host and device; the index arithmetic</td></tr><tr><td>Google</td><td>the roofline and both numbers; tiling; fusion; the matrix unit and the formats; host and device; the collectives</td><td>the whole of Chapter&nbsp;3: threads, warps, thread blocks, occupancy; the programmer&rsquo;s kernel, as a rule; shapes that change</td></tr><tr><td>The decode machines</td><td>Chapter&nbsp;2&rsquo;s bound for decode; memory bandwidth as the number that matters; fewer bits, fewer bytes</td><td>the kernel, the thread, the launch and the programmer; capacity; training</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-14.4">Exhibit 14.4</span>.</strong> What goes with you and what stays behind. The two lists are this volume&rsquo;s; each entry rests on a sentence quoted in this chapter or on a cell of Exhibit&nbsp;<a class="xref" href="#exh-14.1">14.1</a>.</p>
+<h2 id="s14.6">14.6&ensp;The Bill</h2>
+<p></p>
+<div class="box billbox"><div class="boxtitle">The Bill — <span id="box-14.3">Box 14.3</span>: what a change of maker costs</div>
+<p><em>At AMD</em>: assume thirty-two threads to a warp where there are sixty-four, and by the maker&rsquo;s sentence the kernel &ldquo;only utilizes half of the compute resources&rdquo;. <em>At Apple</em>: no copy across a bus between host and device, and the duty to order the two sides&rsquo; accesses. <em>At Google</em>: zeros padded wherever a shape does not fill the matrix unit; a compilation again wherever a shape changes. <em>At the decode machines</em>: capacity; weights that do not fit in static memory are split among systems, and by this volume&rsquo;s reckoning Chapter&nbsp;13&rsquo;s wire is in the step.</p>
+</div>
+<p>What goes with the reader is Chapter&nbsp;2: two numbers, a ratio, and the habit of asking where the bytes are. AMD&rsquo;s page teaches it by name, Google&rsquo;s speaks its language, and Cerebras gives its bound as the reason for a machine. What stays behind is Chapter&nbsp;3, by degrees: at AMD one number changes; at Apple every number is a question; at Google, on this volume&rsquo;s reading, there are no threads of this kind and a compiler stands where the programmer stood; at the decode machines there is no programmer&rsquo;s model. And at Apple the host and the device are one memory.</p>
+<p><strong>The register.</strong> <em>Debts paid</em>: which of what has been learned goes to another maker&rsquo;s device, and which stays behind (Chapter&nbsp;13&rsquo;s question, with its premise corrected: at AMD most of the names do not stay behind). <em>Debts issued</em>: one production attention kernel, read whole (Chapter&nbsp;15&rsquo;s question). <em>The audio chapter</em>: 3,948 spoken words. <em>Labs</em>: none; the chapter has no kernel of its own.</p>
+<h2 id="s14.7">14.7&ensp;Problems</h2>
+<p></p>
+<h3>Tier I</h3>
+<div class="thm defn prob" id="prob:ch14-translate"><span class="thmhead">Problem 14.1 (The same sentence, three ways).</span> 
+<p>&ldquo;The threads of a thread block share its shared memory and meet at a barrier; they run thirty-two to a warp, and a streaming multiprocessor holds many warps.&rdquo; Rewrite it (a)&nbsp;in the words of AMD&rsquo;s hardware, and (b)&nbsp;in Apple&rsquo;s, leaving a gap wherever Exhibit&nbsp;<a class="xref" href="#exh-14.1">14.1</a> has none. (c)&nbsp;Why can it not be rewritten for a TPU?</p>
+</div>
+<div class="thm defn prob" id="prob:ch14-ridge"><span class="thmhead">Problem 14.2 (A ridge on another sheet).</span> 
+<p>From Box&nbsp;<a class="xref" href="#box-14.1">14.1</a>: AMD&rsquo;s MI300X in single precision on its vector units. (a)&nbsp;Its ridge point. (b)&nbsp;By Chapter&nbsp;2&rsquo;s count saxpy has an intensity of one sixth: memory bound or compute bound there? (c)&nbsp;A matrix multiplication of intensity $n/3$: for what $n$ does it reach the ridge?</p>
+</div>
+<div class="thm defn prob" id="prob:ch14-envelope"><span class="thmhead">Problem 14.3 (The envelope).</span> 
+<p>A model of 70 billion weights in half precision decodes for one request on a device whose memory bandwidth is 5.3&nbsp;TB/s. What is Chapter&nbsp;2&rsquo;s bound on tokens a second? What assumption about the device&rsquo;s memory does the question hide?</p>
+</div>
+<h3>Tier II</h3>
+<div class="thm defn prob" id="prob:ch14-sabotage"><span class="thmhead">Problem 14.4 (Sabotage: thirty-two).</span> 
+<p>A kernel written for NVIDIA&rsquo;s device takes a vote of its warp with a built-in that returns a mask, stores the mask in thirty-two bits, and sizes its thread blocks in multiples of thirty-two. It is converted to HIP and run on a card whose warps are sixty-four. From Exhibit&nbsp;<a class="xref" href="#exh-14.2">14.2</a> alone: (a)&nbsp;what is lost in the mask? (b)&nbsp;what does AMD say of code that assumes thirty-two? (c)&nbsp;what should the kernel have asked?</p>
+</div>
+<div class="thm defn prob" id="prob:ch14-wafer"><span class="thmhead">Problem 14.5 (The wafer).</span> 
+<p>From Exhibit&nbsp;<a class="xref" href="#exh-14.3">14.3</a>: a model of 140&nbsp;GB and wafers of 44&nbsp;GB of static memory. (a)&nbsp;How many wafers at least? (b)&nbsp;Split &ldquo;at layer boundaries&rdquo;, what crosses from one wafer to the next for each token, and which chapter&rsquo;s parallelism is it? (c)&nbsp;Which of Chapter&nbsp;2&rsquo;s two numbers did the maker change, and which term of the bound is now the one to ask about?</p>
+</div>
+<div class="thm defn prob" id="prob:ch14-shapes"><span class="thmhead">Problem 14.6 (Shapes that hold still).</span> 
+<p>A compiler requires one shape for every batch. Four requests have 100, 300, 600 and 1,000 tokens of prompt. (a)&nbsp;Padded to the longest, how many tokens are processed and what fraction are padding? (b)&nbsp;Which chapter&rsquo;s kernel was handed the same batch with no padding, and what was it handed?</p>
+</div>
+<h3>Tier III</h3>
+<div class="thm defn prob" id="prob:ch14-onememory"><span class="thmhead">Problem 14.7 (One memory ($\ast$)).</span> 
+<p>Go through Chapters&nbsp;4 and&nbsp;5 and list each cost that existed because host and device had separate memories. For each, say whether Apple&rsquo;s shared storage mode removes it, and from which quoted sentence; and say what the sentences quoted here do not let you conclude about a kernel&rsquo;s memory bandwidth.</p>
+</div>
+<div class="thm defn prob" id="prob:ch14-decoderoof"><span class="thmhead">Problem 14.8 (A roofline for a decode machine ($\ast$)).</span> 
+<p>Sketch, without numbers, the roofline of a machine that keeps its weights in static memory beside the arithmetic. Which line moved? Where does decode&rsquo;s column now stand, and what bounds it? What must be true of the model for the sketch to hold at all?</p>
+</div>
+<h2 id="s14.8">14.8&ensp;Hints</h2>
+<p></p>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch14-translate">14.1</a>).</span> 
+<p>Exhibit&nbsp;<a class="xref" href="#exh-14.1">14.1</a>, row by row; and its last column.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch14-ridge">14.2</a>).</span> 
+<p>Peak rate over bandwidth; then compare an intensity with it.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch14-envelope">14.3</a>).</span> 
+<p>Two bytes a weight; every weight read once a token.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch14-sabotage">14.4</a>).</span> 
+<p>Sixty-four votes do not fit in thirty-two bits.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch14-wafer">14.5</a>).</span> 
+<p>Chapter&nbsp;13 named a way of cutting a model between layers and left it.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch14-shapes">14.6</a>).</span> 
+<p>Four times the longest; Chapter&nbsp;10.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch14-onememory">14.7</a>).</span> 
+<p>Pinned memory; the two copies; the bus. Then ask what Chapter&nbsp;4&rsquo;s bound by the host was a bound on.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch14-decoderoof">14.8</a>).</span> 
+<p>The slope is the memory bandwidth. The flat is not the maker&rsquo;s subject.</p>
+</div>
+<h2 id="s14.9">14.9&ensp;Solutions</h2>
+<p></p>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch14-translate">14.1</a>).</span> 
+<p>(a)&nbsp;The work-items of a work-group share its local data share and meet at a barrier; they run sixty-four to a wavefront on CDNA and thirty-two on RDNA, and a compute unit holds many. (b)&nbsp;The threads of a threadgroup share its threadgroup memory and meet at [not read]; they run as many to a SIMD group as the thread execution width says, and [no page read says] holds many SIMD groups. (c)&nbsp;By JAX&rsquo;s account a TPU is one of &ldquo;sequential machines with a very wide vector register&rdquo;, and no page read gives it a warp, a thread block or an occupancy.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch14-ridge">14.2</a>).</span> 
+<p>(a)&nbsp;$163.4 / 5.3 = 30.8$ operations per byte. (b)&nbsp;One sixth is far below 30.8: memory bound. (c)&nbsp;$n/3 = 30.8$ at $n$ of about 92.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch14-envelope">14.3</a>).</span> 
+<p>140&nbsp;GB read once a token: $5300 / 140 = 37.9$ tokens a second at most, for one request. The question hides that 140&nbsp;GB must fit in the device&rsquo;s memory; no capacity for any AMD card was read.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch14-sabotage">14.4</a>).</span> 
+<p>(a)&nbsp;The votes of thirty-two of the sixty-four lanes: at AMD the built-in returns sixty-four bits. (b)&nbsp;It &ldquo;can run&rdquo;, and &ldquo;only utilizes half of the compute resources&rdquo;. (c)&nbsp;The warp&rsquo;s size, which HIP gives as a variable; AMD: &ldquo;Code should not assume a warp size of 32 or 64&rdquo;. <em>Not demonstrated</em>: this chapter has no Bench and this course no AMD device; the cost is the maker&rsquo;s statement.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch14-wafer">14.5</a>).</span> 
+<p>(a)&nbsp;$140 / 44 = 3.18$: at least four. (b)&nbsp;The activations of the tokens in the step, at each boundary; pipeline parallelism (Chapter&nbsp;13). (c)&nbsp;The memory bandwidth; the bytes of the weights against the capacity.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch14-shapes">14.6</a>).</span> 
+<p>(a)&nbsp;$4 \times 1000 = 4000$ tokens processed, of which $2000$ are the requests&rsquo; own: half are padding. (b)&nbsp;Chapter&nbsp;10&rsquo;s, handed the batch laid flat with its offsets, or a block table.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch14-onememory">14.7</a>).</span> 
+<p>Withheld.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch14-decoderoof">14.8</a>).</span> 
+<p>Withheld.</p>
+</div>
+<h2 id="s14.10">14.10&ensp;The Reading</h2>
+<p></p>
+<p>Each entry was read at the page, on 28 November 2026, through the relay; the entry says how much.</p>
+<ul>
+<li>
+<p>AMD, the HIP documentation (&ldquo;HIP 7.17.0 Documentation&rdquo;): &ldquo;Introduction to the HIP programming model&rdquo; (its later half in summary), &ldquo;Hardware implementation&rdquo;, &ldquo;Understanding GPU performance&rdquo;, &ldquo;Porting CUDA code to HIP&rdquo;, &ldquo;CUDA to HIP API Function Comparison&rdquo; (the table whole), &ldquo;HIP C++ language extensions&rdquo;. No figure on any of them was seen.</p>
+<li>
+<p>AMD, the ROCm documentation (&ldquo;AMD ROCm 10.2.0&rdquo;): &ldquo;What is ROCm?&rdquo;; &ldquo;AMD Instinct MI300 Series microarchitecture&rdquo; (the table whole); the front pages of rocBLAS, MIOpen, rocWMMA and RCCL. AMD&rsquo;s product page and data sheet for the MI300X refused the tool.</p>
+<li>
+<p>Apple, the developer documentation for Metal: &ldquo;Performing calculations on a GPU&rdquo;, &ldquo;Calculating threadgroup and grid sizes&rdquo;, &ldquo;Creating threads and threadgroups&rdquo;, &ldquo;Choosing a resource storage mode for Apple GPUs&rdquo;, and the pages of four properties and methods. Read at the address on Apple&rsquo;s own server from which each page draws its text, the pages themselves returning only their titles. The <em>Metal Shading Language Specification</em> could not be opened.</p>
+<li>
+<p>MLX, version 0.32.5: the front page; &ldquo;Unified Memory&rdquo; in summary.</p>
+<li>
+<p>Google, the Cloud TPU documentation: &ldquo;TPU architecture&rdquo;, &ldquo;Introduction to Cloud TPU&rdquo;, &ldquo;TPU7x (Ironwood)&rdquo; (its table whole), &ldquo;TPU7x (Ironwood) performance optimizations&rdquo;, &ldquo;TPU v6e&rdquo; (in part). No date on any.</p>
+<li>
+<p>JAX&rsquo;s documentation: the front page; &ldquo;Just-in-time compilation&rdquo;; &ldquo;Pallas: a JAX kernel language&rdquo;; &ldquo;Writing TPU kernels with Pallas&rdquo; (in part).</p>
+<li>
+<p>Groq, &ldquo;What is a Language Processing Unit?&rdquo;, 7 March 2025. Cerebras, J.&nbsp;Wang, &ldquo;Introducing Cerebras Inference: AI at Instant Speed&rdquo;, 27 August 2024. NVIDIA Technical Blog, &ldquo;Inside NVIDIA Groq 3 LPX&rdquo;, 16 March 2026, in summary with a dozen quotations. Each is a page written to sell.</p>
+</li></ul>
+<nav class="bar bottom"><div class="brow"><a class="turn prev" href="ch13.html"><span class="ang">&lsaquo;</span><span class="t">Chapter 13</span></a><span class="grow"></span></div></nav>
+<script>
+(function(){
+ var b=document.querySelector('.navbtn'),d=document.querySelector('.drawer'),
+     s=document.querySelector('.navscrim');
+ if(!b||!d)return;
+ function set(open){document.body.classList.toggle('navopen',open);
+  b.setAttribute('aria-expanded',open?'true':'false');
+  if(open){var c=d.querySelector('li.cur');if(c)c.scrollIntoView({block:'center'});}}
+ b.addEventListener('click',function(){set(!document.body.classList.contains('navopen'));});
+ if(s)s.addEventListener('click',function(){set(false);});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false);});
+ // A jump within this page leaves the drawer standing over what you asked for.
+ d.addEventListener('click',function(e){
+  for(var t=e.target;t&&t!==d;t=t.parentNode){
+   if(t.tagName==='A'){if((t.getAttribute('href')||'').charAt(0)==='#')set(false);return;}}});
+ // Mark the part you are actually in, so the drawer says where you are.
+ var subs=d.querySelector('ol.subs');
+ if(subs){
+  var links=[].slice.call(subs.querySelectorAll('a')),
+      tgts=links.map(function(a){return document.getElementById(a.getAttribute('href').slice(1));}),
+      tick=false;
+  function mark(){
+   tick=false;
+   var at=-1;
+   for(var k=0;k<tgts.length;k++)
+    if(tgts[k]&&tgts[k].getBoundingClientRect().top<=90)at=k;
+   for(var j=0;j<links.length;j++)links[j].classList.toggle('here',j===at);}
+  addEventListener('scroll',function(){
+   if(!tick){tick=true;requestAnimationFrame(mark);}},{passive:true});
+  mark();}
+})();
+</script>
+<script>
+(function(){
+ var K='jeeves-theme',root=document.documentElement;
+ function cur(){try{var v=localStorage.getItem(K);
+  return (v==='light'||v==='dark')?v:'system';}catch(e){return 'system';}}
+ function paint(v){
+  if(v==='system')root.removeAttribute('data-theme');
+  else root.setAttribute('data-theme',v);
+  var b=document.querySelectorAll('[data-theme-set]');
+  for(var i=0;i<b.length;i++)
+   b[i].setAttribute('aria-pressed',b[i].getAttribute('data-theme-set')===v?'true':'false');}
+ document.addEventListener('click',function(e){
+  for(var t=e.target;t&&t!==document;t=t.parentNode){
+   var v=t.getAttribute&&t.getAttribute('data-theme-set');
+   if(v){e.preventDefault();
+    try{v==='system'?localStorage.removeItem(K):localStorage.setItem(K,v);}catch(err){}
+    paint(v);return;}}});
+ // A second tab, or the volume you left open next door, follows suit.
+ addEventListener('storage',function(e){if(e.key===K||e.key===null)paint(cur());});
+ paint(cur());
+})();
+</script>
+</body></html>

@@ -46,7 +46,7 @@ Exhibit, Problem). When you explain a proof or a protocol, stay faithful to the
 text: this is a finished, self-consistent work. If something is genuinely not
 covered here, say so plainly rather than invent it.
 
-*This companion holds 14 spoken episodes and 13 Desk Volume
+*This companion holds 15 spoken episodes and 14 Desk Volume
 chapters, generated from the course's episode scripts and LaTeX source by*
 `build_companion.py`.
 
@@ -69,6 +69,7 @@ chapters, generated from the course's episode scripts and LaTeX source by*
 - Episode 12 — Chapter Eleven — Sixteen, Eight, Four
 - Episode 13 — Chapter Twelve — Who Writes Kernels Now
 - Episode 14 — Chapter Thirteen — Many Looms
+- Episode 15 — Chapter Fourteen — Other Silicon
 
 **Part Two — The Desk Volume**
 
@@ -85,6 +86,7 @@ chapters, generated from the course's episode scripts and LaTeX source by*
 - Chapter 11. Sixteen, Eight, Four
 - Chapter 12. Who Writes Kernels Now
 - Chapter 13. Many Looms
+- Chapter 14. Other Silicon
 
 # Part One — The Spoken Episodes
 
@@ -2739,6 +2741,132 @@ And the question for next time. Nearly everything I have told you has borne one 
 Mind where the bytes are, sir.
 
 *— End of Chapter Thirteen.*
+
+## Episode 15 — Chapter Fourteen — Other Silicon
+
+*Warp and Weft — An Audio Course in GPU Programming*
+
+### Another Maker's Names
+
+Good day, sir.
+
+I left you with a question. Nearly everything I have told you has borne one maker's names: the warp, the thread block, the tensor core, NVLink. Suppose that tomorrow the device is another maker's. Which of what you have learned goes with you, and which stays behind?
+
+The answer depends on how far you travel, and I shall take you to four places, each further than the last. At the first, AMD's, the machine is the same machine, and the first thing to change is a number. At the second, Apple's, the model is the same and every number becomes a question you put to the device. At the third, Google's, the machine is of another kind, and a compiler stands where you stood. And at the fourth, the machines built for decoding alone, there is nothing left for a programmer to write.
+
+Through all four one thing travels, and it is our second chapter. Ask for the two numbers, and ask where the bytes are.
+
+One rule governs the whole of today. Every figure of a machine's that I give is its maker's own, as its page stood this autumn of two thousand and twenty-six, for a product I name or describe; where I divide one figure by another, the division is mine. And I shall not once set one maker's figure beside another's to say which is the faster. No maker has printed such a comparison, with its arrangement, on any page I have read. The comparisons that are printed are advertisements.
+
+### Part One — The Same Machine, Renamed
+
+AMD makes devices of the kind we have studied. Its software for them is called ROCm, which its own page describes as "the AMD open software stack for GPU-accelerated computing", and the language in which kernels are written is called HIP, said as the word hip. AMD describes HIP as "an interface closely aligned with NVIDIA CUDA", and closely is no exaggeration. A kernel is called a kernel. It is launched over a grid of thread blocks. Shared memory is declared by the same keyword, and the barrier is spelled as ours was. There are streams, and work is enqueued on them. Coalescing is there by its name, and occupancy, and the warp scheduler, and bank conflicts in shared memory. AMD's own table sets sixteen of CUDA's names beside their counterparts, and every one is the same name with the word hip where the word CUDA stood.
+
+So I must correct my own question. I supposed that the names stay behind. At AMD, by design, most of them do not.
+
+What AMD has of its own is names for the hardware underneath, and for most of them its documentation gives the name beside ours. A warp, its page says, is the word in HIP; in the terms of AMD's own instruction set the same group of threads is a **wavefront**. A thread block is a **work-group**, a word AMD credits to another standard, called Open C L. The unit the device is made of is a **compute unit**: our streaming multiprocessor, by my pairing. And of the thread block's scratch memory the page says, in so many words: "Shared memory corresponds to the Local Data Share". The **local data share** is a fast memory on the chip, inside each compute unit.
+
+Now for what does stay behind, and it is a number. How many threads to a warp? Thirty-two, I told you in our first chapter, and I built on it in our third and our fifth. On the architecture AMD builds for high-performance computing and machine learning, which it calls C D N A, a warp is sixty-four threads. On the one it builds for graphics, thirty-two. AMD's advice is to assume neither; and it says what the assumption costs. Code that assumes thirty-two will run where the warps are sixty-four, but, in AMD's words, "it only utilizes half of the compute resources".
+
+Thirty-two was never a law of the device, sir. It was one maker's choice.
+
+The tensor cores have a counterpart too. AMD calls them **matrix cores**, and formally M F M A units, the letters standing for matrix fused multiply-add. Like ours they take a small tile of a matrix whole, in one instruction. But the way in is different. AMD's page: "HIP does not support warp matrix types or functions." The warp matrix functions of our seventh chapter are not there. AMD offers a separate library for its matrix cores, and compiler intrinsics beneath it.
+
+And here is what I most wanted you to hear. AMD's documentation has a page on performance, and that page teaches the roofline. By that name; with a ridge point; with kernels memory bound to the left of it and compute bound to the right; and with saxpy and the matrix multiplication for its examples. One clause of it might have been lifted from this course: "modern GPUs deliver far more arithmetic throughput than memory bandwidth". It names a third limit beside the two, the host's scheduling and the overhead of launching kernels, which was our fourth chapter. It names the trade of our ninth, gradient checkpointing in training: fewer bytes stored, more work done again. And AMD's library for neural networks fuses its operations, it says, for the sake of memory bandwidth and of launch overheads: our sixth chapter and our fourth.
+
+And AMD prints the two numbers. For the card it calls the M I three hundred X, its documentation gives a theoretical peak of one thousand three hundred and seven teraflops, in half precision on the matrix cores; and a theoretical peak memory bandwidth, aggregated over the card, of five point three terabytes a second. Divide the one by the other, as our second chapter taught, and by my division that card's ridge point is about two hundred and fifty operations per byte. Saxpy sits far to its left; and a large multiplication, tiled as our seventh chapter tiled it, can be brought to its right.
+
+And NVLink? AMD's cards are joined by links it calls Infinity Fabric. I have read no rate for them.
+
+Nothing in the method needed to know whose card it was. Ask for the two numbers, and ask where the bytes are.
+
+### Part Two — Every Number a Question
+
+Apple's devices are programmed through a framework called Metal, in the Metal Shading Language, which Apple describes as a variant of C plus plus. Code that runs on the device is there called a shader, the word being an inheritance from graphics; the kind we care about is a **compute function**, which Apple's page says is "also known as a compute kernel".
+
+The shape of it you know. The kernel is the body of a loop with the loop taken away. Its threads form a grid. The grid is cut into groups, and Apple's word for a thread block is a **threadgroup**, one word, whose threads, Apple says, "share a common block of memory". That memory, our shared memory, is **threadgroup memory**.
+
+And then another page of Apple's does the work of this chapter in a single sentence. The threads of a threadgroup, it says, are organized into single-instruction, multiple-data groups, **SIMD groups** for short, "also known as warps or wavefronts". Three makers' names in one line of one maker's documentation. Mark one word of it. Apple says data where our third chapter said thread, and where I kept that phrase for the host's vector instructions. I give Apple's as Apple has it. Divergence is there too, with its bill: let one thread of such a group take another path, and "all threads in that group execute both branches".
+
+So what stays behind at Apple? First the number again, and more instructively than before. The pages I read give no size for an SIMD group on any of Apple's processors; sixteen appears, and only as an example. The size is a property you read from the compiled kernel, called its thread execution width. The most threads a threadgroup may hold is another property. The limit on threadgroup memory is a third. Our third chapter's rule, blocks in multiples of thirty-two, becomes at Apple: make the threadgroup a multiple of the thread execution width, whatever that proves to be.
+
+Each of those numbers I gave you as a fact is, at Apple, a question you put to the device.
+
+Second, and this is the one place today where a part of the machine as I taught it, and not a number or a name, is simply absent. From our first chapter the host had its memory and the device had its own, and a good part of our fifth chapter was the price of crossing between them: pinned memory, the two copies, a bus that on the card we studied was some fifty times narrower than the path from the device's memory to its own arithmetic. Now Apple's page: "Apple GPUs have a unified memory model in which the CPU and the GPU share system memory." One memory. The host writes its numbers where the device will read them; and M L X, an array library from Apple's own researchers, says its operations run on either processor "without performing data copies".
+
+Two phrases want guarding, because you own both in another sense. Unified memory, in our fifth chapter, was NVIDIA's arrangement: one address good on both sides, while the pages still live on one side or the other and move when they are touched. Apple's unified memory is one physical memory. The same two words, and opposite facts. And at Apple the words *shared memory* mean memory shared by host and device; what we have called shared memory is threadgroup memory.
+
+Mark also what the missing copy does not give you. The host must still enqueue the work: Metal's commands are written into a buffer and committed to a queue, and run asynchronously, as on a stream. A kernel bound by the host, as in our fourth chapter, is no less possible there. And the two sides must keep their reads and writes in order, since nothing else now stands between them.
+
+And the roof? I must be plain. For Apple's processors I have read neither of the two numbers on any page of Apple's, nor a word on coalescing, on occupancy, or on any unit like the tensor cores; and of training and inference, only that its libraries serve both. I looked in Metal's documentation and M L X's, and no further; so that is a statement about my reading, and not about Apple. By the roofline's own generality a kernel there has an intensity and the processor a ridge point. I cannot tell you where the ridge is.
+
+### Part Three — No Threads at All
+
+Google's device is the **tensor processing unit**, the TPU, and it is a different kind of machine. Our first chapter was called two kinds of machine. Here is a third.
+
+Google's documentation calls it "a matrix processor specialized for neural network workloads". At its heart is the counterpart of our tensor cores, the **matrix-multiply unit**, which Google shortens to M X U. Google's page says how it is built: "thousands of multiply-accumulators that are directly connected to each other to form a large physical matrix". That is called a **systolic array**. AMD's page uses the word of its own matrix cores, in miniature; here it is the whole unit, and on the newer chips two hundred and fifty-six multiply-accumulators on a side. The weights are loaded into it; the data follows; each product is handed to the next unit along. And Google adds the sentence that says what the design is for: "No memory access is required during the matrix multiplication process."
+
+Our seventh chapter spent its length bringing a tile into fast memory once and using it many times. Here the tile is loaded into the array itself, and no memory is touched until the product is out.
+
+One trap in the names. Google calls a whole processor core of the chip a TensorCore, in one word: it holds the matrix units, a vector unit and a scalar unit. That is not our tensor core. The counterpart of our tensor core is the matrix unit, and I shall say matrix unit.
+
+Now, where are the threads? By one account there are none of our kind. The documentation of JAX, one of the two frameworks Google names for its newest chips, says it outright: "TPUs are sequential machines with a very wide vector register"; rather like a CPU, it adds. That is to say, one stream of instructions, each working on a great many numbers at once: the host's vector instructions of our third chapter, grown enormous. I find on Google's pages no warp, no thread block and no occupancy; and of branching, only the warning that much of it does not suit the machine. On my reading, our third chapter does not come with you at all.
+
+And who writes the kernel? As a rule, nobody. Code for these machines, Google says, must be compiled, and the compiler is X L A, which you met in our twelfth chapter behind another framework, and whose letters, I can now tell you, stand for accelerated linear algebra. It takes the graph of operators the framework hands it, and it tiles each multiplication to fit the matrix unit. It is our twelfth chapter's division of labour carried to its end: you hand over not the thread but the kernel.
+
+The price is the one our twelfth chapter named, enlarged. The compiler wants shapes that hold still. Google's page says flatly that "any model that has tensors with dynamic shapes isn't well suited to TPUs". Where a multiplication does not fill the matrix unit, the compiler pads it with zeros; and let a shape change, and JAX's page says it compiles again. Set that beside our tenth chapter, where sixty-four requests of sixty-four lengths were handed to one kernel and nobody was padded. That, on my reading, is the very thing this machine's documentation warns against. How Google's own serving copes with it, no page I have read says.
+
+And here is our thesis, seen from the other side. Google lists what the machine does not suit: frequent branching; custom operations in the training loop. And it warns that a program "dominated by non-matrix operations" will make poor use of the matrix unit. On this machine the multiplication is not merely the solved part. It is the part the silicon was built for, and everything that is not multiplication is what the maker warns you about.
+
+Yet a kernel can be written, and I should not let you think otherwise. JAX has a language for it, called Pallas. Its page says it is "for writing custom kernels for GPU and TPU". The part for the TPU, by its own account, is still experimental. I have read no such kernel and shall walk none. Two things are worth carrying, one from its pages and one from Google's. Pallas has a grid too, and the word has changed its meaning: its grid is as a rule walked, in its words, "sequentially", one block of data after another, and not by a crowd of threads. And beside the matrix unit there is a scratch memory on the chip, which Google calls vector memory: sixty-four mebibytes to each of a chip's two processor cores in the newest generation, and in Google's words "a high-speed scratchpad for custom kernels". It does shared memory's office, by my pairing, in a machine with no threads to share it.
+
+And the roof? It comes with you entire. Google's pages speak of arithmetic intensity, of work that is compute bound or memory bound, of approaching the roofline. And Google prints both numbers in one table. For the generation it calls Ironwood, the table gives a peak of two thousand three hundred and seven teraflops to a chip in B F sixteen, and a memory bandwidth of some seven point four terabytes a second. By my division, a ridge point of a little over three hundred operations per byte. Do not set that beside AMD's, or beside the one I drew in our second chapter. Each is a peak from its own maker's sheet, and nobody has measured one against another. And between chips, the collectives of our last chapter keep their very names: all-gather, reduce-scatter, all-to-all.
+
+### Part Four — The Weights on the Chip
+
+Last, the machines built for one thing, which is decoding.
+
+Recall the bound from our second chapter. At decode, for one request, each new token must read every weight once. So a step cannot take less time than the reading: the bytes of the weights, over the memory bandwidth. Decode is memory bound.
+
+A maker called Cerebras gives that bound as the reason for its machine, and nearly in our words: each word generated must pass through the whole model, and so, it says, "all its parameters must be moved from memory to computation". Its remedy is not to fetch the weights from a separate memory at all. Keep them in **static memory**, static RAM in the trade's speech, the fast kind of which caches are made, on the same silicon as the arithmetic. Cerebras builds a single chip the size of a wafer, carrying, by its page of two thousand and twenty-four, forty-four gigabytes of static memory. A maker called Groq, which names its machine a language processing unit, builds on the same principle, though its page speaks of data and never of weights: its processors, it says, "include both memory and compute on-chip".
+
+See what that is, in our terms. It is no escape from the roof. The bound was the bytes of the weights over the bandwidth, and what these makers offer is more bandwidth: the slope of the roof is moved, and the roof remains. That reading is mine; no maker's page I have read draws a roofline for such a machine.
+
+And see what it costs, by one maker's own figures. Static memory is fast, and it is not plentiful. The worked example on Cerebras's page is a model of a hundred and forty gigabytes; its wafer carries forty-four. The setting side by side is mine. What the page says in general is that models too large for a wafer are split: "we split them at layer boundaries", across several systems. That, by my pairing, is the pipeline parallelism I named last time and left. Capacity is the price of bandwidth.
+
+Who writes the kernel? On Groq's account, nobody. Its page speaks of "a generic, model-independent compiler", and of data whose flow is "statically scheduled by the software during compilation". Set that against our third chapter's warp scheduler, choosing among the warps that are ready. Of Cerebras's machine I read nothing on the point. If Groq's account holds, nothing in our third chapter, or in the five that followed it, is yours to write.
+
+Three cautions, and I have done. These pages are written to sell. Each prints a bandwidth for its static memory. Cerebras names the chip and Groq does not; neither says between what and what the bytes move, or under what arrangement. And each prints comparisons with other makers' devices, with no arrangement at all. I give you none of those figures.
+
+Next, they speak of inference only. Nothing I read concerns training; so this last part, unlike the parts on AMD and Google, has one workload to show.
+
+And the makers themselves move. Groq's page is of March, two thousand and twenty-five. A year later, an article of NVIDIA's own describes a machine bearing Groq's name as a part of NVIDIA's platform; how the one came to bear the other's name, no page I have read says. It calls decode there "a two-engine loop", and it says that in that loop the GPUs run attention, in its words, "over the accumulated" K V cache. Why the stored context stays with them, the pieces I read do not say, and I shall not guess.
+
+### The Bill
+
+What does a change of maker cost, in bytes moved and operations done?
+
+At AMD, if you assumed thirty-two threads to a warp: half the arithmetic, by the maker's own sentence. At Apple, no copy across a bus: host and device share a memory, and what is left is to keep the two sides' reads and writes in order. At Google, padding wherever a shape does not fill the matrix unit, and a compilation done again wherever a shape changes. At the decode machines, capacity: weights that do not fit in static memory are split among systems, and then, by my reckoning, our last chapter's wire is in every step.
+
+The chief points, for the last time.
+
+What goes with you is our second chapter, whole. Ask for the two numbers, and ask where the bytes are. AMD teaches the roofline by name and prints both numbers. Google speaks its language and prints both numbers. Of the decode makers, Cerebras gives the bound as its reason for existing. Tiling goes with you, and fusion, and the collectives, and a unit for matrices fed a tile at a time; under other names, or under the same ones.
+
+What stays behind is our third chapter, by degrees. At AMD the model is the same, and thirty-two becomes sixty-four; a warp there is also a wavefront, the multiprocessor a compute unit, shared memory the local data share, the tensor cores matrix cores. At Apple the model is the same, a thread block is a threadgroup and a warp an SIMD group, and every number is asked of the device. At Google there are no threads of our kind, and a compiler stands where you stood. At the decode machines there is no programmer's model at all.
+
+And one thing I taught as fixed is not fixed: at Apple, host and device are one memory.
+
+And the debt. I asked which of what you have learned goes with you, and which stays behind. The roof and the bytes go with you. What stays behind is the number thirty-two; most of the names, once you are past AMD; and, far enough from home, the thread itself. Paid.
+
+At the desk you will find a single page: a concordance, each of this course's terms beside the other makers' own words for it, and the cells marked where no page I have read says. At the bench there is nothing this time. The chapter has no kernel of its own.
+
+The reading. AMD's documentation for HIP, three pages of it: "Introduction to the HIP programming model", "Hardware implementation", and "Understanding GPU performance", which is the roofline taught again by another hand. Apple's "Creating threads and threadgroups" and "Calculating threadgroup and grid sizes", both short. Google's "TPU architecture", in its Cloud documentation; and "Writing TPU kernels with Pallas", in JAX's, for the franker account. For the numbers, AMD's page on the microarchitecture of the M I three hundred series, and Google's on Ironwood. And of the decode machines, "Introducing Cerebras Inference", and Groq's "What is a Language Processing Unit?", each read as what it is.
+
+And the question for next time, which is the last. You have every piece now. Given one attention kernel as an engine ships it, the source and nothing else, could you read it whole, forward and backward, from its launch to its last write, and say at every line which of these chapters you are in?
+
+Mind where the bytes are, sir.
+
+*— End of Chapter Fourteen.*
 
 # Part Two — The Desk Volume
 
@@ -7466,3 +7594,197 @@ Each entry was read at the page; the entry says in what.
 - NVIDIA (Mellanox), *RDMA Aware Networks Programming User Manual*, revision 1.7: chapters 1 to 3 and 9, in the PDF; an old document. GPUDirect RDMA: its first sections.
 - The MPI Forum, *MPI: A Message-Passing Interface Standard*, version 4.1: seven pages, on the collectives and on one-sided communication.
 - NVIDIA's paper on expert parallelism in NCCL (arXiv 2603.13606, version 3), in the arXiv's own HTML, prose only; TensorRT-LLM's page on parallelism; vLLM's pages on expert and data parallelism, which are a developer preview.
+
+## Chapter 14. Other Silicon
+
+*Companion to Chapter Fourteen. The same ideas at four other makers: AMD, whose machine is the same and whose warp is not always thirty-two; Apple, where every size is asked of the device and host and device are one memory; Google, whose machine has no threads and whose programmer is a compiler; and the machines built for decoding, which keep the weights in static memory on the chip. A concordance of terms on one page. What goes with you and what stays behind.*
+
+Documentation pages were read through a tool that relays a page in exact short pieces; a quotation here may be a piece of a sentence, and is never two pieces that were not adjacent. Each maker's pages are quoted as they stood on 28 November 2026. No figure for a product is this volume's: each is quoted from its maker, for the product its maker names; and **no figure of one maker's is set beside another's as faster or slower**: no maker printed such a comparison with its arrangement on any page read.
+
+### 14.1 The Concordance
+
+The page that follows sets each of this course's terms beside the other makers' own words for it. Read it by its rows for a term, and by its columns for a maker: AMD's column is nearly full and in places is this course's own vocabulary; Apple's is full for the execution model and empty for performance; Google's is half empty, and the emptiness is the finding, for a machine with no threads has no word for a warp. Before it, a warning about words.
+
+> **Remark 14.1 (Seven words that change their meaning).** *Unified memory*: in Chapter 5, NVIDIA's arrangement in which one address is good on host and device while each page lives on one side and moves when touched; at Apple, one physical memory that "the CPU and the GPU share". *Shared memory*: in Chapter 5, the thread block's scratch memory; at Apple ("storageModeShared") and in MLX, memory shared by host and device, and Chapter 5's thing is *threadgroup memory*. *TensorCore*: Google's name for a whole processor core of a TPU chip, holding "one or more matrix-multiply units (MXUs), a vector unit, and a scalar unit"; NVIDIA's tensor core corresponds to the MXU. *Block*: a thread block at AMD; a block of data in Pallas, as in Chapter 12's Triton. *Lane*: a thread's place in a warp at AMD and at Apple ("lane ID"); the width of a vector register on a TPU ("128 lanes x 8 sublanes"). *SIMD*: in Chapter 3 the host's vector instructions, set apart from the warp's single-instruction, multiple-thread; Apple's page calls the warp itself a SIMD group, and AMD's uses both phrases in one paragraph. *Grid*: a crowd of thread blocks at NVIDIA, AMD and Apple; in Pallas a sequence of blocks of data, "generally not processed in parallel, but sequentially".
+
+| This course (NVIDIA) | AMD (HIP, ROCm) | Apple (Metal) | Google (TPU) |
+| --- | --- | --- | --- |
+| kernel | kernel | compute function, "also known as a compute kernel"; a shader | none as a rule (a compiler); a kernel in Pallas |
+| thread | thread; work-item | thread | no page read says; "sequential machines" |
+| thread block | block; work-group | threadgroup | no page read says (Pallas's block is of data) |
+| warp, of 32 | warp; wavefront; 64 on CDNA, 32 on RDNA | SIMD group, "also known as warps or wavefronts"; size asked of the device | no page read says |
+| divergence | "thread divergence"; "masked out" | "diverge"; "execute both branches" | "not suited" to frequent branching |
+| streaming multiprocessor | compute unit (CU) | no page read says | (a TensorCore is a whole core) |
+| occupancy | occupancy | no page read says | no page read says |
+| shared memory | shared memory; the local data share (LDS) | threadgroup memory | VMEM, by this volume's pairing |
+| the barrier | `__syncthreads()` | not read | no page read says |
+| coalescing | coalescing | no page read says | no page read says |
+| tensor core | matrix core; MFMA unit | no page read says | MXU, the matrix-multiply unit |
+| stream | stream | command queue, by this volume's pairing | no page read says |
+| host to device | `hipMemcpyAsync`; pinned memory | no copy in the shared mode | infeed queue |
+| roofline | by name | no page read says | by name |
+| the two numbers | printed (MI300X) | no page read says | printed (TPU7x) |
+| collective | RCCL (a library) | no page read says | "All-Gather", "Reduce-Scatter", "All-to-All" |
+| NVLink | Infinity Fabric; xGMI | no page read says | ICI |
+
+**Exhibit 14.1.** The concordance. Each cell is the maker's own word at the maker's own page (AMD's HIP 7.17.0 and ROCm 10.2.0 documentation; Apple's developer documentation for Metal; Google's Cloud TPU documentation and JAX's), or says that no page read gives one; "no page read says" is a statement about this volume's reading and not about the maker. Two makers state the correspondence themselves. AMD: "The innermost grouping of threads is called a warp (HIP terminology) or wavefront (AMD ISA terminology)"; "thread block (or work-group in OpenCL terminology)"; "Shared memory corresponds to the Local Data Share (LDS)". Apple: "single-instruction, multiple-data (SIMD) groups, also known as warps or wavefronts". The pairing of AMD's compute unit with the streaming multiprocessor is this volume's (AMD's page once writes "GPU multiprocessors"), as is every cell so marked. The machines built for decoding have no column: their pages name no unit of programming at all (Exhibit 14.3).
+
+### 14.2 Part One — The Same Machine, Renamed
+
+**The interface.** AMD: "HIP is a C++ runtime API and kernel programming language designed for AMD GPUs." "By providing an interface closely aligned with NVIDIA CUDA, HIP allows developers to write portable" applications. No page read says what the letters stand for. "Functions marked __global__ are executed on the device and are referred to as kernels." Kernels "are called using the triple chevron" syntax "known from CUDA". "Variables marked with __shared__ are only accessible by threads within the same block"; "void __syncthreads() simply synchronizes the threads of a block." AMD's table "CUDA to HIP API Function Comparison" has sixteen rows, and in each the HIP name is the CUDA name with `hip` for `cuda` (`cudaMalloc`, `hipMalloc`; `cudaStream_t`, `hipStream_t`; `cudaMemcpyAsync`, `hipMemcpyAsync`); the page sends the reader elsewhere for "a complete list of mappings", which was not read. That CUDA code runs unchanged is said by no page read: code is converted, by tools.
+
+**The hardware's own names.** "The smallest unit of execution in the HIP programming model is a thread, also called a work-item". "The next level of the thread hierarchy is called a thread block (or work-group in OpenCL terminology)." "GPUs in general are made up of basic building blocks called compute units (CUs), that execute the threads of a kernel." "All warps of a block execute on the same CU, ensuring they can access the same LDS and synchronize efficiently." "Shared memory corresponds to the Local Data Share (LDS), a fast, on-chip SRAM region within each compute unit's L1 cache subsystem." Occupancy, coalescing, bank conflicts, the warp scheduler and predication are all on AMD's pages by those names: the locality of Chapter 5 crosses whole. The links between cards are "AMD Infinity Fabric" links, seven to a card "to form a fully connected 8-GPU system"; no rate for one was read.
+
+| Whose | How many threads to a warp, in the maker's words |
+| --- | --- |
+| NVIDIA (Chapter 1) | thirty-two |
+| AMD | "The size of a warp is architecture dependent and always fixed": "64 threads for CDNA architectures", "32 threads for RDNA architectures"; "Code should not assume a warp size of 32 or 64"; "While code that assumes a warpSize of 32 can run on devices with a warpSize of 64, it only utilizes half of the compute resources." |
+| Apple | "The number of threads in a SIMD group is returned by the threadExecutionWidth of your compute pipeline state object." No size is given for any Apple GPU on a page read; sixteen is the documentation's example |
+
+**Exhibit 14.2.** The number that stays behind. CDNA is the architecture AMD describes as for "high-performance computing and machine learning workloads"; RDNA "optimizes for graphics and lower-latency compute workloads". With the size go the masks: at AMD "the __ballot and __activemask built-ins in HIP have a 64-bit return value (unlike the 32-bit value returned by the CUDA built-ins)."
+
+**The matrix cores.** "Matrix cores are GPU execution units that perform large-scale matrix operations in a single instruction." "In AMD architectures, these units are formally known as MFMA (matrix fused multiply-add) units". "Operating on entire tiles of matrices per instruction allows MFMA units to deliver far greater arithmetic throughput and energy efficiency than scalar and/or vector ALUs." "The MFMA units implement a mini-systolic array design that efficiently processes matrix tiles": the word Google uses of its whole matrix unit (Part Three). The interface of Chapter 7 is absent: "HIP does not support warp matrix types or functions." In its place, "rocWMMA is a C++ header library for accelerating mixed-precision matrix multiply-accumulate operations", and "compiler intrinsics, and/or inline assembly".
+
+**The roofline, at AMD's page.** AMD's page "Understanding GPU performance" has sections named "Roofline model", "Compute-bound performance", "Memory-bound performance", "Arithmetic intensity" and "Occupancy theory". "The roofline model is a simplified, visual model of performance used to quickly determine whether a program is limited by memory bandwidth or arithmetic bandwidth." "Kernels falling into the area to the left of the ridge point are memory-bound, while they are compute-bound if they fall into the right area." "Because modern GPUs deliver far more arithmetic throughput than memory bandwidth, the most efficient kernels are those with high arithmetic intensity". A third limit beside the two: "The kernel is limited by latency (host-side scheduling, kernel launch overhead, or small array operations)". And of training: "techniques like gradient checkpointing reduce memory storage of activations (fewer bytes stored and loaded) but add recompute work".
+
+> **Remark 14.2 (AMD's saxpy is one quarter; this volume's is one sixth).** AMD's page gives saxpy as $2N$ operations over $8N$ bytes, an intensity of one quarter; Chapter 2 counted the read of $x$, the read of $y$ and the write of $y$, twelve bytes, one sixth. The page as relayed does not say which eight bytes it counts. For the matrix multiplication the two agree: $2N^3$ over $6N^2$ is Chapter 7's $n/3$. An intensity is a count, and a count has a convention: ask what was counted before comparing two.
+
+> **Model — Box 14.1: Chapter 2's division on another maker's sheet**
+> *AMD, the Instinct MI300X* (ROCm documentation, "AMD Instinct MI300 Series microarchitecture"). AMD's table of "Peak-performance capabilities of the MI300X for different data types" gives "Matrix FP16" as 1307.4 "Peak TFLOPS" and "Vector FP32" as 163.4; and "The theoretical aggregated peak memory bandwidth of the GPU is 5.3 TB per second." By this volume's division, on those two figures alone: a ridge point of 246.7 operations per byte in half precision on the matrix cores, and of 30.8 in single precision on the vector units; and Chapter 2's envelope for one decoding request against 16 GB of weights, $5300 / 16 = 331$ tokens a second.
+>
+> *Google, the TPU7x (Ironwood)* (Cloud TPU documentation). "Peak compute per chip (BF16) (TFLOPs)": 2307; "HBM bandwidth per chip (GBps)": 7380, and in the page's prose "approximately 7.37 TB/s". By this volume's division, reading GBps as gigabytes a second: a ridge point of 312.6 operations per byte in BF16; and the same envelope, $7380 / 16 = 461$ tokens a second.
+>
+> *What these are*: bounds from each maker's peak figures, as Chapter 2's were from a specification sheet; no measurement. *What they are not*: a comparison. The two paragraphs are of different makers' figures, on pages of different dates, and neither maker printed the other's beside its own.
+
+### 14.3 Part Two — Every Number a Question
+
+> **Kernel — Box 14.2: Apple's first kernel, in the Metal Shading Language**
+> ```cuda
+> kernel void add_arrays(device const float* inA,
+>                        device const float* inB,
+>                        device float* result,
+>                        uint index [[thread_position_in_grid]])
+> {
+>     // the for-loop is replaced with a collection of threads, each of which
+>     // calls this function.
+>     result[index] = inA[index] + inB[index];
+> }
+> ```
+>
+> From Apple's article "Performing calculations on a GPU", whole and as printed. "A compute function (also known as a compute kernel), which performs a parallel calculation using a grid of threads." Two things differ from Chapter 1's kernel. The thread is handed its index: "This keyword declares that Metal should calculate a unique index for each thread and pass that index in this argument", where a CUDA thread computes it from its block's index, the block's size and its own. And the arrays are in the `device` address space, "persistent memory that the GPU can read from and write to", which in the default storage mode is the host's memory too.
+
+**Threadgroups and SIMD groups.** "Metal subdivides the grid into smaller grids called threadgroups." "Each thread belongs to a threadgroup that run together and share a common block of memory." "The threads in a threadgroup are further organized into single-instruction, multiple-data (SIMD) groups, also known as warps or wavefronts, that execute concurrently." "Even if a single thread in a SIMD group takes a different path from the others, all threads in that group execute both branches, and the execution time for the group is the sum of the execution time of both branches." The sizes are properties of the compiled kernel: `threadExecutionWidth`, "The number of threads that the GPU executes simultaneously", and `maxTotalThreadsPerThreadgroup`; and Chapter 3's rule of the multiple becomes "make the number of threads in the threadgroup a multiple of threadExecutionWidth". Threadgroup memory "allows for sharing data between multiple threads in a threadgroup, which can be faster than using device memory in your kernels"; its limit, too, is a property to be read. **The barrier was not read**: Apple's page refers to its language's specification, which could not be opened.
+
+**One memory.** "Apple GPUs have a unified memory model in which the CPU and the GPU share system memory." Of the shared storage mode: "The CPU and GPU share access to the resource, allocated in system memory." Apple's sample "gets a pointer to the buffer's memory and writes data to it on the CPU". MLX, "brought to you by Apple machine learning research": "Operations on MLX arrays can be performed on any of the supported device types without performing data copies." What is still owed is order: "Ensure that all changes you schedule on either the CPU or GPU for a resource that uses shared memory complete before accessing that resource on the other processor." And the host still enqueues: "After you commit the command buffer, Metal asynchronously prepares the commands for execution and then schedules the command buffer to execute on the GPU." No page read gives a memory bandwidth or a peak rate of arithmetic for any Apple processor, or says what one memory does to either; this volume looked in the documentation of Metal and of MLX and no further.
+
+### 14.4 Part Three — No Threads at All
+
+**The machine.** Google: "Google designed Cloud TPUs as a matrix processor specialized for neural network workloads." "TPUs contain thousands of multiply-accumulators that are directly connected to each other to form a large physical matrix." "This is called a systolic array architecture." "An MXU is composed of either 256 x 256 (TPU v6e and TPU7x) or 128 x 128 (TPU versions prior to v6e) multiply-accumulators in a systolic array." "No memory access is required during the matrix multiplication process." All multiplies "take bfloat16 inputs" or lower-precision formats, "while accumulations are performed in FP32 number format": Chapter 7's wider accumulator and Chapter 11's formats. From JAX's documentation: "the main difference between TPUs and GPUs is that TPUs are sequential machines with a very wide vector register (kind of like a CPU!)."
+
+**The programmer.** "Code that runs on TPUs must be compiled by the accelerated linear algebra (XLA) compiler." "The XLA compiler performs code transformations, including tiling a matrix multiply into smaller blocks, to efficiently execute computations on the matrix unit (MXU)." "When a matrix computation cannot occupy an entire MXU, the compiler pads tensors with zeros." "Therefore, any model that has tensors with dynamic shapes isn't well suited to TPUs." "A program whose computation is dominated by non-matrix operations such as add, reshape, or concatenate, will likely not achieve high MXU utilization." On Google's page for the TPU7x: "You can use the JAX and PyTorch frameworks on TPU7x. TensorFlow is not supported." (Chapter 12 introduced XLA as standing behind TensorFlow, which XLA's own page bears out; on this chip it is reached otherwise.)
+
+**And yet a kernel.** "Pallas is an extension to JAX for writing custom kernels for GPU and TPU." Its TPU backend "is still in an experimental phase". In such a kernel "the grid is generally not processed in parallel, but sequentially, in lexicographic order". Beneath the HBM there is "a smaller, on-chip SRAM (static random-access memory) with significantly higher bandwidth to the Matrix Multiply Unit (MXU) than HBM. This memory acts as a high-speed scratchpad for custom kernels": VMEM, "64 MiB" to each of the two TensorCores of a TPU7x chip. That it does the office of Chapter 5's shared memory is this volume's pairing. No TPU kernel's source was read, and none is walked here.
+
+**The roof, and the wire.** "Before selecting a sharding strategy, the first step in any performance tuning effort should be an arithmetic intensity analysis." "This analysis determines whether a given computation is limited by compute, memory bandwidth, or interconnect bandwidth." "HBM can still be a bottleneck, particularly for memory-bound vector operations or inefficient data access patterns." The collectives keep Chapter 13's names: "each device performs an All-Gather operation"; "an All-to-All communication collective is used to route tokens to their designated expert device". The two numbers are in Box 14.1.
+
+### 14.5 Part Four — The Weights on the Chip
+
+| Whose page, and its date | Where the weights live, in its words | Who programs it, in its words |
+| --- | --- | --- |
+| Cerebras, 27 August 2024 | "all its parameters must be moved from memory to computation"; "44GB of SRAM on a single chip"; "When models exceed the memory capacity of a single wafer, we split them at layer boundaries and map them to multiple CS-3 systems." | no page read says |
+| Groq, 7 March 2025 | "LPUs include both memory and compute on-chip"; its page speaks of data and never of weights, and gives no capacity | "a generic, model-independent compiler"; "Data flow is statically scheduled by the software during compilation" |
+| NVIDIA, 16 March 2026, of the "NVIDIA Groq 3 LPX" (read in part) | "500 MB of high-speed on-chip SRAM serves as the primary working storage for inference"; "the compiler and runtime place the active working set, including weights, activations, and KV state, into on-chip memory" | the same sentence: "the compiler and runtime" |
+
+**Exhibit 14.3.** The machines built for decoding, each in its maker's words. All three pages are written to sell. Each prints a bandwidth for its static memory (Groq, "upwards of 80 terabytes/second", no chip named; Cerebras, of its WSE-3, "21 petabytes/s of aggregate memory bandwidth"; NVIDIA, in a figure's description, for a rack); none says between what and what the bytes move or under what arrangement, and they are printed here as the makers' claims and used for nothing. Groq's and Cerebras's pages print comparisons with other makers' devices without an arrangement; none is repeated. Only Cerebras's page states the bound of Chapter 2; nothing was read of how its machine is programmed. They speak of inference only. Cerebras's own example is a model of "70 billion parameters" at two bytes, 140 GB, against the wafer's 44: by this volume's division at least four wafers. NVIDIA's article, of which only quoted pieces were relayed, says "decode is best thought of as a two-engine loop" and that "GPUs run attention over the accumulated KV cache". How a machine bearing Groq's name came to be NVIDIA's, no page read says.
+
+**In this volume's terms.** Chapter 2's bound for decode is the memory bandwidth over the bytes of the weights. These machines raise the first by keeping the weights in static memory beside the arithmetic; the bound remains, and its price is capacity. That reading is this volume's; no maker's page read draws a roofline for such a machine.
+
+| At | Goes with you | Stays behind |
+| --- | --- | --- |
+| AMD | the roofline, by name; the kernel, the grid of thread blocks, shared memory and the barrier; coalescing and occupancy; a matrix unit fed a tile; fusion; streams | the number thirty-two; the warp matrix functions; the sizes of a transaction and of every limit; the names of the parts |
+| Apple | the kernel as the body of a loop; groups of threads with a memory of their own; the warp and divergence's bill; the rule of the multiple | every size, which is asked of the device; the copy between host and device; the index arithmetic |
+| Google | the roofline and both numbers; tiling; fusion; the matrix unit and the formats; host and device; the collectives | the whole of Chapter 3: threads, warps, thread blocks, occupancy; the programmer's kernel, as a rule; shapes that change |
+| The decode machines | Chapter 2's bound for decode; memory bandwidth as the number that matters; fewer bits, fewer bytes | the kernel, the thread, the launch and the programmer; capacity; training |
+
+**Exhibit 14.4.** What goes with you and what stays behind. The two lists are this volume's; each entry rests on a sentence quoted in this chapter or on a cell of Exhibit 14.1.
+
+### 14.6 The Bill
+
+> **The Bill — Box 14.3: what a change of maker costs**
+> *At AMD*: assume thirty-two threads to a warp where there are sixty-four, and by the maker's sentence the kernel "only utilizes half of the compute resources". *At Apple*: no copy across a bus between host and device, and the duty to order the two sides' accesses. *At Google*: zeros padded wherever a shape does not fill the matrix unit; a compilation again wherever a shape changes. *At the decode machines*: capacity; weights that do not fit in static memory are split among systems, and by this volume's reckoning Chapter 13's wire is in the step.
+
+What goes with the reader is Chapter 2: two numbers, a ratio, and the habit of asking where the bytes are. AMD's page teaches it by name, Google's speaks its language, and Cerebras gives its bound as the reason for a machine. What stays behind is Chapter 3, by degrees: at AMD one number changes; at Apple every number is a question; at Google, on this volume's reading, there are no threads of this kind and a compiler stands where the programmer stood; at the decode machines there is no programmer's model. And at Apple the host and the device are one memory.
+
+**The register.** *Debts paid*: which of what has been learned goes to another maker's device, and which stays behind (Chapter 13's question, with its premise corrected: at AMD most of the names do not stay behind). *Debts issued*: one production attention kernel, read whole (Chapter 15's question). *The audio chapter*: 3,948 spoken words. *Labs*: none; the chapter has no kernel of its own.
+
+### 14.7 Problems
+
+#### Tier I
+
+> **Problem 14.1 (The same sentence, three ways).** "The threads of a thread block share its shared memory and meet at a barrier; they run thirty-two to a warp, and a streaming multiprocessor holds many warps." Rewrite it (a) in the words of AMD's hardware, and (b) in Apple's, leaving a gap wherever Exhibit 14.1 has none. (c) Why can it not be rewritten for a TPU?
+
+> **Problem 14.2 (A ridge on another sheet).** From Box 14.1: AMD's MI300X in single precision on its vector units. (a) Its ridge point. (b) By Chapter 2's count saxpy has an intensity of one sixth: memory bound or compute bound there? (c) A matrix multiplication of intensity $n/3$: for what $n$ does it reach the ridge?
+
+> **Problem 14.3 (The envelope).** A model of 70 billion weights in half precision decodes for one request on a device whose memory bandwidth is 5.3 TB/s. What is Chapter 2's bound on tokens a second? What assumption about the device's memory does the question hide?
+
+#### Tier II
+
+> **Problem 14.4 (Sabotage: thirty-two).** A kernel written for NVIDIA's device takes a vote of its warp with a built-in that returns a mask, stores the mask in thirty-two bits, and sizes its thread blocks in multiples of thirty-two. It is converted to HIP and run on a card whose warps are sixty-four. From Exhibit 14.2 alone: (a) what is lost in the mask? (b) what does AMD say of code that assumes thirty-two? (c) what should the kernel have asked?
+
+> **Problem 14.5 (The wafer).** From Exhibit 14.3: a model of 140 GB and wafers of 44 GB of static memory. (a) How many wafers at least? (b) Split "at layer boundaries", what crosses from one wafer to the next for each token, and which chapter's parallelism is it? (c) Which of Chapter 2's two numbers did the maker change, and which term of the bound is now the one to ask about?
+
+> **Problem 14.6 (Shapes that hold still).** A compiler requires one shape for every batch. Four requests have 100, 300, 600 and 1,000 tokens of prompt. (a) Padded to the longest, how many tokens are processed and what fraction are padding? (b) Which chapter's kernel was handed the same batch with no padding, and what was it handed?
+
+#### Tier III
+
+> **Problem 14.7 (One memory ($\ast$)).** Go through Chapters 4 and 5 and list each cost that existed because host and device had separate memories. For each, say whether Apple's shared storage mode removes it, and from which quoted sentence; and say what the sentences quoted here do not let you conclude about a kernel's memory bandwidth.
+
+> **Problem 14.8 (A roofline for a decode machine ($\ast$)).** Sketch, without numbers, the roofline of a machine that keeps its weights in static memory beside the arithmetic. Which line moved? Where does decode's column now stand, and what bounds it? What must be true of the model for the sketch to hold at all?
+
+### 14.8 Hints
+
+> **Hint (Problem 14.1).** Exhibit 14.1, row by row; and its last column.
+
+> **Hint (Problem 14.2).** Peak rate over bandwidth; then compare an intensity with it.
+
+> **Hint (Problem 14.3).** Two bytes a weight; every weight read once a token.
+
+> **Hint (Problem 14.4).** Sixty-four votes do not fit in thirty-two bits.
+
+> **Hint (Problem 14.5).** Chapter 13 named a way of cutting a model between layers and left it.
+
+> **Hint (Problem 14.6).** Four times the longest; Chapter 10.
+
+> **Hint (Problem 14.7).** Pinned memory; the two copies; the bus. Then ask what Chapter 4's bound by the host was a bound on.
+
+> **Hint (Problem 14.8).** The slope is the memory bandwidth. The flat is not the maker's subject.
+
+### 14.9 Solutions
+
+> **Solution (Problem 14.1).** (a) The work-items of a work-group share its local data share and meet at a barrier; they run sixty-four to a wavefront on CDNA and thirty-two on RDNA, and a compute unit holds many. (b) The threads of a threadgroup share its threadgroup memory and meet at [not read]; they run as many to a SIMD group as the thread execution width says, and [no page read says] holds many SIMD groups. (c) By JAX's account a TPU is one of "sequential machines with a very wide vector register", and no page read gives it a warp, a thread block or an occupancy.
+
+> **Solution (Problem 14.2).** (a) $163.4 / 5.3 = 30.8$ operations per byte. (b) One sixth is far below 30.8: memory bound. (c) $n/3 = 30.8$ at $n$ of about 92.
+
+> **Solution (Problem 14.3).** 140 GB read once a token: $5300 / 140 = 37.9$ tokens a second at most, for one request. The question hides that 140 GB must fit in the device's memory; no capacity for any AMD card was read.
+
+> **Solution (Problem 14.4).** (a) The votes of thirty-two of the sixty-four lanes: at AMD the built-in returns sixty-four bits. (b) It "can run", and "only utilizes half of the compute resources". (c) The warp's size, which HIP gives as a variable; AMD: "Code should not assume a warp size of 32 or 64". *Not demonstrated*: this chapter has no Bench and this course no AMD device; the cost is the maker's statement.
+
+> **Solution (Problem 14.5).** (a) $140 / 44 = 3.18$: at least four. (b) The activations of the tokens in the step, at each boundary; pipeline parallelism (Chapter 13). (c) The memory bandwidth; the bytes of the weights against the capacity.
+
+> **Solution (Problem 14.6).** (a) $4 \times 1000 = 4000$ tokens processed, of which $2000$ are the requests' own: half are padding. (b) Chapter 10's, handed the batch laid flat with its offsets, or a block table.
+
+> **Solution (Problem 14.7).** Withheld.
+
+> **Solution (Problem 14.8).** Withheld.
+
+### 14.10 The Reading
+
+Each entry was read at the page, on 28 November 2026, through the relay; the entry says how much.
+
+- AMD, the HIP documentation ("HIP 7.17.0 Documentation"): "Introduction to the HIP programming model" (its later half in summary), "Hardware implementation", "Understanding GPU performance", "Porting CUDA code to HIP", "CUDA to HIP API Function Comparison" (the table whole), "HIP C++ language extensions". No figure on any of them was seen.
+- AMD, the ROCm documentation ("AMD ROCm 10.2.0"): "What is ROCm?"; "AMD Instinct MI300 Series microarchitecture" (the table whole); the front pages of rocBLAS, MIOpen, rocWMMA and RCCL. AMD's product page and data sheet for the MI300X refused the tool.
+- Apple, the developer documentation for Metal: "Performing calculations on a GPU", "Calculating threadgroup and grid sizes", "Creating threads and threadgroups", "Choosing a resource storage mode for Apple GPUs", and the pages of four properties and methods. Read at the address on Apple's own server from which each page draws its text, the pages themselves returning only their titles. The *Metal Shading Language Specification* could not be opened.
+- MLX, version 0.32.5: the front page; "Unified Memory" in summary.
+- Google, the Cloud TPU documentation: "TPU architecture", "Introduction to Cloud TPU", "TPU7x (Ironwood)" (its table whole), "TPU7x (Ironwood) performance optimizations", "TPU v6e" (in part). No date on any.
+- JAX's documentation: the front page; "Just-in-time compilation"; "Pallas: a JAX kernel language"; "Writing TPU kernels with Pallas" (in part).
+- Groq, "What is a Language Processing Unit?", 7 March 2025. Cerebras, J. Wang, "Introducing Cerebras Inference: AI at Instant Speed", 27 August 2024. NVIDIA Technical Blog, "Inside NVIDIA Groq 3 LPX", 16 March 2026, in summary with a dozen quotations. Each is a page written to sell.
