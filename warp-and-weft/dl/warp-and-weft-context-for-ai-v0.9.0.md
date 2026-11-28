@@ -46,7 +46,7 @@ Exhibit, Problem). When you explain a proof or a protocol, stay faithful to the
 text: this is a finished, self-consistent work. If something is genuinely not
 covered here, say so plainly rather than invent it.
 
-*This companion holds 7 spoken episodes and 7 Desk Volume
+*This companion holds 9 spoken episodes and 8 Desk Volume
 chapters, generated from the course's episode scripts and LaTeX source by*
 `build_companion.py`.
 
@@ -62,6 +62,8 @@ chapters, generated from the course's episode scripts and LaTeX source by*
 - Episode 5 — Chapter Five — Where the Bytes Live
 - Episode 6 — Chapter Six — Things That Are Not Multiplication
 - Episode 7 — Chapter Seven — The Solved Problem
+- Episode 8 — Chapter Eight, the first part — Attention as a Kernel
+- Episode 9 — Chapter Eight, the second part — Attention as a Kernel
 
 **Part Two — The Desk Volume**
 
@@ -72,6 +74,7 @@ chapters, generated from the course's episode scripts and LaTeX source by*
 - Chapter 5. Where the Bytes Live
 - Chapter 6. Things That Are Not Multiplication
 - Chapter 7. The Solved Problem
+- Chapter 8. Attention as a Kernel
 
 # Part One — The Spoken Episodes
 
@@ -1486,6 +1489,312 @@ That is the multiplication. Next time, the kernel this course was heading for fr
 Mind where the bytes are, sir.
 
 *— End of Chapter Seven.*
+
+## Episode 8 — Chapter Eight, the first part — Attention as a Kernel
+
+*Warp and Weft — An Audio Course in GPU Programming*
+
+### The Library, Called Twice
+
+Good day, sir.
+
+I left you with a question. Attention is, on paper, two matrix multiplications with a softmax between them. Each of the three is solved on its own: two by the library, and one by the single pass of our sixth chapter. If every part is solved, why did it take a new kernel, written by hand, to make attention fast — and what was wrong with calling the library twice?
+
+Let me first show you that the question is a fair one, because the people who invented the thing expected the library to serve. The paper that introduced the transformer, Vaswani and others, of two thousand and seventeen, compares its attention with an older kind, and says of its own: "While the two are similar in theoretical complexity, dot-product attention is much faster and more space-efficient in practice, since it can be implemented using highly optimized matrix multiplication code."
+
+That was the expectation. Highly optimized matrix multiplication code: the solved problem of our last chapter. And for five years that is how attention was commonly computed. Then, in two thousand and twenty-two, a group at Stanford and Buffalo, Tri Dao and four others, published a kernel that computed the same function, exactly, several times faster, in a fraction of the memory. They called it FlashAttention. It has been rewritten three times since, and I shall take you through all four, because each rewriting is a chapter of this course turned into a decision.
+
+This is the centrepiece, sir, and it is long, so I have cut it in two. In this first part: attention as it was computed, and its bill; the one idea that makes the new kernel possible; the first kernel; its backward pass, which is the half of the story that belongs to training; and the second kernel. In the second part, the two generations that followed, on newer devices, where the trouble turns out not to be the bytes in global memory at all.
+
+Four debts fall due. In our second chapter I said that attention would be brought under the flat part of the roof. In our fifth, that the pattern of the tile would return with considerable ingenuity added. In our sixth, that the online normalizer had a larger use, and that fusion would be the chief instrument of this chapter. And in our seventh, that warp specialization would have its beat. The first three are paid today. The fourth waits for the second part.
+
+### Part One — Attention, Billed
+
+You know the arithmetic, and I name it only to fix the words. There are queries, keys and values. Each is a matrix with one row for every token of the sequence and one column for every dimension of the head. Vaswani's paper says what is done with them in a sentence: "The output is computed as a weighted sum of the values, where the weight assigned to each value is computed by a compatibility function of the query with the corresponding key."
+
+In matrices, three steps. Multiply the queries by the keys: that gives a square matrix of scores, one row for each query and one column for each key. Take the softmax of each row: that gives a square matrix of weights, of the same size. Multiply the weights by the values: that gives the output, which is the size of the inputs again.
+
+Now look at the shapes, because the shapes are the whole trouble. Take the example the FlashAttention paper takes: a sequence of one thousand and twenty-four tokens, and a head dimension of sixty-four. Each input is a thousand and twenty-four by sixty-four. In half precision that is about a hundred and thirty kilobytes. But the matrix of scores is a thousand and twenty-four by a thousand and twenty-four: about two megabytes. Sixteen times the size of an input. And the matrix of weights is as large again. The inputs are small. The output is small. Between them the computation swells to sixteen times their size, twice over, and then shrinks back.
+
+And where do those two large matrices live? The paper sets out the standard implementation as three numbered lines, and I shall give them in its own words, for which you need one translation. The authors call global memory H B M, for high-bandwidth memory, which is the kind of chip it is made of. Line one: load the queries and keys from H B M, compute the scores, write the scores to H B M. Line two: read the scores from H B M, compute the softmax, write the weights to H B M. Line three: load the weights and the values from H B M, compute the output, write the output to H B M.
+
+Count the crossings of the square matrix. Written as scores. Read as scores. Written as weights. Read as weights. Four times across global memory, for a matrix whose only purpose was to be consumed by the next step.
+
+That is what calling the library twice means. Each multiplication, inside itself, is everything our last chapter described: tiled three times over, pipelined, on the tensor cores. But a library's kernel must put its answer somewhere, and the only place two separate kernels have in common is global memory. So the first multiplication writes two megabytes that nobody asked to keep. The softmax, a kernel of its own, reads them and writes two more. The second multiplication reads those. Every part is solved. The traffic is in what passes between the parts.
+
+Let me put a figure on it, and it is my own count from the paper's three lines. In our example the square matrix crosses four times and the small matrices once each: nearly nine megabytes of traffic for one head. The arithmetic is some two hundred and seventy million operations. Divide, and the operational intensity is about thirty operations per byte. For long sequences it settles at half the head dimension: thirty-two. And the ridge point of the H one hundred, we said in our second chapter, is about three hundred.
+
+So there is the debt of the second chapter, with a number on it. Attention, computed by the library called twice, stands a tenth of the way to the ridge. And notice why no cleverness inside the multiplications can help. The first multiplication produces an output as large as its own work: for every sixty-four multiply-adds it must write one number. Its intensity cannot much exceed the head dimension however well it is tiled. The fault is not in any kernel. It is in the seams.
+
+There is worse, and the second FlashAttention paper says it of the same standard implementation: "As most of the operations are bounded by memory bandwidth, the large number of memory accesses translates to slow wall-clock time." Most of the operations: for in practice the softmax is not the only thing between the two multiplications. There is a mask, to stop a token attending to tokens that come after it. In training there is dropout. Each, done as an operation of its own, is another reading and another writing of the square matrix. The first paper draws the time of standard attention as a bar in five segments — multiply, mask, softmax, dropout, multiply — and though the drawing prints no figures, to the eye the two multiplications are the smallest of the five.
+
+And one thing more, which belongs to training alone. To run the step backwards one needs the matrix of weights again. So the standard implementation not only writes it: it keeps it, from the forward pass to the backward pass, for every head of every layer. Two megabytes a head in our small example; and it grows as the square of the sequence. That is the memory of our first chapter's debt, in one of its largest items.
+
+### Part Two — The Softmax a Tile at a Time
+
+What would we like to do? We know the pattern, from our fifth chapter and our seventh. Never let the square matrix reach global memory. Compute a tile of it on the chip, use it on the chip, and throw it away.
+
+For the two multiplications that is plainly possible: our last chapter was about nothing else. A tile of queries and a tile of keys give a tile of scores. A tile of weights and a tile of values give a contribution to the output. The obstacle is the thing in the middle. A weight is a score, exponentiated, and divided by the sum of the exponentials *along the whole row*. To turn one tile of scores into weights, it seems, you need the row's total, and the row's total needs every tile. The first paper puts it in four words: the softmax, it says, "couples columns of K".
+
+But you have met this obstacle and seen it removed. It is the obstacle of our sixth chapter, and the remedy is the *online normalizer* of Milakov and Gimelshein; the later papers of this chapter call it the online softmax, and you will meet it under that name. There, a thread walked along a row carrying two numbers: the maximum so far, and the sum so far of the exponentials, each taken relative to that maximum. When a larger maximum arrived, the sum already gathered was scaled down to match, by one multiplication. And so one pass served where there had been two. FlashAttention cites that paper, and takes its step a tile at a time instead of a number at a time.
+
+And it adds one thing, which is what makes a single kernel of it. Carry a third quantity. Carry the output so far.
+
+Let me walk it for a single query, since each query's row is its own affair.
+
+The cast. One query. The keys and values, arriving a tile at a time. And three things the query carries from tile to tile: a maximum, a sum, and a partial output. The maximum begins at minus infinity. The sum and the partial output begin at zero.
+
+A tile of keys arrives, with its values. First move: the scores. The query is multiplied against each key of the tile, giving one score for each.
+
+Second move: the maximum. Compare the largest score of this tile with the maximum carried. If the tile has a larger, the carried maximum rises.
+
+Third move: the rescaling. If the maximum rose, everything already gathered was measured against the old maximum and is now too large. So multiply both the carried sum and the carried output by one factor: e to the power of the old maximum less the new. That factor is at most one. If the maximum did not rise, it is exactly one, and nothing changes.
+
+Fourth move: the tile's own contribution. For each key of the tile, take e to the power of its score less the maximum. Add that number to the sum. And add that number, times the key's value, to the partial output.
+
+Then the next tile. Scores, maximum, rescaling, contribution. And so to the end of the row.
+
+At the end, one division: the partial output, divided by the sum. That is the query's row of the output, and it is the same function that the three-step method computes. Not an approximation of it. The first paper proves that, by induction over the tiles, and the desk has the proof. The word the authors insist on is *exact*. In floating point the two methods add in different orders, and so agree to the rounding and not to the bit, as our sixth chapter would lead you to expect.
+
+Look at what the query needed. Never the whole row of scores. Never the whole row of weights. One tile of each, for as long as it took to use them, and three carried quantities that are no larger than one row of the output. The square matrix has been computed, every element of it, and has never existed.
+
+I should say that there are two ways of keeping the partial output. The first kernel kept it divided by the sum at every step, so that it was always a true output for the keys seen so far. The second kernel, and every one since, leaves the division to the end, as I have told it, which saves a multiplication a tile. And a caution for the desk: two of the papers print this step with the factor upside down. The recurrence in the Desk Volume is derived there and not copied, and one of the pencil labs shows what the misprinted form does to the numbers.
+
+### Part Three — The First Kernel
+
+Now build the kernel round that idea. The first paper names two techniques, tiling and recomputation, and it carries them out by a third thing you know: fusion, which it calls kernel fusion. Recomputation belongs to the step backwards, and I shall come to it. Fusion first: all five operations of that five-segment bar — multiply, mask, softmax, dropout, multiply — done by one kernel, on tiles, on the chip.
+
+And note, for the other workload, that this forward kernel, without the dropout, is exactly what prefill runs: nothing in it is peculiar to training. Its statement of purpose is one sentence: "Our main goal is to avoid reading and writing the attention matrix to and from HBM." And its statement of principle is another, which might stand at the head of this course: "We argue that a missing principle is making attention algorithms IO-aware — accounting for reads and writes between levels of GPU memory."
+
+The procedure. I give the first kernel as its paper gives it, and I ask you to mark the order of the two loops, because it is not the order you would guess and it did not last.
+
+The cast. Shared memory, of a given size. The queries, keys and values in global memory. And, also in global memory, the three carried things for every query: the partial outputs, the sums and the maxima.
+
+The outer loop is over tiles of keys and values. Load a tile of keys and a tile of values into shared memory. Then the inner loop, over tiles of queries. Load a tile of queries, and with it their carried outputs, sums and maxima. Do the four moves, on the chip. Write the carried outputs, sums and maxima back to global memory. Next tile of queries. And when all the queries have met this tile of keys, the next tile of keys.
+
+How large is a tile? As large as shared memory allows. The paper sets the number of keys in a tile by dividing the size of shared memory by four times the head dimension; my reading is that four small tiles must fit at once, though the paper does not say why four.
+
+What has this bought? The paper proves two things about the traffic, and the second is the one to remember. The standard method's accesses to global memory grow as the square of the sequence. The tiled method's grow as the square of the sequence, times the square of the head dimension, divided by the size of shared memory. Which is the smaller? The square of the head dimension is a few thousand; shared memory, the paper says, holds around a hundred thousand bytes. So the second count is many times the smaller. And read its last clause again: *divided by the size of shared memory.* It is our last chapter's rule in another dress. The more you can hold close, the less you fetch.
+
+And it gives figures. Here I must be careful, because this paper has several speed-ups for several arrangements, and they are commonly quoted for one another. I shall give you one table and its arrangement. On an A one hundred; a model of the size called G P T two medium; sequences of a thousand and twenty-four; forward and backward passes together. Standard attention moved forty point three gigabytes through global memory, and FlashAttention four point four. Standard attention took forty-one point seven milliseconds, and FlashAttention seven point three. And the count of operations *rose*: from sixty-six point six billion to seventy-five point two. More arithmetic; by my division a ninth of the traffic, and a sixth of the time. The paper does not say how it counted the first two of those; the time is a measurement. But if you want the thesis of this course in a single row, sir, that is the row. The paper's caption for it: "HBM access is the primary factor affecting runtime."
+
+Two honest qualifications, both from the paper itself. First, from its appendix: the large gains depend on the mask and the dropout being fused in. At a thousand tokens, by my division of the paper's benchmark tables: with neither, the kernel is about one and a half times as fast as the standard method; with both, more than three times. So tiling and fusion each did part of the work, and the evidence lets you tell them apart.
+
+Second, very little of this was new, and the paper says so. Its kernel began from a fused attention kernel of NVIDIA's own, which they call F M H A, and whose writer the authors thank. The softmax a tile at a time it calls a well-established technique. Even declining to keep the matrix had been done, the year before, by Rabe and Staats, whose paper I have not read: by FlashAttention's account they computed attention in pieces to save memory, and gained no speed by it. What was FlashAttention's own was to do all this for the sake of the traffic and not of the footprint: in one kernel, with the output brought up to date in place, and with the backward pass worked out by hand. To that last I now turn.
+
+### Part Four — The Step Backwards
+
+Training runs every step twice: forwards, to get the output, and backwards, to get the gradients. And the backward pass of attention, done in the standard way, is worse than the forward.
+
+It needs the matrix of weights, which is why the forward pass kept it. And it makes two more square matrices of its own on the way: the gradient with respect to the weights, and the gradient with respect to the scores. Each is written to global memory and read back. By my count of the standard procedure as the paper prints it, that is seven further crossings of a square matrix, besides the keeping.
+
+FlashAttention's backward pass declines all of it, and the manner is the lesson. It does not keep the matrix of weights. It computes it again.
+
+Consider what that means. When the backward pass needs a tile of weights, it has the queries and the keys: they are the inputs, and they are still there. So it multiplies a tile of queries by a tile of keys, again, as the forward pass did. To turn those scores into weights it needs each row's maximum and each row's sum — and those it did keep. Two numbers a row from the forward pass, in place of a whole row of weights. The second kernel keeps one number a row: the maximum plus the logarithm of the sum, which the trade calls the **log-sum-exp**. One exponential then gives each weight directly, with no running maximum and no rescaling, because the answer to the row is already known.
+
+The name for this is **recomputation**. The paper relates it to an older practice, **gradient checkpointing**, in which a network keeps only some of its intermediate results and recomputes the rest; and it says what is different here. Checkpointing, in every implementation the authors knew of, trades speed for memory: you save the memory and you pay in time. Here the recomputation is *faster* than the standard method's keeping. To recompute a tile of weights costs a multiplication on the chip. To read it back costs a journey from global memory. And we know which of those the machine has to spare.
+
+There is one more piece of craft in it, and I mention it because it is the kind of thing that decides whether a tiled kernel is possible at all. The gradient through a softmax needs, for each row, one number that looks as though it requires the whole row of weights at once. The paper shows that this number is equal to a dot product of two rows that are *not* square: the row of the output, and the row of the gradient that arrived from above. Both are the size of the head dimension. So it can be had before the tiles are ever visited, and the kernel never needs a whole row of weights in one place.
+
+Now the bill, honestly. The backward pass has five multiplications where the standard one has four: the fifth is the scores, computed again. So the arithmetic goes up; that was the rise from sixty-six billion to seventy-five in the table I read you. And is the recomputing kernel faster than every alternative? No, and the authors say so. Against NVIDIA's fused kernel, the one that keeps the matrix, they report: "Generally FlashAttention is slightly faster than FMHA in the forward pass and slightly slower than FMHA in the backward pass." And why: "This is because we do not store the attention matrix in the forward pass and recompute it in the backward pass." Overall the two came out within eight parts in a hundred of each other, on the short sequences where that comparison was made.
+
+So what was bought was not chiefly speed against the best alternative. It was memory. Kept from forward to backward, for each head: one number a row, where there had been a row of numbers a row. In our example, a thousand and twenty-four numbers where there had been a million. By the paper's measurements the whole of attention's memory fell by a factor of about twenty at a sequence of four thousand; and the factor grows with the sequence, since the one grows as its length and the other as its square. That is what let sequences become long. And it is the first instalment on the debt of our first chapter: the memory a training step holds is in large part the things the forward pass keeps for the backward, and here is one of the largest of them, declined.
+
+### Part Five — The Second Kernel
+
+The first kernel was several times faster than what it replaced. It was still, by its author's own later reckoning, slow. The second paper, by Tri Dao alone, of two thousand and twenty-three, opens with the confession. Measured against the best that the tensor cores of an A one hundred could do, the first kernel's forward pass reached between three and five tenths, and its backward pass less; while an optimized multiplication, it says, reached eight or nine tenths. The traffic through global memory had been dealt with. Something else was wrong, and the paper's phrase for it is work partitioning: who does what, among the blocks and among the warps.
+
+Three changes. Each is a chapter of ours.
+
+The first change is to the softmax, and its reason is our sixth chapter's subject under a new name. The paper divides the kernel's arithmetic into the multiplications and everything else, and observes that on an A one hundred the tensor cores do the first kind some sixteen times faster than the ordinary units do the second. Its conclusion is that an operation which is not a multiplication is, in effect, sixteen times as expensive as one which is. The operations that are not multiplication are a small part of the count and a large part of the time. So it removes some. This is where the division of the partial output is put off to the end, as I told it when we walked the softmax. One multiplication a tile, saved; and it was worth a paper's attention, because of what kind of multiplication it was.
+
+The second change is to the loops, and it is the one I asked you to wait for. The first kernel's outer loop ran over the keys, and its inner over the queries, and so the three carried things had to live in global memory, fetched and written back at every step. Turn the loops round. Let the outer loop run over tiles of queries, and the inner over tiles of keys. Now a tile of queries stays where it is while every tile of keys comes past it. So its carried maximum, its sum and its partial output can stay on the chip from first to last, and be written to global memory once, at the end.
+
+And see what else follows. The tiles of queries have nothing to do with one another. Each can be given to a block of its own. The first kernel gave one block to each head of each sequence in the batch, which fills a device only when heads and sequences are many. With one long sequence and few heads, most of the device stood idle. Now the blocks are as many as the tiles of queries, and a single long sequence fills the device by itself. The author does not claim these two ideas. He writes that they were first suggested and implemented by Phil Tillet, in the attention kernel of the Triton language; and the credit should travel with them.
+
+The third change is inside a block, among its warps. A block has a tile of queries and a tile of keys to multiply, and four warps to do it. How is the work divided? The first kernel divided the keys among the warps: each warp took all the queries against a quarter of the keys. But then each row of the output is a sum to which all four warps contribute. They must write their partial results to shared memory, meet at a barrier, and add them up: a reduction, through shared memory, at every step. The second kernel divides the queries instead: each warp takes a quarter of the queries against all the keys. Now each row of the output belongs to one warp entirely. The paper: "There is no need for communication between warps."
+
+You will recognise both halves of that from our last chapter, where a long sum divided among workers needed a reduction afterwards, and I ask you to notice which memory this change is about. Not global memory. Shared memory. The first kernel had removed the journeys to global memory, and what was left to remove was traffic *on the chip*. Hold on to that. It is the theme of the second part.
+
+And the backward pass? It is divided the other way: one block to each tile of *keys*, streaming over the queries. That suits the two gradients that belong to keys and values, which each block can gather on the chip and write once. But the third gradient belongs to the queries, and every block has a contribution to make to every query's. So many blocks must add into the same places in global memory. And for that there is exactly one instrument, which we met in our sixth chapter. The paper, in which d Q is the name of the queries' gradient: "We use atomic adds to communicate between different thread blocks to update dQ." You will remember what an atomic addition does not promise. It promises that every addition occurs. It does not promise the order. So the gradient with respect to the queries may differ, in its last bits, from one run to the next; and the package that ships this kernel offers a deterministic backward pass as an option, described in its own documentation as slightly slower and using more memory.
+
+What did the three changes come to? By the paper's measurements, about twice the speed of the first kernel. And against the yardstick it had set itself: on an A one hundred, in the forward pass, up to seventy-three parts in a hundred of the theoretical maximum of the tensor cores.
+
+That figure wants its qualifications, and then its due. It is the author's measure: he counts only the operations of the multiplications, by a formula, and divides by a peak of his own stating. It is the best case and not the typical one. But take it for what it is, and set it beside where we began. The library called twice stood a tenth of the way to the ridge. This kernel, on its author's showing, runs at some seven tenths of the flat.
+
+I owe you one honesty about that. By my own count of bytes, the tiled kernel's intensity is about the number of queries in a tile: a hundred or so, which is still short of the ridge. What carries it the rest of the way is, I believe, the L two cache, serving the keys and values that are read again for every tile of queries; and that is my inference, as it was in our last chapter, which no paper counts. The rate the author measured is the evidence that the kernel gets there.
+
+With that said, the debt of our second chapter is paid: attention has been brought under the flat part of the roof, and not by a faster multiplication. By two memories: the global, which the first kernel cleared, and the shared, which the second did.
+
+### The Bill, So Far
+
+Attention is two multiplications with a softmax between. Between the steps stands a square matrix sixteen times the size of the inputs, in our example, and computed the standard way that matrix crosses global memory four times in the forward pass, and more with a mask and a dropout. The intensity of the whole, by my count, is about half the head dimension: some thirty operations per byte, against a ridge point of three hundred. Each multiplication is solved. The traffic is in the seams, and no library call can remove a seam.
+
+The remedy is to compute the square matrix a tile at a time and never to set it down. What makes that possible is the online normalizer of our sixth chapter with one thing added: beside the maximum and the sum, each query carries its partial output, and when the maximum rises all that is carried is scaled down by one factor. The result is exact.
+
+The first kernel, of two thousand and twenty-two, tiled and fused, and the row its paper prints is the thesis of this course: more operations, a ninth of the traffic, a sixth of the time.
+
+The backward pass does not keep the matrix of weights. It keeps one number a row and computes the weights again: five multiplications where there were four, and a thousand numbers kept where there were a million. Against a kernel that keeps the matrix it is a little slower backwards, and its authors say so. What it buys is memory, and with memory, length.
+
+The second kernel, of two thousand and twenty-three, turned the loops round, which took what each query carries out of global memory and otherwise left that traffic as it was. The carried things now stay on the chip, and one long sequence fills the device; it divided queries and not keys among the warps, so that nothing need pass between them through shared memory; and it removed a multiplication a tile from the part of the kernel that is not multiplication. Its backward pass adds into the queries' gradient atomically, and so is not bit for bit repeatable unless asked to be. By its author's measure it reaches seven tenths of the peak of an A one hundred's tensor cores.
+
+That was the state of things in two thousand and twenty-three, and it is where this first part stops. Then came a device with faster tensor cores, and the same kernel, run on it unchanged, used a third of what the device could do. Here is the question to carry into the second part. If the bytes are where they should be, and the multiplications are on the tensor cores, what is left to be slow?
+
+*— End of Chapter Eight, the first part.*
+
+## Episode 9 — Chapter Eight, the second part — Attention as a Kernel
+
+*Warp and Weft — An Audio Course in GPU Programming*
+
+### What Is Left to Be Slow
+
+Good day, sir.
+
+We stopped in two thousand and twenty-three, with a question. The square matrix of attention no longer travels to global memory: the first kernel saw to that. Nothing passes between warps through shared memory that need not: the second kernel saw to that. The multiplications are on the tensor cores. By its author's measure the second kernel reached some seven tenths of the peak of an A one hundred. And then that same kernel was run, unchanged, on the next generation of device, the H one hundred, and by the reckoning of the paper that followed it used about a third of what the device could do.
+
+If the bytes are where they should be, and the multiplications are on the tensor cores, what is left to be slow?
+
+Let me set the kernel before you again, since everything today is done to it. Each query carries three things from tile to tile: a maximum, a sum, and a partial output. A tile of keys and values arrives, and there are four moves. The scores: the queries multiplied by the keys. The maximum, which may rise. The rescaling: if it rose, what is carried is scaled down. And the tile's contribution: an exponential for each score, added to the sum, and, times the values, to the partial output. Two multiplications, with a softmax between them, a tile at a time.
+
+Two things are left to be slow, and they are the subject of this second part. The first is waiting: on a device whose arithmetic has grown faster, the time a kernel spends doing one thing while another thing could have been under way is no longer small. The second is everything that is not multiplication. You have heard me say that since our first chapter. By the end of today you will have heard the authors of these kernels say it, in a paper of two thousand and twenty-six, in words very near my own.
+
+Two papers, then. FlashAttention Three, by Shah and five others, of two thousand and twenty-four, written for Hopper, which is the H one hundred's generation. And FlashAttention Four, by Zadouri and five others, of March two thousand and twenty-six, written for Blackwell, the generation after. And one debt, left over from our seventh chapter: warp specialization, which I named there and promised to walk.
+
+### Part Six — A Device with Specialists
+
+Begin with what Hopper has that the A one hundred had not, as the third paper describes it. I take the description from the paper; where it gives figures for the hardware they are its authors' figures and not the maker's, and I shall say so each time.
+
+The device has two specialists. One you know: the tensor cores, which do matrix multiplication and nothing else. The other is new to us. It is called the **Tensor Memory Accelerator**, T M A for short, and it is a unit whose whole business is copying tiles between global memory and shared memory. A thread asks it for a copy, and the unit does the copying. The thread does not.
+
+And both specialists, on this generation, are **asynchronous**. The word is the centre of the paper, so let me fix it. A synchronous operation is one you wait for: the thread issues it and stands still until it is done. An asynchronous operation is one you start. The thread issues it and goes on to something else; later, when it needs the result, it asks whether the result is ready, and waits only if it is not. Until Hopper, the paper says, a multiplication on the tensor cores was of the first kind. On Hopper it is of the second, and so is a copy by the T M A.
+
+One more piece of furniture. On Hopper the tensor cores are driven not by one warp, as in our last chapter, but by four warps together, a hundred and twenty-eight threads. The paper calls that a **warpgroup**, and you will need the word.
+
+Now see what the second kernel was doing on such a device. As the third paper tells it, it was written for a machine on which every thread took its turn at everything: load a tile, wait at the barrier, multiply, do the softmax, load the next. On a device with specialists that can be started and left, a kernel so written leaves the specialists idle for much of the time. The paper's diagnosis is that the second kernel keeps to a simplified, synchronous model, and makes no use of asynchrony in its design. Its figure for the result: thirty-five parts in a hundred of what the H one hundred's tensor cores could do, where an optimized multiplication, it says, reaches eighty or ninety.
+
+So the third kernel changes no byte's journey and saves no operation. What it changes is *when* things happen. That is a new kind of improvement for us, and it needs a new arrangement of the block.
+
+### Part Seven — Warp Specialization
+
+In every kernel of this course so far, all the threads of a block have run the same program. In the tiled multiplication each thread loaded, waited, multiplied, waited. That is the natural way to write a kernel, and on Hopper it is the wrong way, because a thread that is loading cannot be multiplying.
+
+The remedy is a division of labour. Divide the warps of a block into two kinds. Some warps only ever fetch. The others only ever compute. The fetchers are called **producers** and the computers **consumers**, and the arrangement is **warp specialization**. The paper's sentence, in which C T A, for cooperative thread array, is another name for a thread block: "Hardware support for asynchrony allows for warp-specialized kernels, where the warps of a CTA are divided into producer or consumer roles that only ever issue either data movement or computation."
+
+Let me walk it, for one block of the forward pass.
+
+The cast. One block, which owns one tile of queries and will compute one tile of the output. Its warps, in two parties: the producers and the consumers. And between the two parties, in shared memory, a ring of buffers. Each buffer holds one tile of keys and one tile of values. The paper calls each buffer a **stage**. Say there are two. With each stage goes a signal, by which one party tells the other that the stage is full, or that it is free.
+
+The producers move first. They ask the T M A for the tile of queries. Then they ask it for the first tile of keys and values, into the first stage. Then, without waiting for either to arrive, they ask for the second tile, into the second stage. Two stages, both now being filled. For the third tile there is no free stage, and here, for the first time, the producers wait: for the consumers to say that a stage is free.
+
+The consumers, meanwhile. They begin by setting up what each query carries: the maximum, the sum, the partial output, all in registers. They wait for the queries to arrive, and for the first tile of keys.
+
+Then the four moves of the first part, but attend to where each operand comes from. The first multiplication, queries against keys: both operands are read straight out of shared memory by the tensor cores. The softmax moves, in the registers of the consumers: the maximum, the rescaling, the exponentials, the sum. Then the second multiplication, weights against values: the weights from registers, the values from shared memory. And then the consumers say: this stage is free.
+
+At which the producers, who have been waiting for exactly that, ask the T M A for the next tile into the stage just freed. And the consumers turn to the second stage, which has been full for some time.
+
+So the ring turns. The producers are always some tiles ahead, held back only by the number of stages. The consumers never issue a load and so never wait behind one. When the last tile has passed, the consumers divide each partial output by its sum and write the output and the log-sum-exp, the one number a row that is kept for the step backwards, to global memory, once.
+
+Compare the software pipelining of our last chapter, and you will see that this is the same idea given a division of labour. There, every thread fetched for the next round before computing this round, and kept everything twice. Here the fetching has been handed to warps that do nothing else. And one consequence is worth a sentence, because registers were our last chapter's scarcity. A producer needs almost none. Hopper lets a kernel move registers from one warpgroup to another while it runs; and so, by the paper's account, the producers give up some of theirs at the start, and the consumers, who must hold the accumulators, take them.
+
+The idea is older than Hopper; the paper credits it to work of two thousand and eleven, which I have not read. What Hopper added was hardware that makes it pay.
+
+### Part Eight — The Exponential
+
+Warp specialization hides the fetching under the arithmetic. But the arithmetic itself has two parts of very different speed, and the third paper's second idea is to hide the slow part of the arithmetic under the fast.
+
+Here is the paper's sum, and every figure in it is the authors' own. For the H one hundred they take nine hundred and eighty-nine teraflops of half-precision multiplication on the tensor cores. That is not a figure NVIDIA prints; it is the authors', at a stated clock speed; though it is, as it happens, almost exactly the half that this course has taken of NVIDIA's printed figure since its second chapter. And for the exponential? The exponential is done by neither the tensor cores nor the ordinary arithmetic units. It has a unit of its own in each multiprocessor, which the paper calls the multi-function unit and which I shall call the exponential unit. From a figure they attribute to NVIDIA's programming guide, the authors reckon its rate over the whole device at three point nine teraflops. That is about two hundred and fifty times slower.
+
+Now count the work. With a head dimension of a hundred and twenty-eight, the forward pass does five hundred and twelve operations of multiplication for every exponential. So there are five hundred times as many multiplications; but the unit that does the exponentials is two hundred and fifty times slower. Divide the one by the other. The exponentials take half as long as all the multiplications together.
+
+Stop on that, sir, because it is our sixth chapter's claim with a number attached. The softmax is one exponential for each element of the square matrix. Counted as operations it is one part in five hundred of the kernel. Counted as time, on this device and by that sum, it is one part in three. And every time the tensor cores get faster and the exponential unit does not, the fraction grows.
+
+What is to be done? The exponential is performed by one unit and the multiplication by another, and the two units can work at once. The paper: "Since the exponential is performed by a separate hardware unit (the multi-function unit), ideally we'd want the exponential calculation to be scheduled when the Tensor Cores are performing the matmul." But in the kernel as I walked it they do not work at once. The consumers multiply, then do the softmax, then multiply. While they do the softmax the tensor cores stand idle; while the tensor cores work, the exponential unit does.
+
+So give the block two warpgroups of consumers, each with a tile of queries of its own, and set them out of step. While the first warpgroup is multiplying, the second is doing its softmax. Then they change places: the second multiplies, the first does its softmax. The tensor cores are now never left waiting for a softmax; the exponential unit, which on this card needs only half the time, has room to spare. The paper calls this **ping-pong scheduling**, and it is arranged with barriers: the multiplications of the one warpgroup are made to go before those of the other, and the rest follows.
+
+Is it as tidy as that in practice? The authors say not, and give the gain all the same: in one arrangement, from five hundred and seventy teraflops to between six hundred and twenty and six hundred and forty.
+
+There is a second overlap, inside a single warpgroup, and I give it briefly because of how it ends. Within one warpgroup's loop, the softmax of a tile must wait for the first multiplication of that tile, and the second multiplication must wait for the softmax. But nothing prevents the first multiplication of the *next* tile from being started early, to run during this tile's softmax. The price is an extra tile of scores, held in registers, and the paper names the price as our last chapter would: register pressure, and a contest with the wish for larger tiles. The authors then tried carrying the idea one stage further. It ran slower. The compiled code showed that the compiler had declined to interleave the instructions as they intended, and the paper reports the failure in a sentence I commend to anyone who writes these things: "It's not clear why the compiler chooses to reorder instructions in this way."
+
+The results, with their arrangements. On an H one hundred, with the clock held at a stated speed, one arrangement of sequence and heads, and not the arrangement of a moment ago, though the first figure happens to be the same. With the pipeline inside a warpgroup, but without warp specialization: five hundred and seventy teraflops. With warp specialization, but without that pipeline: five hundred and eighty-two. With both: six hundred and sixty-one. At best, in the forward pass: seven hundred and forty, which is seventy-five parts in a hundred of the authors' own peak. Between one and a half and twice the speed of the second kernel on the same card.
+
+Three things besides, each in a sentence. The backward pass gets a third kind of warp. You will recall that many blocks must add atomically into the gradient of the queries; on Hopper one warp of each block is given that task and nothing else, so that waiting for a turn at an address does not hold up the multiplications. Next, the tensor cores of Hopper will also multiply in an eight-bit floating format, at twice the rate again, the paper says; the paper uses it for the forward pass only, and gives two techniques for keeping the error down, which belong to a later chapter on the formats. And last: the vendor had not been idle. NVIDIA's own library of network kernels, which is called cuDNN, had by then an attention kernel for Hopper, closed to inspection and by the paper's account itself an implementation of the second FlashAttention, which by the paper's charts was already faster than the second FlashAttention on that card; the third paper claims to pass it only for sequences of a thousand tokens and more.
+
+### Part Nine — Asymmetric Scaling
+
+The fourth paper is of March two thousand and twenty-six, and is written for Blackwell, the generation that followed Hopper. Its title names the idea: algorithm and kernel pipelining co-design for **asymmetric hardware scaling**. I shall read you what its authors mean by that, in their own sentences, because they are sentences I could have wished to write.
+
+"However, this evolution is asymmetric: while matrix multiplication units scale aggressively, other functional units such as memory bandwidth and specialized compute units scale more slowly, creating increasingly unbalanced hardware pipelines that demand careful algorithmic co-design."
+
+And: "This imbalance shifts the performance bottleneck away from matrix multiplication toward shared memory traffic and non-matmul operations like softmax."
+
+There, in their words, is the thesis of this course. In mine: on a GPU the multiplication is the solved part; performance is decided by where the bytes are, and by everything that is not multiplication. They say it of one generation and of a trend. I have been saying it of the machine.
+
+Their figures for it, which again are the authors', drawn from documents of NVIDIA's that I have not read and from other people's measurements. From Hopper to Blackwell the rate of the tensor cores doubled. The rate of the unit that does exponentials did not change. And the rate at which shared memory can be read did not change.
+
+Then they do something you will recognise. They draw a roofline. But it is not the roof of our second chapter, with global memory along the slope. It is a roof of the units inside one multiprocessor: for one tile of the work, how many clock cycles does each unit need? Take a tile of a hundred and twenty-eight queries against a hundred and twenty-eight keys, at a head dimension of a hundred and twenty-eight. By their formulas, which the bench has reproduced: the tensor cores need a thousand and twenty-four cycles. Shared memory, to deliver the operands, seven hundred and sixty-eight. And the exponential unit: a thousand and twenty-four.
+
+On Hopper the exponentials took half as long as the multiplications. On Blackwell, by the authors' own analysis, which they call a simplified one, they take *as long*. The tensor cores doubled, and the softmax, which nobody would have called the expensive part, drew level with both multiplications together.
+
+What does the fourth kernel do about it? Four things in the forward pass, and I shall give each its reason.
+
+First, the accumulators leave the registers. Blackwell has a new memory on the chip, beside shared memory, which the paper calls **tensor memory**: the tensor cores write their results into it directly, and no thread's registers are spent on holding them. You will remember the chain of our last chapter, which began with registers full of accumulators. The paper says of tensor memory: "This alleviates the extreme register pressure that plagued Hopper kernels and enables larger tile sizes."
+
+Second, more specialists. Where the third kernel had producers and consumers, the fourth has four warpgroups. One drives the tensor cores and the loads. Two do the softmax, with a thread to each row, out of step with one another as before. And one, which the paper calls the correction warpgroup, does nothing but the rescaling of the partial output, so that the rescaling is out of everybody else's way.
+
+Third, and this is the one I like best: the exponential itself. If the unit that does exponentials is the narrow place, do some of the exponentials somewhere else. The authors compute a share of them, between a tenth and a quarter, not on the exponential unit at all but in software, on the ordinary multiply-and-add units, by a polynomial; while the exponential unit does the rest. Why not all of them? Because the polynomial has a price, which the paper states: more registers, and a longer wait for each answer; do them all so and the registers overflow. So two units now share the work that one did. And the error of the polynomial? Larger than the hardware's, they report; but smaller than the rounding of the format the result is about to be stored in, and so invisible.
+
+Fourth, the rescaling, done less often. Recall the third move of the four: when the maximum rises, multiply the partial output by a factor. The fourth kernel rescales only when the maximum has risen by more than a set amount, and otherwise goes on measuring against the old maximum; the division at the end puts everything right. And there is a sentence in that passage which our third chapter might have written: "In practice, to avoid warp divergence, we rescale when any of the threads in the warp needs rescaling."
+
+And the backward pass? There the authors' roof has a different shape, and it is the plainest statement of the whole matter. For the backward pass, by their table, the tensor cores need two thousand five hundred and sixty cycles to a tile. Shared memory needs three thousand three hundred and twenty-eight. The narrowest place in the backward pass of attention, on this device, is not arithmetic and not global memory. It is the traffic through shared memory: the very memory we brought in, three chapters ago, as the fast one.
+
+Their remedy uses a mode of Blackwell in which two blocks act as one larger tile, each holding half of an operand, so that less passes through shared memory. I name it and no more. It has a second benefit that they are careful to name. The atomic additions into the queries' gradient are halved. "Atomic updates introduce nondeterminism and are expensive as they occur in every iteration of the inner loop." For those who need the same bits twice there is a deterministic mode, which takes the additions in a fixed order under a lock; at best, the authors report, it reaches three quarters of the speed of the ordinary backward pass with one block to a tile.
+
+The result, as the paper states it: on a Blackwell card, up to one thousand six hundred and thirteen teraflops, which is about seventy-one parts in a hundred of the peak the authors take for it; and up to one point three times the speed of cuDNN, in the version they first compared with.
+
+Mark that last clause, because the caption of the paper's own figure finishes the story. Since the first release of their kernel, the authors write, newer versions of cuDNN have incorporated many of the paper's techniques, and now perform about as well. And the appendix says how: the authors worked with the vendor's team to put them there.
+
+One last thing about the fourth kernel, in a sentence, for it is a later chapter's subject. It is not written in the language of our kernels at all. The first paper had listed, among its limitations, that every new kind of attention needed a new kernel written by hand in a low-level language. The fourth is written in a language of NVIDIA's embedded in Python, which I shall name when we come to who writes kernels now, and by the authors' table a kernel that took the best part of a minute to compile now takes a few seconds.
+
+### Part Ten — Four Generations, One Lesson
+
+Set the four side by side, as four changes to one bill.
+
+The kernel of two thousand and twenty-two changed the bytes: the square matrix stopped travelling to global memory. That is our second chapter and our fifth.
+
+The kernel of two thousand and twenty-three left those bytes alone. It removed traffic through shared memory between warps, it filled the idle multiprocessors, and it took one operation a tile out of the part that is not multiplication. That is our third chapter and our seventh.
+
+The kernel of two thousand and twenty-four moved nothing fewer times and computed nothing less. It changed when: loads under arithmetic, the exponentials of one warpgroup under the multiplications of another. That is our fourth chapter's lesson, that waiting is the cost, carried inside a block.
+
+And the kernel of two thousand and twenty-six found that on a device whose tensor cores had doubled again, the bill was led by shared memory and by the exponential; and it reduced those. That is our sixth chapter.
+
+Now the figures by which each paper judged itself. Seven tenths of the peak, on an A one hundred. Three quarters, on an H one hundred. Seven tenths, on a Blackwell card. Each is its authors' best case against a peak of their own stating, and they are not to be compared too closely. But look at the pattern and not the decimals. The fraction did not rise. Twice the tensor cores were made faster, and twice the kernel had to be rebuilt merely to stay where it was. That, I think, is the true meaning of the word I used in our last chapter. A problem on this machine is not solved once. It is solved again for each device, by attending each time to whatever the faster arithmetic has left behind.
+
+And notice who solves it. The first kernel began from one of NVIDIA's. The third had NVIDIA's closed kernel to beat. Some of the fourth's techniques went into NVIDIA's library with its authors' help. In PyTorch you need not choose among them: one function computes attention, and its documentation lists the second FlashAttention as one of the implementations it will select for you. So attention, too, has become a thing you call. It took four papers.
+
+Where do the two workloads stand in all this? Training has been in every part of it: the backward pass is half of each paper, and it is the half with the memory in it and the half with the atomics. For inference, prefill is the forward kernel exactly as I have walked it: many queries, a square of scores. Decoding is another shape. One new token is one query: a single row of that square, against all the keys the request has gathered. The package's own record of changes has an entry for exactly that case, and another for keys and values kept in pages, as our fifth chapter described them. And the third paper lists, among the things it had not done, optimizing for inference. That shape, and what a kernel must be handed to serve it, is our tenth chapter.
+
+### The Bill
+
+Attention, by the library called twice, writes a square matrix to global memory and reads it back, twice over: four crossings forward, more with a mask and dropout, and more again backward, where the matrix must also be kept. By my count its intensity is some thirty operations per byte, a tenth of the way to the ridge.
+
+The tiled kernel never sets the matrix down. Each query carries a maximum, a sum and a partial output from tile to tile, and scales them down together when the maximum rises. That is the online normalizer with one thing added, and the result is exact. Backward, the kernel keeps one number a row and computes the weights again: five multiplications for four, and a thousand numbers kept for a million.
+
+Then three rebuildings. Turn the loops round, so that what is carried stays in registers and one sequence fills the device; divide the queries among warps, so that nothing need be reduced through shared memory. Divide the warps themselves, into producers that only fetch and consumers that only compute, with a ring of buffers between; and set two parties of consumers out of step, so that one does its exponentials while the other multiplies. And when the tensor cores double again: move the accumulators out of the registers, do part of the exponentials on other units, rescale only when you must; and, backward, cut the traffic through shared memory, which by the authors' reckoning is by then the narrowest place, and halve the atomic additions.
+
+The authors' own measures: seven tenths of the peak, three quarters, seven tenths. The fraction held, and holding it took a new kernel for each device. The faster the arithmetic, the more of the kernel is about everything else.
+
+And the costs, which the papers state and which I have tried not to hide. Recomputing is more arithmetic. Against a kernel that keeps the matrix, the first FlashAttention was a little slower backwards. The queries' gradient is summed atomically, and is repeatable to the bit only at a price. The pipeline of three stages ran slower than that of two: it wanted more registers, and the compiler would not overlap what was meant to overlap, for reasons its authors could not give.
+
+The reading. Dao, Fu, Ermon, Rudra and Re, "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness", of two thousand and twenty-two: read the third section and the second appendix, which has the backward pass. Dao, "FlashAttention Two: Faster Attention with Better Parallelism and Work Partitioning": fourteen pages, and the clearest of the four. Shah and others, "FlashAttention Three: Fast and Accurate Attention with Asynchrony and Low-precision", for warp specialization and the two overlaps. Zadouri and others, "FlashAttention Four: Algorithm and Kernel Pipelining Co-Design for Asymmetric Hardware Scaling", for the roof drawn of units and not of memories. And two pages of Vaswani and others, "Attention Is All You Need", for the function itself.
+
+At the desk you will find the bill of the standard method; the recurrence of the tiled softmax, proved exact, in the form each kernel uses, with the misprint in two of the papers pointed out; the backward pass derived, with the step that spares it a whole row of weights; the ring of buffers traced, and the two parties out of step drawn; and each generation's change set down as a change to the bill. At the bench there are three labs for the device and two for the pencil. One device lab computes attention both ways, the library called twice and a tiled kernel of our own, and weighs what each keeps. One runs the step backwards, recomputing, and counts how many different answers the atomic additions give. One times a production kernel through PyTorch. The pencil labs walk the recurrence on eight numbers, and reproduce the later papers' arithmetic from their own figures.
+
+That is attention. Next time we stay with training, and widen the question that the backward pass raised. Attention declined to keep its largest intermediate, and computed it twice. But a training step keeps a great deal else from its forward pass to its backward. Here is the question to take away. What must the forward pass keep, what does the keeping cost, and when is it cheaper to compute a thing twice than to remember it?
+
+Mind where the bytes are, sir.
+
+*— End of Chapter Eight, the second part.*
 
 # Part Two — The Desk Volume
 
@@ -3795,3 +4104,513 @@ Each entry was read at the page; the entry says in what.
 - ["Notes for Lecture 2 (part 1): Designing fast linear algebra kernels in the presence of memory hierarchies"](https://people.eecs.berkeley.edu/~demmel/cs267/lecture02.html), CS267, University of California at Berkeley, 18 January 1996. Read at the course's page, which carries no byline. Hong and Kung's theorem is cited as these notes cite it; their paper was not read.
 - S. Williams, A. Waterman and D. Patterson, ["Roofline: An Insightful Visual Performance Model for Floating-Point Programs and Multicore Architectures"](https://www2.eecs.berkeley.edu/Pubs/TechRpts/2008/EECS-2008-134.pdf), 2008. Sections 3, 5 and 7 and the appendix, in the PDF. It does not work the matrix multiplication.
 - NVIDIA, *CUDA C++ Best Practices Guide*, Release 12.9, §12.2.3: the passages read for Chapter 5.
+
+## Chapter 8. Attention as a Kernel
+
+*Companion to Chapter Eight, both parts. Attention as the library computes it, and its bill; the softmax taken a tile at a time, proved exact in the form each kernel uses; the backward pass derived, with the identity that spares it a whole row of weights, and the recomputation that spares it the matrix; and four generations of one kernel, each set down as a change to the bill: the bytes in global memory, the traffic through shared memory, the order of events, and the units that are not tensor cores. A row of eight scores is traced through the recurrence, and a block through its producers and consumers.*
+
+In quotations from the four papers their bracketed citation numbers and pointers to figures are omitted without mark, and `%` in an algorithm is written mod.
+
+### 8.1 Part One — Attention, Billed
+
+> **Definition 8.1 (Scaled dot-product attention).** "We compute the dot products of the query with all keys, divide each by $\sqrt{d_k}$, and apply a softmax function to obtain the weights on the values" (Vaswani and others, 2017, §3.2.1). For one head, with $Q$, $K$ and $V$ of $N$ rows (the tokens) and $d$ columns (the head dimension) and $\alpha = 1/\sqrt{d}$: the *scores* $S = \alpha\,QK^{\top}$, an $N \times N$ matrix; the *weights* $P$, the softmax of each row of $S$, $P_{ij} = e^{S_{ij}} / \sum_{k} e^{S_{ik}}$; and the output $O = PV$, $N \times d$. An element occupies $b$ bytes.
+
+The authors expected the library to serve: dot-product attention "is much faster and more space-efficient in practice, since it can be implemented using highly optimized matrix multiplication code". The form in which it was so implemented, from a maker's own page:
+
+> **Kernel — Box 8.1: the standard form, as PyTorch prints it**
+> The last lines of the reference implementation in PyTorch's documentation of `scaled_dot_product_attention` (version 2.15), which says that the function is an "efficient implementation equivalent to the following".
+>
+> ```python
+> attn_weight = query @ key.transpose(-2, -1) * scale_factor
+> attn_weight += attn_bias
+> attn_weight = torch.softmax(attn_weight, dim=-1)
+> attn_weight = torch.dropout(attn_weight, dropout_p, train=True)
+> return attn_weight @ value
+> ```
+>
+> A product whose result is $N \times N$; a mask added, elementwise; a softmax; a dropout; a product. Each line is an operation of its own on an array in global memory.
+
+The FlashAttention paper states the same as its Algorithm 0, in which HBM, high-bandwidth memory, is this volume's global memory: "1: Load $Q$, $K$ by blocks from HBM, compute $S = QK^{\top}$, write $S$ to HBM. 2: Read $S$ from HBM, compute $P = \mathrm{softmax}(S)$, write $P$ to HBM. 3: Load $P$ and $V$ by blocks from HBM, compute $O = PV$, write $O$ to HBM." And its successor: "As most of the operations are bounded by memory bandwidth, the large number of memory accesses translates to slow wall-clock time. Moreover, the required memory is $O(N^2)$ due to having to materialize $S$ and $P$. Moreover, one has to save $P \in \mathbb{R}^{N \times N}$ for the backward pass to compute the gradients" (FlashAttention-2, §2.2).
+
+> **Proposition 8.2 (The standard bill).** By Algorithm 0 the $N \times N$ matrix crosses global memory four times ($S$ written and read, $P$ written and read) and each of $Q$, $K$, $V$, $O$ once: $Q_{\mathrm{bytes}} = b\,(4N^2 + 4Nd)$. The two products perform $W = 4N^2 d$ operations. Hence
+>
+> $$I \;=\; \frac{4N^2 d}{b\,(4N^2 + 4Nd)} \;=\; \frac{d}{b}\cdot\frac{1}{1 + d/N} ,$$
+>
+> which for $N \gg d$ is $d/b$: half the head dimension in half precision.
+
+*Proof.* Each product is of an $N \times d$ by a $d \times N$ matrix or of an $N \times N$ by an $N \times d$: $N^2 d$ multiplications and as many additions each. The crossings are read from the three lines. ∎
+
+| $N = 1024$, $d = 64$, half precision, one head | Bytes | Intensity |
+| --- | --- | --- |
+| the standard form, Algorithm 0 | 8,912,896 | 30.1 |
+| with a mask and a dropout, each a kernel of its own | 17,301,504 | 15.5 |
+| tiled, the loop order of 2023, 32 queries a tile | 8,652,800 | 31.0 |
+| 64 queries a tile | 4,458,496 | 60.2 |
+| 128 queries a tile | 2,361,344 | 113.7 |
+| tiled, the loop order of 2022, 64 keys a tile | 6,819,840 | 39.4 |
+| 128 keys a tile | 3,608,576 | 74.4 |
+
+**Exhibit 8.1.** The forward pass, billed (lab 8c; $W = 4N^2 d = 268{,}435{,}456$ operations in every row; one $N \times N$ matrix is 2,097,152 bytes and one $N \times d$ matrix 131,072, a ratio of $N/d = 16$). The counts are this volume's, from the algorithms as their papers print them; the papers' own statements are Theorem 2 of FlashAttention, quoted below, and Exhibit 8.2. The H100's ridge point for half precision on the tensor cores is about 300 operations per byte, by this volume's halved reading (Exhibit 2.2).
+
+> **Remark 8.3 (The seams).** No tiling inside a product mends this. The first product does $2N^2 d$ operations and must write its $N \times N$ result: taken alone its intensity is $2N^2 d / \bigl(b\,(N^2 + 2Nd)\bigr)$, which is below $2d/b$ however the library computes it, because its output is as large as its work divided by $2d$. The softmax between the products reads and writes $b$ bytes an element for a few operations: an intensity of order one. Each kernel may be at its own best, and the traffic is what passes between them. "This problem is exacerbated by other elementwise operations applied to the attention matrix, such as masking applied to $S$ or dropout applied to $P$" (FlashAttention, §2.2); each, as a kernel of its own, adds a reading and a writing of an $N \times N$ matrix. Figure 1 of that paper draws the time of the standard form in five segments, "Matmul", "Mask", "Softmax", "Dropout", "Matmul", without printing their values.
+
+### 8.2 Part Two — The Softmax a Tile at a Time
+
+The products can be tiled (Chapter 7). The obstacle is between them: "Softmax couples columns of K, so we decompose the large softmax with scaling" (FlashAttention, §3.1, citing among others Milakov and Gimelshein, whose online normalizer is Chapter 6's). Fix one query, with scores $s_1, \dots, s_N$ against the keys and the values $v_1, \dots, v_N \in \mathbb{R}^d$; its row of the output is $o = \sum_k e^{s_k} v_k \big/ \sum_k e^{s_k}$. Let the keys arrive in tiles $T_1, \dots, T_J$, any partition of $\{1, \dots, N\}$ taken in any order.
+
+> **Definition 8.4 (What a query carries).** A *maximum* $m$, a *sum* $\ell$ and a *partial output* $\tilde{o} \in \mathbb{R}^d$, begun as $m_0 = -\infty$, $\ell_0 = 0$, $\tilde{o}_0 = 0$, and brought up to date at tile $T_j$ by
+>
+> $$m_j = \max\bigl(m_{j-1},\ \max_{k \in T_j} s_k\bigr), \qquad r_j = e^{m_{j-1} - m_j},$$
+>
+> $$\ell_j = r_j\,\ell_{j-1} + \sum_{k \in T_j} e^{s_k - m_j}, \qquad \tilde{o}_j = r_j\,\tilde{o}_{j-1} + \sum_{k \in T_j} e^{s_k - m_j}\, v_k ,$$
+>
+> with $r_1 = 0$. This is the recurrence as FlashAttention-4 prints it (§3.1.4): "The rescaling factor $e^{m_{j-1} - m_j}$ ensures numerical stability by renormalizing previous results when larger values are encountered."
+
+> **Theorem 8.5 (The tiled softmax is exact).** After tile $T_j$, writing $U_j = T_1 \cup \dots \cup T_j$,
+>
+> $$m_j = \max_{k \in U_j} s_k, \qquad \ell_j = \sum_{k \in U_j} e^{s_k - m_j}, \qquad \tilde{o}_j = \sum_{k \in U_j} e^{s_k - m_j}\, v_k .$$
+>
+> Consequently $\tilde{o}_J / \ell_J = o$. Moreover no exponent in the recurrence is positive, $r_j \le 1$, and $\ell_j \ge 1$ for $j \ge 1$.
+
+*Proof.* By induction on $j$; for $j = 1$ the sums over $U_0$ are empty and $r_1 = 0$. The claim for $m_j$ is immediate. For $k \in U_{j-1}$, $r_j\, e^{s_k - m_{j-1}} = e^{s_k - m_j}$, so $r_j \ell_{j-1}$ and $r_j \tilde{o}_{j-1}$ are the sums over $U_{j-1}$ taken against the new maximum, and the tile's own terms complete them. At the end the common factor $e^{-m_J}$ cancels from the quotient. Every exponent is $s_k - m_j$ with $k \in U_j$, or $m_{j-1} - m_j$: none is positive. The key that attains the maximum contributes $e^{0} = 1$ to $\ell_j$. ∎
+
+> **Remark 8.6 (Three forms of one recurrence).** (a) *Normalized at every step* (FlashAttention, 2022, Algorithm 1, line 12): the kernel carries $o_j = \tilde{o}_j / \ell_j$, and its update, $o_j = \ell_j^{-1}\bigl(\ell_{j-1}\, r_j\, o_{j-1} + \sum_{k \in T_j} e^{s_k - m_j} v_k\bigr)$, is Definition 8.4 divided through. (b) *Normalized once* (FlashAttention-2 onward): "Only at the every end of the loop do we scale the final $\tilde{O}^{(\mathrm{last})}$ by $\mathrm{diag}(\ell^{(\mathrm{last})})^{-1}$ to get the right output" (§3.1; the spelling is the paper's). (c) The pair $(m, \ell)$ alone is Milakov and Gimelshein's operation on pairs (Chapter 6); what attention adds is the third quantity, scaled by the same factor. *A caution*: as printed, FlashAttention-2's Algorithm 1 (line 10) and FlashAttention-3's Algorithm 1 (line 21) carry the factor with an inverse, $\mathrm{diag}(e^{m^{(j-1)} - m^{(j)}})^{-1}$, which would multiply the carried output by a number at least one; the right-hand side that FlashAttention-2 itself states for its two-tile example, and FlashAttention-4's §3.1.4, agree with Definition 8.4. Lab 8c shows what the printed form gives.
+
+> **Proposition 8.7 (Any reference will do).** Let $c_1, c_2, \dots$ be any real numbers, and replace $m_j$ by $c_j$ throughout Definition 8.4 (with $r_j = e^{c_{j-1} - c_j}$, $r_1 = 0$). Then $\ell_j = \sum_{k \in U_j} e^{s_k - c_j}$ and $\tilde{o}_j = \sum_{k \in U_j} e^{s_k - c_j} v_k$, and $\tilde{o}_J / \ell_J = o$ still. If $c_j \ge m_j - \tau$ for all $j$, every term is at most $e^{\tau}$.
+
+*Proof.* The induction of Theorem 8.5 used of $m_j$ only that it is the same number in every term. ∎
+
+The maximum is chosen for the reference so that nothing overflows, not because the answer needs it. FlashAttention-4 uses the latitude (§3.1.4): "Rescaling is only necessary when $m_j > m_{j-1}$" and "We can tolerate some 'slack' in the rescaling: only rescale when $m_j - m_{j-1} > \tau$, where $\tau$ is a threshold (typically set to $\log_2(256) = 8.0$, corresponding to a rescaling factor of 256.0)"; "When $m_j - m_{j-1} \le \tau$, we skip updating $m$ and continue using $m_{j-1}$." The $m$ of those lines is thus the carried reference, the $c$ of Proposition 8.7, and not the true maximum: it is moved up whenever the scores exceed it by more than $\tau$, and so never lags by more. The kernel works in powers of two. "In practice, to avoid warp divergence, we rescale when any of the threads in the warp needs rescaling."
+
+> **Trace — Box 8.2: one row of eight scores, a tile at a time**
+> The cast: one query; eight keys in two tiles of four, with scores $(1, 3, 2, 0 \mid 5, 4, 6, 2)$ and, for values, the numbers 1 to 8 ($d = 1$). The plain formula gives $o = 6.235175$, and the logsumexp of the row is $6.469284$. Computed by lab 8c.
+>
+> 1. *Begin.* $m = -\infty$, $\ell = 0$, $\tilde{o} = 0$.
+> 1. *The first tile.* Its largest score is 3: $m = 3$. Nothing is carried yet, so nothing is rescaled. The four exponentials $e^{s_k - 3}$ sum to $\ell = 1.553002$; weighted by the values they sum to $\tilde{o} = 3.438122$. (So far $\tilde{o}/\ell = 2.213856$, the output for the first four keys alone: what the form of 2022 carries.)
+> 1. *The second tile: the maximum.* Its largest score is 6, more than 3: the maximum rises.
+> 1. *The rescaling.* $r = e^{3 - 6} = 0.049787$. Both carried quantities are multiplied by it.
+> 1. *The contribution.* The four exponentials $e^{s_k - 6}$ are added: $\ell = 1.598850$, $\tilde{o} = 9.969108$, $m = 6$.
+> 1. *The end.* $\tilde{o}/\ell = 6.235175$, and $m + \log \ell = 6.469284$.
+> 1. *The same with slack* ($\tau = 8$, Proposition 8.7). The rise of 3 is not more than $\tau$: the reference stays at 3, nothing is rescaled, and the second tile's exponentials are of $s_k - 3$, the largest $e^{3} = 20.0855$. Then $\ell = 32.113756$ and $\tilde{o} = 200.234887$, each $e^{3}$ times the value above, and their quotient is $6.235175$ still.
+> 1. *The same as misprinted.* With the factor inverted, the carried output is multiplied by $20.0855$ and not by $0.049787$: $\tilde{o} = 78.854458$, and $\tilde{o}/\ell = 49.319492$, which is larger than every value in the row and so not a weighted mean of them at all. Had the largest score stood in the first tile the factor would have been one either way, and the misprint harmless: a test whose maximum never rises does not catch it.
+
+### 8.3 Part Three — The First Kernel
+
+"We argue that a missing principle is making attention algorithms IO-aware—accounting for reads and writes between levels of GPU memory"; "Our main goal is to avoid reading and writing the attention matrix to and from HBM. This requires (i) computing the softmax reduction without access to the whole input (ii) not storing the large intermediate attention matrix for the backward pass" (FlashAttention, abstract and §1). The paper's two techniques are tiling, by the recurrence above, and recomputation (Part Four): "We apply two established techniques (tiling, recomputation) to overcome the technical challenge of computing exact attention in sub-quadratic HBM accesses." They are carried out by *kernel fusion*: "Tiling enables us to implement our algorithm in one CUDA kernel, loading input from HBM, performing all the computation steps (matrix multiply, softmax, optionally masking and dropout, matrix multiply), then write the result back to HBM."
+
+**The procedure, as printed in 2022.** With on-chip memory of size $M$ the paper takes tiles of $B_c = \lceil M/(4d) \rceil$ keys and $B_r = \min(\lceil M/(4d) \rceil, d)$ queries, and loops *outside* over the tiles of $K$ and $V$ and *inside* over the tiles of $Q$: "Load $K_j$, $V_j$ from HBM to on-chip SRAM"; then for each tile of queries, "Load $Q_i$, $O_i$, $\ell_i$, $m_i$ from HBM to on-chip SRAM", compute on the chip, and write $O_i$, $\ell_i$, $m_i$ back to HBM. What each query carries therefore lives in global memory and is fetched and written at every step. (In these papers a *block* is a tile, never a thread block, and SRAM is shared memory.)
+
+**What the paper proves.** "Theorem 1. Algorithm 1 returns $O = \mathrm{softmax}(QK^{\top})V$ with $O(N^2 d)$ FLOPs and requires $O(N)$ additional memory beyond inputs and output." Its proof of correctness is the induction of Theorem 8.5, over all rows at once and in the normalized form. "Theorem 2. Let $N$ be the sequence length, $d$ be the head dimension, and $M$ be size of SRAM with $d \le M \le Nd$. Standard attention (Algorithm 0) requires $\Theta(Nd + N^2)$ HBM accesses, while FlashAttention (Algorithm 1) requires $\Theta(N^2 d^2 M^{-1})$ HBM accesses." The more that is held close, the less is fetched: Chapter 7's rule, with $M$ in the place of the tile.
+
+| Forward and backward together | Standard | FlashAttention |
+| --- | --- | --- |
+| GFLOPs | 66.6 | 75.2 |
+| HBM R/W (GB) | 40.3 | 4.4 |
+| Runtime (ms) | 41.7 | 7.3 |
+
+**Exhibit 8.2.** The paper's own measured row (FlashAttention, Figure 2, left): "Forward + backward runtime of standard attention and FlashAttention for GPT-2 medium (seq. length 1024, head dim. 64, 16 heads, batch size 64) on A100 GPU. HBM access is the primary factor affecting runtime." More operations, by this volume's division $1/9.2$ of the traffic and $1/5.7$ of the time. The paper does not say how the first two rows were obtained.
+
+> **Remark 8.8 (Which gain is whose).** The paper has several speed-ups for several arrangements: "up to 7.6x on GPT-2" (Figure 1, arrangement not stated); Exhibit 8.2; "up to 3$\times$ faster than the PyTorch implementation" in its benchmark by sequence length. And tiling and fusion can be told apart: "We generally see 2-4$\times$ speedup, and we see more speedup when using dropout and masking due to kernel fusion" (Appendix E.5). In its benchmark tables (one A100, 8 heads of 64, batch 16, half precision; read in small type) forward and backward together at $N = 1024$ take 3.67 ms against 2.29 with neither mask nor dropout, and 8.29 against 2.55 with both. The kernel was not written from nothing: "Our implementation uses Apex's FMHA code […] as a starting point", a fused attention kernel of NVIDIA's. Nor does the paper claim the two techniques: "both FlashAttention and Rabe and Staats operate on blocks of the attention matrix using the well-established technique of tiling (or softmax scaling). To reduce the memory footprint, both methods avoid storing the large attention matrix in the forward pass and recompute it in the backward pass" (Appendix B.5; Rabe and Staats was not read for this volume). What it claims is the purpose and three particulars: it "focuses on reducing memory accesses" where the earlier work "focuses on the reducing the total memory footprint" and "is around the same speed or slightly slower than standard attention"; it "incrementally updates the output […] after processing each block, so only one copy of the output is needed"; and it "simplifies the backward pass analytically".
+
+> **Proposition 8.9 (The tiled bill, by this volume's count).** In the loop order of 2023 (outside over tiles of $B_r$ queries, what is carried kept on the chip), a forward pass reads $Q$ once and $K$ and $V$ once for every tile of queries, and writes $O$ and one number a row: $b\,\bigl(Nd + 2Nd\,(N/B_r) + Nd + N\bigr)$ bytes. For long sequences that is $2bN^2 d / B_r$, and $I \to 2B_r / b$: the number of queries in a tile, in half precision. In the loop order of 2022 (outside over tiles of $B_c$ keys, what is carried kept in global memory) it is $b\,\bigl(2Nd + (N/B_c)(3Nd + 4N) + Nd + 2N\bigr)$, the last two terms being what is carried, set in global memory before the loops.
+
+By this count (Exhibit 8.1) the bytes fall by a factor of at most four at these tiles, not nine; at a tile of 32 queries and a head dimension of 64 they do not fall at all, the ratio being $2B_r/d$; and an intensity near $B_r$ is still short of 300. Three things stand between the count and the measurements, of which the papers state the first two. The nine-fold figure of Exhibit 8.2 is forward and backward together, with mask and dropout, by a method not stated. The re-reading of $K$ and $V$, which for one head are small, need not be paid at global memory's price: FlashAttention-2 sets the question aside ("As the L2 cache is not directly controllable by the programmer, we focus on the HBM and SRAM"), and FlashAttention-4 schedules for the cache ("mainloop KV loads won't hit in L2 cache"; "can thrash the L2 cache if they exceed its capacity"); that the re-reads are in practice served by the L2 cache is this volume's inference, as in Chapter 7, and no paper counts it. And the standard form's cost was never only bytes per operation in the aggregate: it was whole kernels that are memory bound and multiply nothing (Remark 8.3).
+
+> **Kernel — Box 8.3: a tiled attention, forward**
+> The kernel of lab 8a, its comments abridged. One thread block to a tile of `BR` queries, one thread to a query, in the loop order of 2023; launched over a grid of $N/\mathtt{BR}$ blocks of `BR` threads, $N$ a multiple of both tiles. It is a teaching kernel: its products are scalar loops, and a thread keeps its partial output in a local array of `D` numbers.
+>
+> ```cuda
+> #ifndef D
+> #define D 16
+> #endif
+> #ifndef BR
+> #define BR 32
+> #endif
+> #ifndef BC
+> #define BC 32
+> #endif
+> // One thread block computes BR rows of the output; one thread a row.
+> // Launch: grid (n / BR), block (BR). n a multiple of BR and of BC.
+> extern "C" __global__
+> void attention_tiled(const float* q, const float* k, const float* v,
+>                      float* o, float* lse, int n, float scale)
+> {
+>     __shared__ float qs[BR][D];
+>     __shared__ float ks[BC][D];
+>     __shared__ float vs[BC][D];
+>     int t = threadIdx.x;
+>     int row0 = blockIdx.x * BR;
+>     for (int i = t; i < BR * D; i += BR)
+>         qs[i / D][i % D] = q[row0 * D + i];
+>     float m = -3.402823466e+38f, l = 0.0f;
+>     float acc[D];
+>     for (int c = 0; c < D; ++c) acc[c] = 0.0f;
+>     __syncthreads();                                // the tile of Q is whole
+>     for (int j0 = 0; j0 < n; j0 += BC) {
+>         for (int i = t; i < BC * D; i += BR) {
+>             ks[i / D][i % D] = k[j0 * D + i];
+>             vs[i / D][i % D] = v[j0 * D + i];
+>         }
+>         __syncthreads();
+>         float s[BC];
+>         float mt = m;
+>         for (int j = 0; j < BC; ++j) {
+>             float dot = 0.0f;
+>             for (int c = 0; c < D; ++c) dot += qs[t][c] * ks[j][c];
+>             s[j] = dot * scale;
+>             mt = fmaxf(mt, s[j]);
+>         }
+>         float r = expf(m - mt);          // the rescaling factor, at most one
+>         l *= r;
+>         for (int c = 0; c < D; ++c) acc[c] *= r;
+>         for (int j = 0; j < BC; ++j) {
+>             float p = expf(s[j] - mt);
+>             l += p;
+>             for (int c = 0; c < D; ++c) acc[c] += p * vs[j][c];
+>         }
+>         m = mt;
+>         __syncthreads();
+>     }
+>     for (int c = 0; c < D; ++c) o[(row0 + t) * D + c] = acc[c] / l;
+>     lse[row0 + t] = m + logf(l);
+> }
+> ```
+>
+> The running maximum begins at the most negative finite number, so that the first factor is $e^{-\infty} = 0$ applied to zeros. The three barriers are those of Chapter 7: the tile of queries whole; each tile of keys and values whole; every thread done with a tile before the next is loaded. It writes the output and the logsumexp, once.
+
+**Exhibit 8.3.** *Awaiting the device run.* Lab 8a computes one head's forward pass two ways: by the library called twice with a softmax kernel between, the two $N \times N$ arrays held in global memory; and by the kernel of Box 8.3. It asserts that both agree with the host; that a row whose largest score is large enough to overflow an unguarded exponential is computed rightly, whether that score arrives in the last tile or in the first (a kernel that took each tile's own maximum would survive the one and not the other); and that a change made to the values on the device changes both outputs as the host predicts. It reports what each form holds in global memory, which is the ordering the chapter derives; says plainly that at its own tile of 32 queries and head dimension of 64 the kernel of Box 8.3 asks global memory for as many bytes as the standard form (Exhibit 8.1), so that what it shows is what is held and not what is fetched; and reports the time of each *without* an expectation: the standard form's two products are the library's, on its best kernels, and Box 8.3 is a teaching kernel of scalar loops with one thread to a row, where the papers' kernel is built on the tensor cores. Its bill, moreover, does not count the thread's own arrays: if the compiler keeps them in local memory and not in registers, every access to them is a journey (Chapter 5), and the lab reports what the device will say of where they went.
+
+### 8.4 Part Four — The Step Backwards
+
+Let $\varphi$ be a scalar loss and write $G = \partial\varphi/\partial O$, and $dX$ for $\partial\varphi/\partial X$.
+
+> **Lemma 8.10 (The softmax, backwards).** If $p = \mathrm{softmax}(s)$ then $\partial p_j / \partial s_k = p_j(\delta_{jk} - p_k)$, so that a gradient $dp$ with respect to $p$ gives $ds_k = p_k\bigl(dp_k - \sum_j p_j\, dp_j\bigr)$.
+
+> **Proposition 8.11 (The backward pass of attention).** With $S = \alpha\,QK^{\top}$, $P$ the row-wise softmax of $S$, and $O = PV$:
+>
+> $$dV = P^{\top} G, \qquad dP = G\,V^{\top}, \qquad dS_{ij} = P_{ij}\,(dP_{ij} - D_i), \qquad dQ = \alpha\, dS\, K, \qquad dK = \alpha\, dS^{\top} Q ,$$
+>
+> where $D_i = \sum_j P_{ij}\, dP_{ij} = g_i \cdot o_i$, the dot product of row $i$ of $G$ with row $i$ of $O$.
+
+*Proof.* $O = PV$ is linear in each factor, whence $dV$ and $dP$. Lemma 8.10, row by row, gives $dS$ with $D_i = \sum_j P_{ij}\, dP_{ij}$; and $dP_{ij} = g_i \cdot v_j$, so $D_i = g_i \cdot \sum_j P_{ij} v_j = g_i \cdot o_i$. $S$ is linear in $Q$ and in $K$, whence the last two. ∎
+
+The identity for $D_i$ is what makes a tiled backward pass possible: "we use Eq. (4) to compute $D_i = P_{i:}^{\top} dP_{i:}$ without reducing over $P_{i:}$ and $dP_{i:}$ of size $N$ (they might not fit into SRAM). Instead we can rewrite $D_i = do_i^{\top} o_i$ and compute the dot product between vectors of size $d$" (FlashAttention, Appendix B.4).
+
+**Recomputation.** The standard backward pass (the paper's Algorithm 3) requires $P$ in global memory, kept from the forward pass, and writes two more $N \times N$ matrices, $dP$ and $dS$. "However, by storing the output $O$ and the softmax normalization statistics $(m, \ell)$, we can recompute the attention matrix $S$ and $P$ easily in the backward pass from blocks of $Q$, $K$, $V$ in SRAM. This can be seen as a form of selective gradient checkpointing. While gradient checkpointing has been suggested to reduce the maximum amount of memory required, all implementations (that we know off) have to trade speed for memory. In contrast, even with more FLOPs, our recomputation speeds up the backward pass due to reduced HBM accesses" (§3.1; the spelling is the paper's). From FlashAttention-2 on one number a row is kept, the *logsumexp* $L_i = m_i + \log \ell_i$, and a tile of weights is recomputed with one exponential an element and no running maximum: $P_{ij} = \exp(S_{ij} - L_i)$.
+
+| One head | Standard | Tiled, recomputing |
+| --- | --- | --- |
+| kept from forward to backward | $P$: $N^2$ numbers | $L$: $N$ numbers (2022: $m$ and $\ell$) |
+| $N \times N$ matrices written or read backward | $P$ read twice; $dP$ written, read; $dS$ written, read twice | none |
+| products | 4 | 5: the scores again |
+| operations, by the later papers' formula | $8N^2 d$ | $2.5 \times 4N^2 d$ |
+
+**Exhibit 8.4.** The backward pass, two ways. The crossings are this volume's count of FlashAttention's Algorithm 3 (lab 8c). The formula: "To get the FLOPs of the backward pass, we multiply the forward pass FLOPs by 2.5 (since there are 2 matmuls in the forward pass and 5 matmuls in the backward pass, due to recomputation)" (FlashAttention-2, §4.1).
+
+| Milliseconds, at sequence length | 128 | 256 | 512 |
+| --- | --- | --- | --- |
+| forward: FMHA, FlashAttention | 0.10, 0.08 | 0.29, 0.22 | 1.14, 0.81 |
+| backward: FMHA, FlashAttention | 0.17, 0.20 | 0.52, 0.53 | 1.81, 2.00 |
+| both: FMHA, FlashAttention | 0.27, 0.28 | 0.81, 0.75 | 2.95, 2.81 |
+
+**Exhibit 8.5.** What recomputing costs, against a fused kernel that keeps the matrix (FlashAttention, Table 7: "an A100-SXM4-40GB GPU", "with masking and dropout", "Batch size 64, 16 heads, head dimension 64"). "Generally FlashAttention is slightly faster than FMHA in the forward pass and slightly slower than FMHA in the backward pass. This is because we do not store the attention matrix in the forward pass and recompute it in the backward pass." What is bought is memory: "FlashAttention is up to 20$\times$ more memory efficient than exact attention baselines".
+
+> **Kernel — Box 8.4: a tiled attention, backward**
+> The kernel of lab 8b, its comments abridged. One thread block to a tile of `BC` keys, one thread to a key; launched over a grid of $N/\mathtt{BC}$ blocks of `BC` threads, after a small kernel has formed $D_i = g_i \cdot o_i$ for every row and with `dq` set to zero.
+>
+> ```cuda
+> #ifndef D
+> #define D 16
+> #endif
+> #ifndef BR
+> #define BR 32
+> #endif
+> #ifndef BC
+> #define BC 32
+> #endif
+>
+> // One thread block owns BC keys (columns of the attention matrix); one
+> // thread a key. It streams over the rows in tiles of BR, recomputes
+> // P from the stored logsumexp, keeps dK and dV for its keys on chip,
+> // and adds its share of dQ to global memory atomically.
+> // Launch: grid (n / BC), block (BC). dq must be zero beforehand.
+> extern "C" __global__
+> void attention_backward(const float* q, const float* k, const float* v,
+>                         const float* dout, const float* lse, const float* dvec,
+>                         float* dq, float* dk, float* dv, int n, float scale)
+> {
+>     __shared__ float ks[BC][D];
+>     __shared__ float vs[BC][D];
+>     __shared__ float qs[BR][D];
+>     __shared__ float gs[BR][D];
+>     __shared__ float ls[BR];
+>     __shared__ float ds[BR];
+>     int t = threadIdx.x;
+>     int col0 = blockIdx.x * BC;
+>     for (int i = t; i < BC * D; i += BC) {
+>         ks[i / D][i % D] = k[col0 * D + i];
+>         vs[i / D][i % D] = v[col0 * D + i];
+>     }
+>     float gk[D], gv[D];
+>     for (int c = 0; c < D; ++c) { gk[c] = 0.0f; gv[c] = 0.0f; }
+>     __syncthreads();
+>     for (int i0 = 0; i0 < n; i0 += BR) {
+>         for (int i = t; i < BR * D; i += BC) {
+>             qs[i / D][i % D] = q[i0 * D + i];
+>             gs[i / D][i % D] = dout[i0 * D + i];
+>         }
+>         for (int i = t; i < BR; i += BC) {
+>             ls[i] = lse[i0 + i];
+>             ds[i] = dvec[i0 + i];
+>         }
+>         __syncthreads();
+>         for (int i = 0; i < BR; ++i) {
+>             float sdot = 0.0f, pdot = 0.0f;
+>             for (int c = 0; c < D; ++c) {
+>                 sdot += qs[i][c] * ks[t][c];
+>                 pdot += gs[i][c] * vs[t][c];
+>             }
+>             float p = expf(sdot * scale - ls[i]);
+>             float g = p * (pdot - ds[i]);             // dS
+>             for (int c = 0; c < D; ++c) {
+>                 gv[c] += p * gs[i][c];
+>                 gk[c] += scale * g * qs[i][c];
+>                 atomicAdd(&dq[(i0 + i) * D + c], scale * g * ks[t][c]);
+>             }
+>         }
+>         __syncthreads();
+>     }
+>     for (int c = 0; c < D; ++c) {
+>         dk[(col0 + t) * D + c] = gk[c];
+>         dv[(col0 + t) * D + c] = gv[c];
+>     }
+> }
+> ```
+>
+> The weights are recomputed, one exponential each, from the stored logsumexp. A thread sums the gradients of its own key and its value in a fixed order and writes them once; into the gradient of the queries every thread of every block adds atomically, in whatever order the additions fall. A production kernel reduces within the block first and adds once a block; this one does not.
+
+**Exhibit 8.6.** *Awaiting the device run.* Lab 8b runs the forward kernel of Box 8.3, keeping $O$ and the logsumexp, and then the backward kernel of Box 8.4. It asserts that the three gradients agree with the host's; checks the host's formulas themselves, in double precision, against finite differences; and asserts that the gradients of the keys and of the values, each summed by one thread in a fixed order, are the same bits in every one of ten runs. Of the gradient of the queries, summed by atomic additions, it expects that the ten runs do not all agree in their last bits, and will report it as a finding, which proves nothing, if they do. It also prints what its kernel asks of global memory, and that is *more* than the standard pass: at its own size ($N = 1024$, $d = 32$, single precision) 277,610,496 bytes against 30,408,704, by the lab's count, because Box 8.4 adds to the queries' gradient once for every row, key and column, each addition a read and a write. Reducing within the block and adding once a block would make it 17,563,648. What the kernel shows is what is kept and that recomputing is right, not a saving of traffic.
+
+### 8.5 Part Five — The Second Kernel
+
+FlashAttention-2 (T. Dao, 2023) begins from a measure: "the forward pass only reaches 30-50% of the theoretical maximum FLOPs/s of the device, while the backward pass is even more challenging, reaching only 25-35% of maximum throughput on A100 GPU. In contrast, optimized GEMM can reach up to 80-90% of the theoretical maximum device throughput. Through careful profiling, we observe that FlashAttention still has suboptimal work partitioning between different thread blocks and warps on the GPU, causing either low-occupancy or unnecessary shared memory reads/writes" (§1).
+
+**Fewer operations that are not multiplication.** "As an example, the A100 GPU has a max theoretical throughput of 312 TFLOPs/s of FP16/BF16 matmul, but only 19.5 TFLOPs/s of non-matmul FP32. Another way to think about this is that each non-matmul FLOP is 16$\times$ more expensive than a matmul FLOP" (§3.1; the figures are the author's statement, and agree with NVIDIA's table in Exhibit 7.9). Hence form (b) of Remark 8.6, and one stored number a row.
+
+**The loops turned round.** Outside over tiles of $Q$, inside over tiles of $K$ and $V$; what a tile of queries carries is initialized on the chip, stays there, and is written once. The tiles of queries are then independent: "the outer loop (over sequence length) is embarrassingly parallel, and we schedule them on different thread blocks that do not need to communicate with each other". The first kernel had used "1 thread block to process one attention head", which fills a device only when heads and sequences are many. "These ideas of swapping the order of the loop […] as well as parallelizing over the sequence length dimension were first suggested and implemented by Phil Tillet in the Triton implementation."
+
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+% (a) 2022: K split across warps
+\node[lbl,anchor=west] at (0,34) {(a) FlashAttention: the keys divided};
+\draw (0,8) rectangle (12,28); \node[lbl] at (6,18) {$Q$};
+\node[lbl] at (6,4) {all warps};
+\foreach \i in {0,1,2,3} { \draw (18+\i*8,8) rectangle (26+\i*8,28); }
+\foreach \i/\w in {0/1,1/2,2/3,3/4} { \node[lbl] at (22+\i*8,18) {\w}; }
+\node[lbl] at (34,4) {$K^{\top}$ and $V$, a warp each};
+% (b) 2023: Q split across warps
+\node[lbl,anchor=west] at (70,34) {(b) FlashAttention-2: the queries divided};
+\foreach \i in {0,1,2,3} { \draw (70,8+\i*5) rectangle (82,13+\i*5); }
+\foreach \i/\w in {0/4,1/3,2/2,3/1} { \node[lbl] at (76,10.5+\i*5) {\w}; }
+\node[lbl] at (76,4) {$Q$, a warp each};
+\draw (88,8) rectangle (120,28); \node[lbl] at (104,18) {$K^{\top}$ and $V$};
+\node[lbl] at (104,4) {all warps};
+\end{tikzpicture}
+```
+
+**Exhibit 8.7.** How a block's four warps share a tile (after FlashAttention-2, Figure 3). In (a) every row of the output is a sum to which all four warps contribute: "all warps need to write their intermediate results out to shared memory, synchronize, then add up the intermediate results". In (b) each row belongs to one warp: "There is no need for communication between warps."
+
+**A caution on a name.** The paper calls (a) "the 'split-K' scheme". That is a division among *warps*, and of the tile of keys. Chapter 7's split K is CUTLASS's division of a long sum among *thread blocks*; CUTLASS's name for a division among warps is sliced K.
+
+**The backward pass** is divided the other way, one thread block to a tile of keys, and the gradient of the queries is then common to all: "We thus parallelize over the sequence length dimension as well, and schedule 1 thread block for each column block of the backward pass. We use atomic adds to communicate between different thread blocks to update $dQ$" (§3.2). An atomic sum is not a deterministic one (Chapter 6); the package's `deterministic` option is described as "slightly slower and uses more memory. The forward pass is always deterministic."
+
+**The measure.** "FlashAttention-2 reaches up to 230 TFLOPs/s, 73% of the theoretical maximum TFLOPs/s on A100 GPUs" (§4), forward, "on an A100 80GB SXM4 GPU", the operations counted as "$4 \cdot \mathrm{seqlen}^2 \cdot$ head dimension $\cdot$ number of heads" and divided by the author's 312; backward, "up to 63%". It is the author's measure, of the multiplications alone, at its best case. With it Chapter 2's debt is paid: by Proposition 8.2 the standard form stood at a tenth of the ridge point.
+
+### 8.6 Part Six — A Device with Specialists
+
+The third paper begins where the second stopped: "However, it has yet to take advantage of new capabilities present in recent hardware, with FlashAttention-2 achieving only 35% utilization on the H100 GPU" (FlashAttention-3, abstract). "More fundamentally, FlashAttention-2's algorithm adheres to a simplified synchronous model and makes no explicit use of asynchrony and low-precision in its design. Asynchrony is a result of hardware specialization to accelerate the most important operations in a ML workload: specific hardware units performing matrix multiplication (Tensor Cores) or memory loading (Tensor Memory Accelerator – TMA), separate from the rest of the CUDA cores performing logic, integer, and floating point computation" (§1). "For async memory copy between GMEM and SMEM, Hopper has the Tensor Memory Accelerator (TMA) as a dedicated hardware unit. Furthermore, unlike prior architectures such as Ampere, the Tensor Core of Hopper, exposed via the warpgroup-wide WGMMA instruction, is also asynchronous and can source its inputs directly from shared memory" (§2.2); a *warpgroup* is "4 contiguous warps", and CTA, "cooperative thread array", is the thread block.
+
+### 8.7 Part Seven — Warp Specialization
+
+> **Definition 8.12 (Warp specialization).** From FlashAttention-3, §2.2, which cites work of 2011 that was not read for this volume: "Hardware support for asynchrony allows for warp-specialized kernels, where the warps of a CTA are divided into producer or consumer roles that only ever issue either data movement or computation". CUTLASS's account, read for Chapter 7: "A thread block is partitioned into two sets of warps, producer warp group and consumer warp group."
+
+> **Trace — Box 8.5: one block, its producers and its consumers**
+> After FlashAttention-3, Algorithm 1 ("forward pass without intra-consumer overlapping – CTA view"). The cast: one thread block, owning a tile $Q_i$ of queries; its producer warpgroup and its consumers; in shared memory a ring of $s$ buffers, each a *stage* holding one tile of keys and one of values, with a barrier to each stage by which one party signals the other.
+>
+> 1. *Producers.* "Deallocate predetermined number of registers." "Issue load $Q_i$ from HBM to shared memory."
+> 1. *Producers, for each tile $j$.* "Wait for the $(j \bmod s)$th stage of the buffer to be consumed. Issue loads of $K_j$, $V_j$ from HBM to shared memory at the $(j \bmod s)$th stage of the buffer. Upon completion, commit to notify consumers." For the first $s$ tiles there is nothing to wait for: "issuing TMA loads does not stall on the completion of other loads due to asynchrony".
+> 1. *Consumers.* "Reallocate predetermined number of registers as function of number of consumer warps." Initialize what the queries carry, on the chip. "Wait for $Q_i$ to be loaded in shared memory."
+> 1. *Consumers, for each tile $j$.* "Wait for $K_j$ to be loaded in shared memory." The first product, $Q_i K_j^{\top}$, both operands read from shared memory by the tensor cores.
+> 1. The maximum, the factor, the exponentials and the sum, in registers.
+> 1. "Wait for $V_j$ to be loaded in shared memory." The second product, the weights from registers and the values from shared memory, added to the carried output.
+> 1. "Release the $(j \bmod s)$th stage of the buffer for the producer."
+> 1. *Consumers, at the end.* Divide by the sum, form the logsumexp, and write both to global memory.
+>
+> The producers issue only loads and the consumers only arithmetic. Registers pass from the one to the other: "those warps doing MMAs can obtain a larger share of RMEM than those just issuing TMA (for which only a single thread is needed)".
+
+### 8.8 Part Eight — The Exponential
+
+"As an example, the H100 SXM5 GPU has 989 TFLOPS of FP16 matmul but only 3.9 TFLOPS of special functions such as exponential (necessary for softmax). For the attention forward pass in FP16 with head dimension 128, there are 512x more matmul FLOPS compared to exponential operations, but the exponential has 256x lower throughput, so exponential can take 50% of the cycle compared to matmul" (§3.1). Both rates are the authors': 989 at a clock they fixed at 1830 MHz (it is very nearly half of NVIDIA's printed 1,979, which is this volume's reading too), and 3.9 from "16 operations of special functions […] per streaming multiprocessor (SM) per clock cycle", which they attribute to NVIDIA's programming guide.
+
+> **Proposition 8.13 (The exponential's share).** Let the tensor cores of a multiprocessor perform $T$ operations in a clock cycle and its exponential unit $E$ exponentials. A forward pass at head dimension $d$ performs $4d$ operations of multiplication for each exponential, so that the exponentials take $T/(4dE)$ of the time of the multiplications.
+
+| The authors' rates, a clock a multiprocessor | $T/E$ | $d = 64$ | $128$ | $256$ |
+| --- | --- | --- | --- | --- |
+| Hopper: $T = 4096$ (the fourth paper's figure; the third's own give 4,094), $E = 16$ | 256 | 1.00 | 0.50 | 0.25 |
+| Blackwell, by FlashAttention-4: $T = 8192$, $E = 16$ | 512 | 2.00 | 1.00 | 0.50 |
+
+**Exhibit 8.8.** The time of the exponentials as a fraction of the time of the multiplications, by Proposition 8.13 (lab 8d, from the rates the third and fourth papers state). On the A100 the second paper's ratio of sixteen is of the tensor cores to ordinary single-precision arithmetic, a different comparison, and is not a member of this series.
+
+**Two overlaps.** The first is between warpgroups. "Since the exponential is performed by a separate hardware unit (the multi-function unit), ideally we'd want the exponential calculation to be scheduled when the Tensor Cores are performing the matmul. To do so, we use synchronization barriers (bar.sync instructions) to force the GEMMs (GEMM1 – $PV$ of one iteration, and GEMM0 – $QK^{\top}$ of the next iteration) of warpgroup 1 to be scheduled before the GEMMs of warpgroup 2. As a result, the softmax of warpgroup 1 will be scheduled while warpgroup 2 is performing its GEMMs. Then the roles swap, with warpgroup 2 doing softmax while warpgroup 1 doing GEMMs (hence, 'pingpong' scheduling). […] Though in practice the pingpong scheduling is not as clean as depicted in the figure, we generally find this to improve performance (e.g., from 570 TFLOPS to 620-640 TFLOPS for FP16 forward with head dimension 128 and sequence length 8192)" (§3.1).
+
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\node[lbl,anchor=east] at (-2,14) {warpgroup 1};
+\node[lbl,anchor=east] at (-2,4) {warpgroup 2};
+\draw[lane] (0,14) -- (120,14);
+\draw[lane] (0,4) -- (120,4);
+\foreach \x in {0,48} {
+  \node[act,minimum width=11mm,anchor=west] at (\x,14) {G0};
+  \node[wait,minimum width=23mm,anchor=west] at (\x+12,14) {softmax};
+  \node[act,minimum width=11mm,anchor=west] at (\x+36,14) {G1};
+}
+\foreach \x in {24,72} {
+  \node[act,minimum width=11mm,anchor=west] at (\x,4) {G0};
+  \node[wait,minimum width=23mm,anchor=west] at (\x+12,4) {softmax};
+  \node[act,minimum width=11mm,anchor=west] at (\x+36,4) {G1};
+}
+\node[act,minimum width=11mm,anchor=west] at (12,4) {G1};
+\node[act,minimum width=11mm,anchor=west] at (96,14) {G0};
+\draw[flow] (0,-3) -- (120,-3);
+\node[lbl,anchor=west] at (104,-6) {time};
+\end{tikzpicture}
+```
+
+**Exhibit 8.9.** Two consumer warpgroups out of step (a schematic after FlashAttention-3, Figure 1; drawn with the softmax as long as the two products, which is the fourth paper's case; at the third paper's rates for a head dimension of 128 it is half as long, and the dashed boxes would have room to spare). Shaded: a warpgroup's products on the tensor cores, G0 the scores and G1 the output. Dashed: its softmax, on the other units. Each warpgroup's products fall under the other's softmax. Lab 8d has a toy model of the arrangement, whose ceiling at the third paper's ratio is a factor of 1.5; the paper's own measurement of the scheduling, 570 to 620–640 TFLOPS, is a factor of 1.09 to 1.12.
+
+The second overlap is within one warpgroup: the first product of the next tile is issued before this tile's softmax is done (the paper's Algorithm 2). Its price is the chain of Chapter 7: "Specifically, an extra $S_{\mathrm{next}}$ must be kept in registers, leading to extra register usage of size $B_r \times B_c \times$ sizeof(float) per threadblock. This increased register demand may conflict with using larger block sizes". A third stage was tried: "This algorithm behaves worse than the 2-stage pipelining algorithm"; "SASS code shows that only the first WGMMA is overlapped with softmax, while the second WGMMA is not. It's not clear why the compiler chooses to reorder instructions in this way" (Appendix B.3).
+
+**The measures.** Ablation (Table 2; "non-causal FP16", batch 4, sequence 8448, 16 heads of 128, an "H100 80GB SXM5"): 661 TFLOPs/s; without the overlap of softmax and products, 582; without warp specialization, 570. "FlashAttention-3 reaches up to 740 TFLOPs/s, 75% of the theoretical maximum TFLOPs/s on H100 GPUs", which is of the authors' 989; "around 1.5-2.0$\times$ faster than FlashAttention-2 in the forward pass and 1.5-1.75$\times$ faster in the backward pass"; and "For medium and long sequences (1k and above), FlashAttention-3 even surpasses the speed of a vendor's library (cuDNN – closed source) that has been optimized for H100 GPUs". The backward pass has a third role, "a dQ writer, since we need to accumulate the value of dQ produced by each thread block to the global value of dQ. This dQ accumulation introduces memory contention (many thread blocks writing to the same location) so having a separate warp to handle this (along with asynchrony) will avoid blocking the rest of the warps". The eight-bit format ("the WGMMA instruction can target the FP8 Tensor Cores on Hopper to deliver 2x the throughput per SM when compared to FP16 or BF16") is used in the forward pass alone, with two techniques for its error that are Chapter 11's matter.
+
+### 8.9 Part Nine — Asymmetric Scaling
+
+> **Definition 8.14 (Asymmetric hardware scaling).** "However, this evolution is asymmetric: while matrix multiplication units scale aggressively, other functional units such as memory bandwidth and specialized compute units scale more slowly, creating increasingly unbalanced hardware pipelines that demand careful algorithmic co-design" (FlashAttention-4, §1). And from its §2.2: "This imbalance shifts the performance bottleneck away from matrix multiplication toward shared memory traffic and non-matmul operations like softmax".
+
+The paper's feeds and speeds are its authors', from documents of NVIDIA's that were not read for this volume and from others' measurements: tensor cores at "8192 ops / clock / SM, doubled from 4096 ops / clock / SM of Hopper"; the exponential unit at "16 ops / clock / SM, the same as Hopper"; shared memory read at "128 bytes / clock / SM, the same as Hopper, as measured by microbenchmarking" (a study of Hopper). On them it draws what it calls a roofline, which is of the units within a multiprocessor, in clock cycles a tile, and not Chapter 2's of global memory: "We note that this is a simplified analysis that does not consider all resources in the GPU (e.g., floating point math, register bandwidth, L2 bandwidth). Nevertheless, it can identify bottlenecks."
+
+| Clock cycles for one tile | Forward | Backward |
+| --- | --- | --- |
+| tensor cores | 1,024 | 2,560 |
+| shared memory | 768 | 3,328 |
+| exponential unit | 1,024 | 1,024 |
+
+**Exhibit 8.10.** FlashAttention-4's analysis by unit, for a tile of 128 queries by 128 keys at head dimension 128 (its Tables 1 and 3, reproduced from its formulas by lab 8d). Forward: "the resources are well-balanced". Backward: "Shared memory traffic is the bottleneck, exceeding MMA compute time by approximately 30%".
+
+**Forward.** Four changes. *Tensor memory*: "Blackwell introduces a new memory level called tensor memory (TMEM), a 256 KB on-chip memory per SM specifically designed for storing intermediate results of tensor core operations. […] This alleviates the extreme register pressure that plagued Hopper kernels and enables larger tile sizes." *More roles*: "two softmax warpgroups, one correction warpgroup, and one warpgroup to drive tensor cores and TMA units"; a thread of a softmax warpgroup processes "an entire row", and the correction warpgroup takes the rescaling "out of the critical path". *The exponential shared*: "we implement a software emulation of $2^x$ using floating-point FMA units, which can operate in parallel with MUFU", by $2^x = 2^{\lfloor x \rfloor}\, 2^{x - \lfloor x \rfloor}$ and a polynomial for the second factor, applied "to only a subset of the entries in each softmax row (10–25%)", since "Using emulation for all exponential evaluations would increase register pressure and could cause spills that negate the throughput benefit"; "after rounding to BF16, the errors become nearly indistinguishable". *Rescaling skipped*: Proposition 8.7.
+
+**Backward.** "Even with improved pipelining and with two of the ten GEMM operands resident in tensor memory, shared memory bandwidth still dominates the backward pass." The remedy is a mode in which two thread blocks act as one tile: "each CTA loads and stages half of operand B and keeps only its own accumulator slice". And: "A complementary benefit of this dQ decomposition is that it halves the number of global atomic reductions. Atomic updates introduce nondeterminism and are expensive as they occur in every iteration of the inner loop." A deterministic mode serializes them under a lock, "getting up to 75% the speed of the nondeterministic backward pass of the 1-CTA backward pass".
+
+**The measure, and the vendor.** "FlashAttention-4 reaches up to 1613 TFLOPs/s, approximately 71% of the theoretical maximum TFLOPs/s on B200 GPUs"; "up to 1.3$\times$ faster than cuDNN 9.13". And the caption of its Figure 4: "Since the initial release of our implementation, newer versions of cuDNN have incorporated many of the techniques described in this paper, yielding similar performance to FA4." The kernel is written "entirely in CuTe-DSL, embedded in Python, without any component in CUDA C++", compiling in 2.5 and 1.4 seconds, forward and backward, where the third kernel took 55 and 45 (its Table 4); the first paper had listed as a limitation that its approach "requires writing a new CUDA kernel for each new attention implementation". Chapter 12 returns to that.
+
+### 8.10 Part Ten — Four Generations, One Lesson
+
+| Kernel | Card | What changed in the bill | The authors' best |
+| --- | --- | --- | --- |
+| FlashAttention, 2022 | A100 | bytes in global memory: the $N \times N$ matrix neither written nor kept | (not so measured) |
+| FlashAttention-2, 2023 | A100 | what a query carries, out of global memory; traffic through shared memory between warps; idle multiprocessors; one operation a tile that is not multiplication | 73% of 312 |
+| FlashAttention-3, 2024 | H100 | nothing moved fewer times: loads under arithmetic, one warpgroup's exponentials under another's products | 75% of 989 |
+| FlashAttention-4, 2026 | B200 | the units that are not tensor cores: shared memory's bandwidth and the exponential | 71% of 2,250 |
+
+**Exhibit 8.11.** Each generation as a change to the bill. The last column is each paper's own best forward figure as a fraction of the peak, in teraFLOPS, that its authors take for the card, counting only the products' operations by formula; the three are not measurements of one thing and are not to be compared closely. The second kernel run unchanged on an H100 reached, by the third paper, 35%.
+
+**Who is called.** PyTorch: "There are currently three supported implementations of scaled dot product attention", of which the first named is FlashAttention-2; "Scaled dot product attention attempts to automatically select the most optimal implementation based on the inputs"; "Due to the nature of fusing floating point operations, the output of this function may be different depending on what backend kernel is chosen."
+
+**The two workloads.** Training is the backward pass of every section above. For inference, prefill is the forward kernel as walked; decode is one query against the keys a request has gathered, a single row of $S$. The package's record of changes has "Optimize for inference (iterative decoding) when query has very small sequence length (e.g., query sequence length = 1)" and "Support paged KV cache". Chapter 10 takes that shape up.
+
+**Exhibit 8.12.** *Awaiting the device run.* Lab 8e times PyTorch's `scaled_dot_product_attention` with its fused implementation and with its plain one, forward and forward with backward, at sequence lengths from 512 to 8,192 with the number of tokens held constant, and records the peak memory of each. It rests on PyTorch's documentation alone, and needs PyTorch, which no other lab does.
+
+### 8.11 The Bill
+
+> **The Bill — Box 8.6: attention, one head**
+> Standard, forward: $W = 4N^2 d$; the $N \times N$ matrix across global memory four times; $I \approx d/b$. Tiled, forward: the same $W$; the matrix never in global memory; three quantities carried a query, scaled together by $e^{m_{j-1} - m_j}$; exact. Backward: five products for four, $2.5\,W$ by the papers' formula; $N$ numbers kept for $N^2$; the queries' gradient summed atomically. On Hopper the exponentials take $T/(4dE)$ of the products' time, one half at $d = 128$ by the authors' rates; on Blackwell, as long as the products. There, in the backward pass, shared memory needs 3,328 cycles a tile to the tensor cores' 2,560.
+
+Attention computed by the library called twice writes its largest intermediate to global memory and reads it back, and keeps it for the step backwards. The tiled kernel computes that intermediate a tile at a time and never sets it down; backward, it computes it again. Its three rebuildings changed, in turn, what passes through shared memory, the order in which things happen, and the load on the units that are not tensor cores. By its authors' measures the kernel has stood at about seven tenths of each card's peak, and has had to be rebuilt for each card to stay there.
+
+**The register.** *Debts paid*: attention under the flat part of the roof (Chapter 2); the tile's pattern "with considerable ingenuity added" (Chapter 5); the online normalizer's larger use, and fusion (Chapter 6); warp specialization walked, and why calling the library twice does not serve (Chapter 7). *Debts issued*: what else a training step keeps from its forward pass, and recomputing against storing in general (Chapter 9); attention at decode time (Chapter 10); the eight-bit format's accuracy (Chapter 11); the language the fourth kernel is written in (Chapter 12). *The audio chapter*: 10,454 spoken words, in two parts. *The Bench*: labs 8a (attention two ways), 8b (the step backwards) and 8e (a production kernel) are device labs, authored and unverified — Exhibits 8.3, 8.6 and 8.12 await them; labs 8c (the softmax a tile at a time) and 8d (four generations on paper) are pencil labs, run.
+
+### 8.12 Problems
+
+#### Tier I
+
+> **Problem 8.1 (The standard bill by hand).** One head, $N = 2048$, $d = 128$, half precision. Find (a) the bytes of one $N \times N$ matrix and of one $N \times d$ matrix, and their ratio; (b) the bytes the standard form moves by Algorithm 0, and its operations; (c) its intensity, and what that is of a ridge point of 300.
+
+> **Problem 8.2 (The recurrence by hand).** A query has scores $0$ and $\ln 2$ against a first tile of two keys, whose values are 1 and 2, and scores $\ln 4$ and $\ln 2$ against a second tile, whose values are 3 and 4 ($d = 1$). Carry the maximum, the sum and the partial output through both tiles by Definition 8.4, and check the result against the plain formula.
+
+> **Problem 8.3 (What is kept).** For one head at $N = 8192$, how many numbers does the standard form keep from its forward pass to its backward, and how many does the tiled form keep from FlashAttention-2 on? In bytes, with the matrix in half precision and the logsumexp in single?
+
+#### Tier II
+
+> **Problem 8.4 (Sabotage: the recurrence as misprinted).** Repeat Problem 8.2 with the factor inverted, as two of the papers print it: from the second tile on, multiply the carried output by $e^{m_j - m_{j-1}}$, leaving the sum as Definition 8.4 has it, which is how the papers print it (the first tile as in the Definition, there being nothing yet to scale). (a) What output results? (b) For which rows of scores does the misprinted form give the right answer? (c) What else goes wrong with it on a long row whose maximum rises many times?
+
+> **Problem 8.5 (The first product alone).** (a) Bill the first product, $S = \alpha QK^{\top}$, as a kernel of its own that reads $Q$ and $K$ and writes $S$. What is its intensity for $N \gg d$? (b) Chapter 7 raised a product's intensity by widening its tile. Why does that not help here? (c) What does fusion change in this bill that tiling cannot?
+
+> **Problem 8.6 (Whose gradient needs the atomics).** (a) Derive $D_i = g_i \cdot o_i$ from $D_i = \sum_j P_{ij}\, dP_{ij}$. (b) The backward pass gives one thread block to each tile of keys. Which of $dQ$, $dK$, $dV$ can a block finish by itself, and which is shared among blocks? (c) Had the backward pass given one block to each tile of queries, as the forward pass does, which gradients would then be shared? (d) Which arrangement makes fewer atomic additions?
+
+#### Tier III
+
+> **Problem 8.7 (The exponential's share ($\ast$)).** (a) Prove Proposition 8.13. (b) With the fourth paper's rates for Blackwell, $T = 8192$ and $E = 16$, what is the share at $d = 128$, and at $d = 64$? (c) If a fraction $f$ of the exponentials is computed on other units, at no cost to the tensor cores, what $f$ brings the exponential unit's time at $d = 128$ down to three quarters of the products'? Compare the paper's "10–25%". (d) Two warpgroups are set out of step, each alternating products of duration $g$ with a softmax of duration $e$, and each unit serves one warpgroup at a time. For which $e/g$ can both units be busy all the time?
+
+> **Problem 8.8 (Rescaling with slack ($\ast$)).** A kernel follows FlashAttention-4's rule: it moves its reference $c$ up to the running maximum only when the maximum exceeds $c$ by more than $\tau$. (a) Show from Proposition 8.7 that its output is exact in exact arithmetic. (b) Bound the largest term $e^{s_k - c}$ it can form, and the largest value of the sum $\ell$ for a row of $N$ keys. (c) With $\tau = 8$ in powers of two, how many binary orders of magnitude of a floating-point format's range does the slack consume, and why is that harmless in single precision and to be watched in half? (d) Why does the kernel rescale a whole warp when one of its threads must?
+
+### 8.13 Hints
+
+> **Hint (Problem 8.1).** Proposition 8.2; two bytes an element.
+
+> **Hint (Problem 8.2).** After the first tile the maximum is $\ln 2$; in the second it rises to $\ln 4$, so the factor is one half.
+
+> **Hint (Problem 8.3).** $N^2$ against $N$.
+
+> **Hint (Problem 8.4).** The factor is one when the maximum does not rise.
+
+> **Hint (Problem 8.5).** The output has $N^2$ elements and the work is $2N^2 d$ operations.
+
+> **Hint (Problem 8.6).** $dK$ and $dV$ have a row for each key; $dQ$ has a row for each query.
+
+> **Hint (Problem 8.7).** A tile of $M$ queries by $N$ keys needs $MN$ exponentials and two products of $2MNd$ operations each.
+
+> **Hint (Problem 8.8).** $c \ge m - \tau$ at every step.
+
+### 8.14 Solutions
+
+> **Solution (Problem 8.1).** (a) $2N^2 = 8{,}388{,}608$ bytes and $2Nd = 524{,}288$; the ratio is $N/d = 16$. (b) $2\,(4N^2 + 4Nd) = 35{,}651{,}584$ bytes; $4N^2 d = 2{,}147{,}483{,}648$ operations. (c) $60.2$ operations per byte, a fifth of 300. Doubling the head dimension doubled the intensity and nothing else did.
+
+> **Solution (Problem 8.2).** First tile: $m = \ln 2$; $\ell = e^{0 - \ln 2} + e^{0} = 1.5$; $\tilde{o} = 0.5 \cdot 1 + 1 \cdot 2 = 2.5$. Second tile: $m = \ln 4$, $r = e^{\ln 2 - \ln 4} = 0.5$; $\ell = 0.5 \cdot 1.5 + (1 + 0.5) = 2.25$; $\tilde{o} = 0.5 \cdot 2.5 + (1 \cdot 3 + 0.5 \cdot 4) = 6.25$. Output $6.25 / 2.25 = 25/9$. Plainly: the weights are $1, 2, 4, 2$ over 9, and $(1 + 4 + 12 + 8)/9 = 25/9$.
+
+> **Solution (Problem 8.3).** $N^2 = 67{,}108{,}864$ numbers against $8{,}192$: 134,217,728 bytes (128 MiB) against 32,768 (32 KiB). The first grows as the square of the sequence and the second as the sequence.
+
+> **Solution (Problem 8.4).** (a) The factor is 2 where it should be one half: $\ell = 2.25$ as before, $\tilde{o} = 2 \cdot 2.5 + 5 = 10$, and the output is $40/9$ where $25/9$ is right. It exceeds every value in the row, so it is not a weighted mean of them at all: the first tile's keys are counted four times too heavily against a sum that counts them rightly. (b) Those whose maximum is in the first tile, for then every factor after the first is one. A test on such rows passes the misprinted form. (c) Every rise of the maximum by $\Delta$ multiplies what is carried by $e^{\Delta}$ where it should divide: the carried values grow without bound, and the exponents the maximum was introduced to keep from overflowing overflow.
+
+> **Solution (Problem 8.5).** (a) $2N^2 d$ operations for $b\,(2Nd + N^2)$ bytes: for $N \gg d$, $2d/b$, which is $d$ in half precision. (b) Widening the tile reduces the re-reading of the *inputs*, which are already a small part of this bill; the $N^2$ elements of the output must each be written once whatever the tile, and they are nearly the whole of it. The product is bounded by its output. (c) Fusion removes the output from global memory: the scores are consumed where they are made. That changes the term the tile could not touch.
+
+> **Solution (Problem 8.6).** (a) $dP_{ij} = g_i \cdot v_j$, so $\sum_j P_{ij}\, dP_{ij} = g_i \cdot \sum_j P_{ij} v_j = g_i \cdot o_i$. (b) A block that owns a tile of keys sees every query pass and so completes the rows of $dK$ and $dV$ for its keys; each row of $dQ$ receives a contribution from every block. (c) The reverse: $dQ$ would be finished within a block, and $dK$ and $dV$ would each be shared. (d) One block to a tile of keys shares one $N \times d$ gradient; one block to a tile of queries would share two.
+
+> **Solution (Problem 8.7).** (a) The tile's products take $4MNd/T$ cycles and its exponentials $MN/E$; the quotient is $T/(4dE)$. (b) $8192/(4 \cdot 128 \cdot 16) = 1$; at $d = 64$, $2$. (c) The unit's time becomes $(1 - f)$ of the products': $f = 1/4$, the upper end of the paper's range. (d) Each warpgroup's period is at least $g + e$, in which the two together want the tensor cores for $2g$ and the other units for $2e$. Neither unit can serve more than $g + e$ in that time, so both are busy throughout only if $e = g$. For $e < g$ the tensor cores are the narrower: they can be kept busy all the time, the period stretches to $2g$, and the other units stand idle for part of it. That is the third paper's case at $d = 128$, where $e/g = 1/2$; at the fourth paper's rates $e = g$.
+
+> **Solution (Problem 8.8).** (a) The reference is some sequence $c_j$; Proposition 8.7 holds for any. (b) $s_k - c \le m - c \le \tau$, so each term is at most $e^{\tau}$ and $\ell \le N e^{\tau}$. (c) Eight: terms may reach $2^8$ and the sum $2^8 N$. Single precision has some 127 binary orders above one, and the accumulators are single precision; a result converted to half precision, which has 15, must be divided by the sum before it is narrowed. (d) Because a warp whose threads disagree about a branch executes both sides, each with some threads idle (Chapter 3); rescaling a row whose maximum did not rise by more than $\tau$ is permitted by Proposition 8.7 and costs one multiplication, less than the divergence.
+
+### 8.15 The Reading
+
+Each entry was read at the page; the entry says in what.
+
+- T. Dao, D. Y. Fu, S. Ermon, A. Rudra and C. Ré, ["FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness"](https://arxiv.org/abs/2205.14135), 2022 (arXiv 2205.14135, version 2). All 34 pages, in the PDF; its tables of benchmarks in small type, of which single cells should be read again at the source before they are leaned on.
+- T. Dao, ["FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning"](https://arxiv.org/abs/2307.08691), 2023 (arXiv 2307.08691). All 14 pages. To be read with Remark 8.6 on its printed recurrence.
+- J. Shah, G. Bikshandi, Y. Zhang, V. Thakkar, P. Ramani and T. Dao, ["FlashAttention-3: Fast and Accurate Attention with Asynchrony and Low-precision"](https://arxiv.org/abs/2407.08608), 2024 (arXiv 2407.08608, version 2). The text and appendices, in the PDF.
+- T. Zadouri, M. Hoehnerbach, J. Shah, T. Liu, V. Thakkar and T. Dao, ["FlashAttention-4: Algorithm and Kernel Pipelining Co-Design for Asymmetric Hardware Scaling"](https://arxiv.org/abs/2603.05451), 5 March 2026 (arXiv 2603.05451). All 20 pages. Its hardware figures are its authors'.
+- A. Vaswani and others, ["Attention Is All You Need"](https://arxiv.org/abs/1706.03762), 2017. Pages 1 to 6: the definition.
+- PyTorch, the documentation of `scaled_dot_product_attention` (version 2.15), read at its page through a tool that relays a page in exact fragments, the listing whole; Box 8.1.
+- The [README](https://github.com/Dao-AILab/flash-attention) of the FlashAttention repository, read at the project's own file through the same relay, its quoted sentences exact: what ships, and the `deterministic` option.
+- M. Milakov and N. Gimelshein, "Online normalizer calculation for softmax" (Chapter 6), and NVIDIA CUTLASS, "Efficient GEMM in CUDA" (Chapter 7), as read there.
