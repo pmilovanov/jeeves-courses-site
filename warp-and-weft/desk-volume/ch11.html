@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 11. Sixteen, Eight, Four · Warp and Weft</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&display=swap');
+:root{--fg:#1c1a17;--bg:#faf8f4;--rule:#8a8378;--boxbg:#f0ece4;--protbg:#e8edf2;--accent:#4a4640;--link:#1f6b73;}
+@media(prefers-color-scheme:dark){:root{--fg:#d8d3ca;--bg:#191817;--rule:#6a655c;--boxbg:#211f1d;--protbg:#1d2126;--accent:#a8a196;--link:#7ab8c0;}
+ .exhibit svg{filter:invert(.92) hue-rotate(180deg);}}
+html{-webkit-text-size-adjust:100%;}
+body{font-family:'Crimson Pro',Georgia,'Times New Roman',serif;color:var(--fg);
+ background:var(--bg);max-width:43rem;margin:0 auto;padding:1.2rem 1.05rem 4rem;
+ font-size:19px;line-height:1.58;}
+h1,h2,h3{line-height:1.2;font-weight:600;}
+h1{font-size:1.75em;margin:2.2em 0 .7em;}
+h1 .chnum{display:block;font-size:.55em;letter-spacing:.14em;
+ text-transform:uppercase;color:var(--accent);margin-bottom:.35em;}
+h2{font-size:1.28em;margin:1.9em 0 .5em;}
+h3{font-size:1.05em;margin:1.6em 0 .4em;font-style:italic;}
+p{margin:.55em 0;text-align:left;}
+.titleblock{text-align:center;margin:3.5rem 0 2.5rem;}
+.titleblock .t1{font-size:2.1em;font-weight:700;line-height:1.15;}
+.titleblock .t2{font-size:1.4em;margin-top:.4em;}
+.titleblock .t3{margin-top:1.2em;color:var(--accent);}
+.box{border:1.5px solid var(--rule);padding:.75em .9em;margin:1.3em 0;
+ border-radius:2px;}
+.minutes{background:var(--bg);}
+.modelbox{background:var(--boxbg);}
+.protocolbox{background:var(--protbg);}
+.tracebox{background:var(--protbg);}
+.billbox{background:var(--boxbg);}
+.boxtitle{font-weight:700;font-size:1.05em;margin-bottom:.45em;}
+.thm{margin:1.1em 0;}
+.thmhead{font-weight:700;}
+.thm.plain{font-style:italic;}
+.thm.plain .thmhead{font-style:normal;}
+.thm.plain em{font-style:normal;}
+li>p:first-of-type{display:inline;}
+.thm>p:first-of-type,.proof>p:first-of-type{display:inline;}
+.proof{margin:1em 0;}
+.proofhead{font-style:italic;}
+.qed{float:right;}
+ul,ol{padding-left:1.35em;margin:.6em 0;}
+li{margin:.4em 0;}
+.optlbl{font-weight:700;margin-right:.25em;}
+table{border-collapse:collapse;margin:1.2em 0;width:100%;
+ border-top:2px solid var(--fg);border-bottom:2px solid var(--fg);}
+.tblwrap{overflow-x:auto;}
+table.wide{min-width:38em;font-size:.94em;}
+table.wide td{padding-right:.9em;}
+th{text-align:left;border-bottom:1px solid var(--fg);padding:.35em .5em .35em 0;}
+td{padding:.35em .5em .35em 0;vertical-align:top;border-bottom:1px solid var(--boxbg);}
+.alg{margin:.7em 0;padding:.5em .2em;}
+.algline{display:flex;gap:.6em;margin:.12em 0;}
+.algline .ln{min-width:1.4em;text-align:right;color:var(--accent);
+ font-size:.8em;padding-top:.25em;}
+.algline.d1 .alc{padding-left:1.4em;}
+.algline.d2 .alc{padding-left:2.8em;}
+.alggap{height:.5em;}
+figure.exhibit{margin:1.4em 0;text-align:center;}
+figure.exhibit svg{max-width:100%;height:auto;display:block;margin:.35em auto;}
+.excap{font-size:.94em;margin-top:.2em;}
+.dmath{overflow-x:auto;margin:.6em 0;}
+.sc{font-variant:small-caps;}
+.sf{font-family:system-ui,sans-serif;font-size:.92em;}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.85em;}
+pre.listing{overflow-x:auto;margin:.7em 0;padding:.6em .75em;line-height:1.38;
+ background:var(--boxbg);border-left:3px solid var(--rule);
+ -moz-tab-size:4;tab-size:4;}
+pre.listing code{font-size:.78em;white-space:pre;}
+.box pre.listing{background:var(--bg);}
+nav.toc{border:1.5px solid var(--rule);padding:.8em 1em;margin:2em 0;}
+nav.toc a{color:inherit;text-decoration:none;}
+nav.toc .l1{font-weight:700;margin-top:.5em;}
+nav.toc .l2{padding-left:1.2em;font-size:.95em;}
+.colophon{margin-top:3.5rem;font-size:.9em;color:var(--accent);
+ border-top:1px solid var(--rule);padding-top:1em;}
+a{color:inherit;}
+a[href^="http"]{color:var(--link);text-decoration:underline;
+ text-decoration-thickness:.5px;text-underline-offset:2px;}
+/* Cross-references: the number is the link. Coloured but not underlined
+   --- there are a thousand of them, and the page must not read as speckled;
+   the rule appears on hover, where the pointer has already asked. */
+a.xref{color:var(--link);text-decoration:none;}
+a.xref:hover{text-decoration:underline;text-decoration-thickness:.5px;
+ text-underline-offset:2px;}
+:target{scroll-margin-top:1.2rem;}
+</style>
+<script>
+window.MathJax={tex:{inlineMath:[['$','$']],displayMath:[['\\[','\\]']],
+ macros:{textsc:['\\class{sc}{\\text{#1}}',1],pounds:'\\unicode{x00A3}'}},
+ chtml:{scale:0.96}};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<script>
+(function(){try{var t=localStorage.getItem('jeeves-theme');
+if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}
+catch(e){}})();
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-9RVGRR66XM"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-9RVGRR66XM');
+</script>
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../../assets/jeeves-mark.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<style>
+nav.bar{font-size:.9em;color:var(--accent);margin:0 0 1.4rem;
+ padding-bottom:.45em;border-bottom:1px solid var(--rule);}
+/* The bar is at most two lines: what this page is, and where one may go
+   from it. Items are set apart by the gap alone — a wrapped separator
+   character is left stranded at the end of a line, which is how the bar
+   used to look on a telephone. */
+nav.bar .brow{display:flex;gap:.35em .8em;flex-wrap:wrap;align-items:baseline;
+ min-height:1.6em;}
+nav.bar .brow + .brow{margin-top:.15em;}
+/* Room for the handle where the column runs to the edge of the screen; on a
+   wide one it sits out in the margin and the bar starts flush. */
+nav.bar.top{padding-left:2.9rem;}
+@media(min-width:49rem){nav.bar.top{padding-left:0;}}
+nav.bar .mark{flex:none;align-self:center;line-height:0;margin:0 .2em 0 0;}
+nav.bar .mark img{display:block;width:1.6em;height:1.6em;
+ border:1px solid var(--rule);border-radius:2px;}
+nav.bar .mark:hover img{border-color:var(--link);}
+nav.bar.bottom{border-bottom:none;border-top:1px solid var(--rule);
+ margin:3rem 0 0;padding-top:.55em;}
+nav.bar a{text-decoration:none;}
+nav.bar a:hover{text-decoration:underline;}
+nav.bar .grow{flex:1;}
+/* The crossing to the other register. It names the register and nothing
+   else — the chapter's own title is a click away, and was taking two lines
+   to say what the destination says for itself — and it wears the mark the
+   Desk Volume puts on its links, so that it reads as one. */
+a.xlink{color:var(--link);text-decoration:underline;
+ text-decoration-thickness:.5px;text-underline-offset:2px;}
+a.xlink::before{content:"";display:inline-block;
+ width:.72em;height:.72em;margin-right:.28em;vertical-align:-.04em;
+ background-color:currentColor;
+ -webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Cpath%20d='M432%20320h-32c-8.8%200-16%207.2-16%2016v112H64V128h144c8.8%200%2016-7.2%2016-16V80c0-8.8-7.2-16-16-16H48C21.5%2064%200%2085.5%200%20112v352c0%2026.5%2021.5%2048%2048%2048h352c26.5%200%2048-21.5%2048-48V336c0-8.8-7.2-16-16-16zM488%200H360c-21.4%200-32.1%2025.9-17%2041l35.7%2035.7L135%20320.4c-4.7%204.7-4.7%2012.3%200%2017l22.6%2022.6c4.7%204.7%2012.3%204.7%2017%200L418.3%20133.3%20454%20169c15.1%2015.1%2041%204.4%2041-17V24c0-13.3-10.7-24-23-24z'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Cpath%20d='M432%20320h-32c-8.8%200-16%207.2-16%2016v112H64V128h144c8.8%200%2016-7.2%2016-16V80c0-8.8-7.2-16-16-16H48C21.5%2064%200%2085.5%200%20112v352c0%2026.5%2021.5%2048%2048%2048h352c26.5%200%2048-21.5%2048-48V336c0-8.8-7.2-16-16-16zM488%200H360c-21.4%200-32.1%2025.9-17%2041l35.7%2035.7L135%20320.4c-4.7%204.7-4.7%2012.3%200%2017l22.6%2022.6c4.7%204.7%2012.3%204.7%2017%200L418.3%20133.3%20454%20169c15.1%2015.1%2041%204.4%2041-17V24c0-13.3-10.7-24-23-24z'/%3E%3C/svg%3E") center/contain no-repeat;}
+/* Three voices in the bar, and they should not sound alike: what one is
+   reading is stated in the page's own ink, the crossing to the other
+   register is a link and coloured as one, and the neighbours murmur. */
+nav.bar .crs{color:var(--fg);font-weight:600;}
+/* The neighbours, hard left and hard right of a line of their own. Their
+   titles are a courtesy of the wide screen; on a narrow one the direction
+   is all there is room for, and all that is wanted. */
+nav.bar .turn{display:flex;align-items:baseline;gap:.45em;max-width:47%;
+ font-size:.94em;}
+nav.bar .turn .ang{opacity:.65;}
+nav.bar .turn .t{min-width:0;overflow:hidden;text-overflow:ellipsis;
+ white-space:nowrap;}
+nav.bar .turn .ang{flex:none;}
+nav.bar .turn .l{display:none;}
+@media(min-width:38rem){nav.bar .turn .s{display:none;}
+ nav.bar .turn .l{display:inline;}}
+/* The course's name: on a telephone it is furniture, and the drawer names
+   the course at its head in any case. */
+@media(max-width:37.99rem){nav.bar .crs{display:none;}}
+/* The drawer's handle: the bare hamburger, so that it takes only the margin
+   the top bar already yields it. */
+.navbtn{position:fixed;top:.5rem;left:.5rem;z-index:60;cursor:pointer;
+ font-family:inherit;font-size:1rem;line-height:1;padding:.42em .55em;
+ color:var(--accent);background:var(--bg);border:1.5px solid var(--rule);
+ border-radius:3px;}
+.navbtn:hover{color:var(--link);border-color:var(--link);}
+.navscrim{position:fixed;inset:0;z-index:65;background:rgba(0,0,0,.45);
+ opacity:0;pointer-events:none;transition:opacity .18s;}
+.drawer{position:fixed;top:0;left:0;bottom:0;z-index:70;width:21rem;
+ max-width:86vw;overflow-y:auto;background:var(--bg);
+ border-right:1.5px solid var(--rule);padding:1rem 1.15rem .25rem;
+ transform:translateX(-102%);transition:transform .2s ease;
+ font-size:.93em;line-height:1.4;}
+body.navopen .drawer{transform:none;}
+body.navopen .navscrim{opacity:1;pointer-events:auto;}
+.drawer .dhead{font-weight:700;font-size:1.05em;margin-bottom:.1em;}
+.drawer .dhead a{text-decoration:none;}
+.drawer .dsub{color:var(--accent);font-size:.85em;margin-bottom:1.1em;}
+.drawer .dsec{font-size:.75em;letter-spacing:.14em;text-transform:uppercase;
+ color:var(--accent);font-weight:700;margin:1.4em 0 .4em;
+ padding-bottom:.25em;border-bottom:1px solid var(--rule);}
+.drawer .dsec:first-of-type{margin-top:.6em;}
+.drawer .dgrp{font-style:italic;color:var(--accent);font-size:.9em;
+ margin:.7em 0 .25em;}
+.drawer ol{list-style:none;padding:0;margin:0;}
+.drawer li{display:flex;align-items:baseline;gap:.3em;margin:.15em 0;
+ border-left:2px solid transparent;}
+.drawer li:hover{background:var(--boxbg);}
+.drawer li.cur{border-left-color:var(--link);background:var(--boxbg);flex-wrap:wrap;}
+.drawer li.cur .u{font-weight:700;}
+/* the parts of whatever you are reading, opened out beneath its row */
+.drawer ol.subs{flex-basis:100%;width:100%;margin:.1em 0 .4em .55em;
+ padding-left:.5em;border-left:1px solid var(--rule);}
+.drawer ol.subs li{display:block;border-left:none;margin:0;}
+.drawer ol.subs li:hover{background:none;}
+.drawer ol.subs a{display:block;text-decoration:none;font-weight:400;
+ color:var(--accent);font-size:.92em;line-height:1.3;padding:.18em .1em .18em .4em;}
+.drawer ol.subs a:hover{color:var(--link);}
+.drawer ol.subs a.here{color:var(--fg);font-weight:700;}
+.drawer .u{flex:1;text-decoration:none;padding:.2em .1em .2em .5em;}
+.drawer .n{color:var(--accent);font-size:.85em;margin-right:.4em;}
+/* All that remains of the old per-row crossings: the note on a unit that
+   exists in one register only. */
+.drawer .alt.off{flex:none;color:var(--accent);padding:.2em .5em;
+ white-space:nowrap;opacity:.55;font-style:italic;font-size:.78em;}
+.drawer .dfront{margin:.4em 0 0 .5em;font-size:.85em;font-style:italic;}
+.drawer .dl a{display:inline-block;margin:.15em .9em .15em 0;}
+/* The drawer's own foot, pinned to the bottom of it: whatever the contents
+   list has been scrolled to, the reader's own settings stay to hand. */
+.drawer .dfoot{position:sticky;bottom:0;display:flex;align-items:center;
+ gap:.4em .7em;flex-wrap:wrap;margin:1.3em -1.15rem 0;
+ padding:.5em 1.15rem .55em;background:var(--bg);
+ border-top:1px solid var(--rule);}
+.drawer .dfoot .lbl{font-size:.75em;letter-spacing:.14em;text-transform:uppercase;
+ color:var(--accent);font-weight:700;}
+@media print{.navbtn,.navscrim,.drawer,nav.bar{display:none;}}
+:root{color-scheme:light dark;}
+
+/* Which of the two registers you are reading, told in a figure: the
+   headphones for the spoken hand, the open book for the read one. Drawn as
+   masks over the current colour, so they take the page's ink and follow the
+   palette without a second thought. The bar carries the figure alone — the
+   drawer says it in words beside it, for anyone the figure does not reach. */
+.reg{flex:none;display:inline-block;width:1.35em;height:1.35em;
+ vertical-align:-.28em;background-color:currentColor;}
+.reg.listen{-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M3.6%2015.6v-3.4a8.4%208.4%200%200%201%2016.8%200v3.4'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'/%3E%3Crect%20x='1.7'%20y='13.4'%20width='4.8'%20height='7.6'%20rx='2.4'/%3E%3Crect%20x='17.5'%20y='13.4'%20width='4.8'%20height='7.6'%20rx='2.4'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M3.6%2015.6v-3.4a8.4%208.4%200%200%201%2016.8%200v3.4'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'/%3E%3Crect%20x='1.7'%20y='13.4'%20width='4.8'%20height='7.6'%20rx='2.4'/%3E%3Crect%20x='17.5'%20y='13.4'%20width='4.8'%20height='7.6'%20rx='2.4'/%3E%3C/svg%3E") center/contain no-repeat;}
+.reg.desk{-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M2.6%205.3c3.3-.7%206.8-.2%209.4%201.7%202.6-1.9%206.1-2.4%209.4-1.7v13.3c-3.3-.7-6.8-.2-9.4%201.7-2.6-1.9-6.1-2.4-9.4-1.7z'%20fill='none'%20stroke='black'%20stroke-width='1.9'%20stroke-linejoin='round'/%3E%3Cpath%20d='M12%207v13.3'%20fill='none'%20stroke='black'%20stroke-width='1.9'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M2.6%205.3c3.3-.7%206.8-.2%209.4%201.7%202.6-1.9%206.1-2.4%209.4-1.7v13.3c-3.3-.7-6.8-.2-9.4%201.7-2.6-1.9-6.1-2.4-9.4-1.7z'%20fill='none'%20stroke='black'%20stroke-width='1.9'%20stroke-linejoin='round'/%3E%3Cpath%20d='M12%207v13.3'%20fill='none'%20stroke='black'%20stroke-width='1.9'/%3E%3C/svg%3E") center/contain no-repeat;}
+nav.bar .reg{align-self:center;color:var(--fg);}
+/* The evening's two registers at the head of the drawer: the one in hand,
+   and the crossing to the other — which the bar also offers, but the bar
+   scrolls away and this does not. */
+.drawer .dnow{margin:0 0 1.1em;display:flex;flex-wrap:wrap;align-items:center;
+ justify-content:space-between;gap:.3em .9em;}
+.drawer .dsub + .dnow{margin-top:-.85em;}
+.drawer .dnow .now{display:flex;align-items:center;gap:.4em;color:var(--fg);
+ font-weight:600;}
+.drawer .dnow .reg{color:var(--fg);}
+
+/* Light, dark, or as the machine wishes — remembered between visits. */
+.themeset{display:inline-flex;border:1px solid var(--rule);border-radius:3px;
+ overflow:hidden;margin:.15em 0;}
+.themeset button{font-family:inherit;font-size:.75em;letter-spacing:.11em;
+ text-transform:uppercase;padding:.34em .62em;line-height:1.2;cursor:pointer;
+ color:var(--accent);background:transparent;border:0;
+ border-left:1px solid var(--rule);}
+.themeset button:first-child{border-left:0;}
+.themeset button:hover{color:var(--link);}
+.themeset button[aria-pressed="true"]{background:var(--boxbg);color:var(--fg);
+ font-weight:700;}
+.themebar{display:flex;justify-content:flex-end;margin:0 0 -1rem;}
+@media print{.themeset,.themebar{display:none;}}
+html[data-theme="light"]{color-scheme:light;--fg:#1c1a17;--bg:#faf8f4;--rule:#8a8378;--boxbg:#f0ece4;--protbg:#e8edf2;--accent:#4a4640;--link:#1f6b73;}
+html[data-theme="dark"]{color-scheme:dark;--fg:#d8d3ca;--bg:#191817;--rule:#6a655c;--boxbg:#211f1d;--protbg:#1d2126;--accent:#a8a196;--link:#7ab8c0;}
+html[data-theme="dark"] .exhibit svg{filter:invert(.92) hue-rotate(180deg);}
+html[data-theme="light"] .exhibit svg{filter:initial;}
+</style>
+</head><body>
+<button class="navbtn" aria-label="Contents" title="Contents" aria-expanded="false">&#9776;</button>
+<div class="navscrim"></div>
+<nav class="drawer" aria-label="Course contents">
+<div class="dhead"><a href="../index.html">Warp and Weft</a></div>
+<div class="dsub">An Audio Course in GPU Programming</div>
+<div class="dnow"><span class="now"><span class="reg desk" role="img" aria-label="Desk chapter" title="Desk chapter"></span><span>Desk chapter</span></span><a class="xlink" href="../episodes/chapter-11-sixteen-eight-four.html">Episode script</a></div>
+<div class="dsec">The course, evening by evening</div>
+<ol><li><a class="u" href="../desk-volume/ch01.html"><span class="n">1</span>Two Kinds of Machine</a></li><li><a class="u" href="../desk-volume/ch02.html"><span class="n">2</span>The Roof</a></li><li><a class="u" href="../desk-volume/ch03.html"><span class="n">3</span>Threads, Blocks and Warps</a></li><li><a class="u" href="../desk-volume/ch04.html"><span class="n">4</span>The Launch</a></li><li><a class="u" href="../desk-volume/ch05.html"><span class="n">5</span>Where the Bytes Live</a></li><li><a class="u" href="../desk-volume/ch06.html"><span class="n">6</span>Things That Are Not Multiplication</a></li><li><a class="u" href="../desk-volume/ch07.html"><span class="n">7</span>The Solved Problem</a></li><li><a class="u" href="../desk-volume/ch08.html"><span class="n">8</span>Attention as a Kernel</a></li><li><a class="u" href="../desk-volume/ch09.html"><span class="n">9</span>The Step Run Backwards</a></li><li><a class="u" href="../desk-volume/ch10.html"><span class="n">10</span>One Query, Many Contexts</a></li><li class="cur"><a class="u" href="../desk-volume/ch11.html"><span class="n">11</span>Sixteen, Eight, Four</a><ol class="subs"><li><a href="#s11.1"><span class="n">11.1</span>Part One &mdash; What a Format Gives Up</a></li><li><a href="#s11.2"><span class="n">11.2</span>Part Two &mdash; Half Precision in Training</a></li><li><a href="#s11.3"><span class="n">11.3</span>Part Three &mdash; The Scale That Finds Itself</a></li><li><a href="#s11.4"><span class="n">11.4</span>Part Four &mdash; Eight Bits</a></li><li><a href="#s11.5"><span class="n">11.5</span>Part Five &mdash; Stored In, Multiplied In</a></li><li><a href="#s11.6"><span class="n">11.6</span>Part Six &mdash; Four</a></li><li><a href="#s11.7"><span class="n">11.7</span>The Bill</a></li><li><a href="#s11.8"><span class="n">11.8</span>Problems</a></li><li><a href="#s11.9"><span class="n">11.9</span>Hints</a></li><li><a href="#s11.10"><span class="n">11.10</span>Solutions</a></li><li><a href="#s11.11"><span class="n">11.11</span>The Reading</a></li></ol></li></ol>
+<div class="dfront"><a href="../desk-volume/index.html">Desk Volume: contents &amp; front matter &rsaquo;</a></div>
+<div class="dsec">Take it away</div><div class="dl">
+<a href="../dl/warp-and-weft-v0.12.0.epub">EPUB (listen)</a>
+<a href="../dl/warp-and-weft-desk-volume-v0.12.0.pdf">Desk PDF</a>
+<a href="../dl/warp-and-weft-context-for-ai-v0.12.0.md">Context for AI</a>
+<a href="../index.html">All resources &rsaquo;</a>
+</div>
+<div class="dfoot"><span class="lbl">Appearance</span><div class="themeset" role="group" aria-label="Colour scheme"><button type="button" data-theme-set="light" aria-pressed="false">Light</button><button type="button" data-theme-set="dark" aria-pressed="false">Dark</button><button type="button" data-theme-set="system" aria-pressed="true">System</button></div></div>
+</nav><nav class="bar top"><div class="brow"><a class="mark" href="../../index.html" title="The Jeeves Courses"><img src="../../assets/jeeves-mark.png" width="144" height="144" alt="The Jeeves Courses"></a><a class="crs" href="../index.html">Warp and Weft</a><span class="reg desk" role="img" aria-label="Desk chapter" title="Desk chapter"></span><span class="grow"></span><a class="xlink" href="../episodes/chapter-11-sixteen-eight-four.html" title="Chapter Eleven: Sixteen, Eight, Four">To the episode</a></div><div class="brow"><a class="turn prev" href="ch10.html"><span class="ang">&lsaquo;</span><span class="t">Chapter 10</span></a><span class="grow"></span></div></nav><h1 id="ch11"><span class="chnum">Chapter 11</span>Sixteen, Eight, Four</h1>
+<p><em>Companion to Chapter Eleven. The formats in which a number is stored and in which it is multiplied: single and half precision, bfloat16, the eight-bit floats and the four-bit ones, each with what it gives up. Mixed precision in training: the master copy, the loss scale and the accumulator, each with the loss it remedies; the scale that finds its own level, and its kernel of one thread. Quantization at inference, and what an engine does with a format for which it has no kernel. Seven formats are set side by side, and one multiplication is done in each.</em></p>
+<p>In quotations from papers their citations and their cross-references to their own sections are omitted without mark. Listings are excerpts at the tag or version named: every line printed is the source&rsquo;s, and lines are left out without mark except where a box says what. Documentation pages were read through a tool that relays a page in exact fragments. <em>FP16</em> in the sources is half precision, <em>FP32</em> single, <em>BF16</em> bfloat16.</p>
+<h2 id="s11.1">11.1&ensp;Part One &mdash; What a Format Gives Up</h2>
+<p></p>
+<div class="thm defn" id="def:ch11-format"><span class="thmhead">Definition 11.1 (A binary floating format).</span> 
+<p>A sign bit $S$, an exponent field $E$ of $e$ bits with a <em>bias</em>, and a fraction (the <em>mantissa</em>) $M$ of $m$ bits. &ldquo;if $E > 0$, then $v = (-1)^S \times 2^{E - \mathrm{bias}} \times (1 + 2^{-m} \times M)$. This is a normal number.&rdquo; &ldquo;if $E = 0$, then $v = (-1)^S \times 2^{1 - \mathrm{bias}} \times (0 + 2^{-m} \times M)$. This is a subnormal number&rdquo; (the Open Compute Project&rsquo;s microscaling specification, of its own formats). The exponent&rsquo;s bits buy range; the fraction&rsquo;s buy precision. The <em>gap</em> above 1 is $2^{-m}$.</p>
+</div>
+<p>Half precision, as its maker of tensor cores states it: &ldquo;IEEE 754 standard defines the following 16-bit half-precision floating point format: 1 sign bit, 5 exponent bits, and 10 fractional bits. Exponent is encoded with 15 as the bias, resulting in $[-14, 15]$ exponent range (two exponent values, 0 and 31, are reserved for special values).&rdquo; Maximum normalized, 65,504; minimum normalized, $2^{-14}$; minimum denormal, $2^{-24}$; &ldquo;Half precision dynamic range, including denormals, is 40 powers of 2&rdquo; (NVIDIA, &ldquo;Train With Mixed Precision&rdquo;). bfloat16, in PyTorch&rsquo;s table of types: &ldquo;16-bit floating point, sometimes referred to as Brain floating point, S-E-M 1-8-7&rdquo;; in the study by Intel&rsquo;s and Facebook&rsquo;s authors, &ldquo;truncated full precision floating point values with 8 bits of mantissa and the dynamic range comparable to FP32&rdquo; (its eight counts the implied leading bit; seven are stored), a format &ldquo;first introduced as part of distributed training frameworks [&hellip;] as a low precision storage format used to reduce communication volumes of weights and activations shared between compute nodes during distributed parallel training&rdquo;. The eight-bit pair, by its proposers: &ldquo;E5M2 format follows the IEEE 754 conventions for exponent and special values and can be viewed as IEEE half precision with fewer mantissa bits (similar to how bfloat16 and TF32 can be viewed as IEEE single precision with fewer bits)&rdquo;; &ldquo;the dynamic range of E4M3 is extended by reclaiming most of the bit patterns used for special values&rdquo; (Micikevicius and others, 2022).</p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Format</th><th>Sign, exponent, fraction</th><th>Largest finite</th><th>Smallest normal</th><th>Smallest of all</th><th>Gap above 1</th><th>Binades</th></tr></thead><tbody><tr><td>Single</td><td>1, 8, 23</td><td>$3.4028 \times 10^{38}$</td><td>$2^{-126}$</td><td>$2^{-149}$</td><td>$2^{-23}$</td><td>277</td></tr><tr><td>TF32 (a mode)</td><td>1, 8, 10</td><td>as single</td><td>as single</td><td>not stated</td><td>$2^{-10}$</td><td></td></tr><tr><td>bfloat16</td><td>1, 8, 7</td><td>$3.3895 \times 10^{38}$</td><td>$2^{-126}$</td><td>see caption</td><td>$2^{-7}$</td><td></td></tr><tr><td>Half</td><td>1, 5, 10</td><td>65,504</td><td>$2^{-14}$</td><td>$2^{-24}$</td><td>$2^{-10}$</td><td>40</td></tr><tr><td>FP8, E5M2</td><td>1, 5, 2</td><td>57,344</td><td>$2^{-14}$</td><td>$2^{-16}$</td><td>$2^{-2}$</td><td>32</td></tr><tr><td>FP8, E4M3</td><td>1, 4, 3</td><td>448</td><td>$2^{-6}$</td><td>$2^{-9}$</td><td>$2^{-3}$</td><td>18</td></tr><tr><td>FP4, E2M1</td><td>1, 2, 1</td><td>6</td><td>1</td><td>0.5</td><td>0.5</td><td>4</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-11.1">Exhibit 11.1</span>.</strong> Seven formats, each built by lab&nbsp;11c from its three widths and its bias and checked there against every value the sources print: half precision&rsquo;s against NVIDIA&rsquo;s guide, the eight-bit pair&rsquo;s against their proposers&rsquo; Table&nbsp;1, the four-bit format&rsquo;s against the microscaling specification&rsquo;s Table&nbsp;5. TF32 is a mode of the tensor cores and not a format of storage (Chapter&nbsp;7): the row is of its rounding. A binade is one power of two of range, subnormals included. No source read prints a gap; that column is the lab&rsquo;s. The smallest subnormal of bfloat16 is left out: the one table read that has the row marks it not applicable. That table, of Intel&rsquo;s and Facebook&rsquo;s authors, prints bfloat16&rsquo;s largest as $3.38 \times 10^{38}$, which is the figure above cut short and not rounded. The lab also decodes every encoding of the three small formats: E5M2 has 247 distinct finite values, two infinities and six NaNs; E4M3 has 253, no infinity and two NaNs; E2M1 has 15 and neither.</p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Format</th><th>$a$ rounded</th><th>$b$ rounded</th><th>Their product</th><th>Relative error</th></tr></thead><tbody><tr><td>Single</td><td>1.2345001</td><td>0.6789</td><td>0.83810209</td><td>$4.6 \times 10^{-8}$</td></tr><tr><td>TF32</td><td>1.234375</td><td>0.67871094</td><td>0.83778381</td><td>$3.8 \times 10^{-4}$</td></tr><tr><td>bfloat16</td><td>1.234375</td><td>0.6796875</td><td>0.83898926</td><td>$1.1 \times 10^{-3}$</td></tr><tr><td>Half</td><td>1.234375</td><td>0.67871094</td><td>0.83778381</td><td>$3.8 \times 10^{-4}$</td></tr><tr><td>FP8, E5M2</td><td>1.25</td><td>0.625</td><td>0.78125</td><td>$6.8 \times 10^{-2}$</td></tr><tr><td>FP8, E4M3</td><td>1.25</td><td>0.6875</td><td>0.859375</td><td>$2.5 \times 10^{-2}$</td></tr><tr><td>FP4, E2M1</td><td>1</td><td>0.5</td><td>0.5</td><td>$4.0 \times 10^{-1}$</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-11.2">Exhibit 11.2</span>.</strong> One multiplication in each format (lab&nbsp;11c): $a = 1.2345$, $b = 0.6789$, true product $0.83810205$; each input rounded to nearest, ties to even; the rounded inputs multiplied exactly, as a multiplier with a wider accumulator would. TF32 and half precision round these inputs alike, each keeping ten bits of fraction. One pair of numbers, an illustration and not a law; the lab does two more, and in one of them the product is past half precision&rsquo;s largest number while bfloat16 holds it.</p>
+<h2 id="s11.2">11.2&ensp;Part Two &mdash; Half Precision in Training</h2>
+<p></p>
+<p>&ldquo;We introduce the key techniques for training with FP16 while still matching the model accuracy of FP32 training session: single-precision master weights and updates, loss-scaling, and accumulating FP16 products into FP32&rdquo; (Narang, Micikevicius and others, 2018, &sect;3). The paper&rsquo;s first page lists Narang first and marks the two as equal contributors; later papers cite it with Micikevicius first.</p>
+<p><strong class="parahead">The update lost at the addition.</strong>&ensp; &ldquo;Another explanation is that the ratio of the weight value to the weight update is very large. In this case, even though the weight update is representable in FP16, it could still become zero when addition operation right-shifts it to align the binary point with the weight. This can happen when the magnitude of a normalized weight value is at least 2048 times larger that of the weight update.&rdquo; &ldquo;Again, this effect can be counteracted by computing the update in FP32.&rdquo; The paper&rsquo;s other reason is the update itself too small to be written. Its evidence is one speech model of 215 million parameters: &ldquo;we match FP32 training results when updating an FP32 master copy of weights after FP16 forward and backward passes, while updating FP16 weights results in 80% relative accuracy loss.&rdquo;</p>
+<div class="thm plain" id="prop:ch11-update"><span class="thmhead">Proposition 11.2 (The update that vanishes).</span> 
+<p>In a format with $m$ fraction bits and rounding to nearest, ties to even, let $w$ be representable with $1 < w < 2$, or let $w = 1$ and $u > 0$. If $|u| < 2^{-(m+1)}$ then $w + u$ rounds to $w$. In half precision that is every update smaller than $2^{-11}$. Across half precision&rsquo;s normal range: no update is lost while the weight is less than 2,048 times larger; from 4,096 times larger every update is lost; between the two it depends on where the weight stands between its powers of two (lab&nbsp;11d constructs each case).</p>
+</div>
+<div class="proof"><em class="proofhead">Proof.</em> 
+<p>The representable numbers in $[1, 2]$ are spaced $2^{-m}$ apart. A sum nearer to $w$ than to either neighbour, that is, with $|u|$ less than half the spacing, rounds to $w$. (Below 1 the spacing is half as wide, which is why $w = 1$ is taken only with $u > 0$.)</p>
+<span class="qed">&#9633;</span></div>
+<div class="tblwrap"><table class="wide"><thead><tr><th>A weight of 1, an update of $10^{-4}$, ten thousand times</th><th>Half precision</th><th>bfloat16</th><th>Single precision</th></tr></thead><tbody><tr><td>The update, as held</td><td>$1.000166 \times 10^{-4}$</td><td>$1.001358 \times 10^{-4}$</td><td>$1.000000 \times 10^{-4}$</td></tr><tr><td>Half the gap above 1</td><td>$4.883 \times 10^{-4}$</td><td>$3.906 \times 10^{-3}$</td><td>$5.960 \times 10^{-8}$</td></tr><tr><td>The weight at the end</td><td>1.000000</td><td>1.000000</td><td>2.000166</td></tr><tr><td>The smallest update that moves a weight of 1</td><td>$4.8876 \times 10^{-4}$</td><td>$3.9368 \times 10^{-3}$</td><td>$5.9605 \times 10^{-8}$</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-11.3">Exhibit 11.3</span>.</strong> Why a master copy (lab&nbsp;11d). The true answer is 2. By the lab&rsquo;s enumeration of half precision, with the weight from 1 to 2: of the pairs in which the weight is less than 2,048 times the update, none loses the update; of those at 4,096 times and above, all do; between the two, about half; and at exactly 2,048 the update is lost only where the weight is a power of two. bfloat16, whose spacing near 1 is eight times half precision&rsquo;s, needs the master copy the more.</p>
+<p><strong class="parahead">The gradient lost to zero.</strong>&ensp; &ldquo;FP16 exponent bias centers the range of normalized value exponents to $[-14, 15]$ while gradient values in practice tend to be dominated by small magnitudes (negative exponents). [&hellip;] Note that much of the FP16 representable range was left unused, while many values were below the minimum representable range and became zeros. Scaling up the gradients will shift them to occupy more of the representable range and preserve values that are otherwise lost to zeros&rdquo; (the paper, &sect;3.2). PyTorch: &ldquo;If the forward pass for a particular op has float16 inputs, the backward pass for that op will produce float16 gradients. Gradient values with small magnitudes may not be representable in float16. These values will flush to zero (&ldquo;underflow&rdquo;), so the update for the corresponding parameters will be lost.&rdquo;</p>
+<div class="thm plain" id="prop:ch11-zero"><span class="thmhead">Proposition 11.3 (Where half precision becomes zero).</span> 
+<p>Rounded to nearest, ties to even, a value of magnitude at most $2^{-25}$ becomes zero in half precision, and a value of magnitude between $2^{-25}$ and $2^{-24}$ becomes $2^{-24}$.</p>
+</div>
+<div class="proof"><em class="proofhead">Proof.</em> 
+<p>The smallest positive half-precision number is $2^{-24}$; its neighbour below is zero, and the midpoint is $2^{-25}$. At the midpoint the tie goes to the even neighbour, which is zero.</p>
+<span class="qed">&#9633;</span></div>
+<p>The paper&rsquo;s sentence, &ldquo;any value whose magnitude is smaller than $2^{-24}$ becomes zero in FP16&rdquo;, is right to within that factor of two.</p>
+<p><strong class="parahead">The scale.</strong>&ensp; &ldquo;One efficient way to shift the gradient values into FP16-representable range is to scale the loss value computed in the forward pass, prior to starting back-propagation. By chain rule back-propagation ensures that all the gradient values are scaled by the same amount. This requires no extra operations during back-propagation and keeps the relevant gradient values from becoming zeros. Weight gradients must be unscaled before weight update to maintain the update magnitudes as in FP32 training.&rdquo; &ldquo;There is no downside to choosing a large scaling factor as long as it does not cause overflow during back-propagation &mdash; overflows will result in infinities and NaNs in the weight gradients which will irreversibly damage the weights after an update.&rdquo;</p>
+<div class="box tracebox"><div class="boxtitle">Trace — <span id="box-11.1">Box 11.1</span>: a gradient that becomes zero, and is rescued</div>
+<p>One step of a backward pass as one multiplication, in half precision (lab&nbsp;11d). A gradient $u = 10^{-5}$ arrives from above and is multiplied by a weight $w = 10^{-3}$; the true product is $10^{-8}$, under the $2^{-25} \approx 2.98 \times 10^{-8}$ of Proposition&nbsp;<a class="xref" href="#prop:ch11-zero">11.3</a>.</p>
+<ol>
+<li>
+<p><em>Without a scale.</em> $u$ is held as $1.001358 \times 10^{-5}$, already a subnormal; $w$ as $1.000404 \times 10^{-3}$; their product, $1.001763 \times 10^{-8}$, is stored as zero.</p>
+<li>
+<p><em>A scale of 8.</em> $8u$ is held as $7.998943 \times 10^{-5}$; times $w$, stored as $5.960464 \times 10^{-8}$, the smallest number there is; divided by 8 in single precision, $7.450581 \times 10^{-9}$. Recovered, and 25 parts in a hundred wrong.</p>
+<li>
+<p><em>A scale of 128.</em> $9.778887 \times 10^{-9}$: 2.2 parts in a hundred wrong.</p>
+<li>
+<p><em>A scale of 1,024.</em> $1.001172 \times 10^{-8}$: 0.12.</p>
+<li>
+<p><em>A scale of 65,536.</em> $1.000444 \times 10^{-8}$: 0.04, which is half precision&rsquo;s own grain.</p>
+</li></ol>
+<p>The other wall: a scaled gradient rounds to infinity from 65,520, the midpoint between 65,504 and $2^{16}$. So a gradient fits under a scale $S$ while it is less than $65{,}520 / S$: under $65{,}536$, less than $0.99976$. From $2^{16}$ the scale must be halved once before a largest gradient of 1 fits, four times for 10, seven for 100, ten for 1,000.</p>
+</div>
+<div class="tblwrap"><table><thead><tr><th>The paper&rsquo;s networks</th><th>Without a loss scale</th></tr></thead><tbody><tr><td>Six image classifiers</td><td>matched single precision: the scale &ldquo;was not required&rdquo;</td></tr><tr><td>A generative network</td><td>&ldquo;Qualitatively the outputs [&hellip;] appear comparable&rdquo;; &ldquo;did not require loss-scaling&rdquo;</td></tr><tr><td>Faster R-CNN; two translation networks</td><td>a little worse: 68.6 against 69.7 with it; &ldquo;a slight degradation&rdquo;</td></tr><tr><td>Multibox SSD</td><td>&ldquo;diverges&rdquo;; a factor of 8 &ldquo;is sufficient to match the accuracy achieved with FP32 training&rdquo;</td></tr><tr><td>bigLSTM</td><td>&ldquo;diverges, compared with the FP32 training, after 300K iterations&rdquo;; a factor of 128</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-11.4">Exhibit 11.4</span>.</strong> Which networks needed the scale, by the paper (its &sect;4; no transformer is among them; of its two speech models it does not say). &ldquo;We trained a variety of networks with scaling factors ranging from 8 to 32K (many networks did not require a scaling factor).&rdquo; The baseline and the mixed-precision runs were on different cards, and the paper reports accuracy and no time of training.</p>
+<div class="thm defn" id="rem:ch11-range"><span class="thmhead">Remark 11.4 (Two makers on one fact).</span> 
+<p>NVIDIA: &ldquo;FP16 dynamic range is sufficient for training, but gradients may have to be scaled to move them into the range to keep them from becoming zeros in FP16.&rdquo; The authors from Intel and Facebook: &ldquo;the narrow dynamic range of half-precision floating point is not sufficient to represent error gradients during back propagation&rdquo;, and &ldquo;The need for loss scaling can be avoided by using BFLOAT16 datatype.&rdquo; Each maker&rsquo;s chips implement the format it speaks for. PyTorch&rsquo;s pages tie its scaler to float16 and do not say, of a graphics processor, that bfloat16 needs none.</p>
+</div>
+<p><strong class="parahead">The sum.</strong>&ensp; &ldquo;To maintain model accuracy, we found that some networks require that FP16 vector dot-product accumulates the partial products into an FP32 value, which is converted to FP16 before writing to memory.&rdquo; &ldquo;Large reductions (sums across elements of a vector) should be carried out in FP32. Such reductions mostly come up in batch-normalization layers when accumulating statistics and softmax layers. Both of the layer types in our implementations still read and write FP16 tensors from memory, performing the arithmetic in FP32. This did not slow down the training process since these layers are memory-bandwidth limited and not sensitive to arithmetic speed.&rdquo; The wider arithmetic is free there because the bytes moved are still two a number. In the tensor cores&rsquo; own interface half precision may accumulate in half or in single, and bfloat16 only in single (Chapter&nbsp;7).</p>
+<h2 id="s11.3">11.3&ensp;Part Three &mdash; The Scale That Finds Itself</h2>
+<p></p>
+<p>The paper&rsquo;s scales were constants; &ldquo;automating loss-scaling factor selection&rdquo; is its future work.</p>
+<div class="box modelbox"><div class="boxtitle">Model — <span id="box-11.2">Box 11.2</span>: the scale that finds itself, as NVIDIA&rsquo;s guide prints it</div>
+<p>From &ldquo;Train With Mixed Precision&rdquo;, &sect;2.3.2 (a page last updated in 2023).</p>
+<ol>
+<li>
+<p>&ldquo;Maintain a primary copy of weights in FP32.&rdquo;</p>
+<li>
+<p>&ldquo;Initialize S to a large value.&rdquo;</p>
+<li>
+<p>&ldquo;For each iteration:&rdquo; &ldquo;Make an FP16 copy of the weights.&rdquo; &ldquo;Forward propagation (FP16 weights and activations).&rdquo; &ldquo;Multiply the resulting loss with the scaling factor S.&rdquo; &ldquo;Backward propagation (FP16 weights, activations, and their gradients).&rdquo; &ldquo;If there is an Inf or NaN in weight gradients: Reduce S. Skip the weight update and move to the next iteration.&rdquo; &ldquo;Multiply the weight gradient with 1/S.&rdquo; &ldquo;Complete the weight update (including gradient clipping, etc.).&rdquo; &ldquo;If there hasn&rsquo;t been an Inf or NaN in the last N iterations, increase S.&rdquo;</p>
+</li></ol>
+<p>&ldquo;We successfully trained networks with N = 2000, increasing scaling factor by 2, decreasing scaling factor by 0.5 many other settings are valid as well.&rdquo; PyTorch&rsquo;s scaler has the same three as its defaults (<code>growth_interval=2000</code>, <code>growth_factor=2.0</code>, <code>backoff_factor=0.5</code>) and begins at <code>init_scale=2.**16</code>; its documentation: &ldquo;The scale factor often causes infs/NaNs to appear in gradients for the first few iterations as its value calibrates.&rdquo;</p>
+</div>
+<div class="box kernelbox"><div class="boxtitle">Kernel — <span id="box-11.3">Box 11.3</span>: the scale&rsquo;s own kernel</div>
+<p>PyTorch, <code>aten/src/ATen/native/cuda/AmpKernels.cu</code> at tag v2.15.0: the kernel that updates the scale, whole, and its launch.</p>
+<pre class="listing"><code>// amp_update_scale_cuda_kernel is launched with a single thread to compute the new scale.
+// The scale factor is maintained and updated on the GPU to avoid synchronization.
+__global__ void amp_update_scale_cuda_kernel(float* current_scale,
+                                             int* growth_tracker,
+                                             const float* found_inf,
+                                             double growth_factor,
+                                             double backoff_factor,
+                                             int growth_interval)
+{
+  if (*found_inf) {
+    *current_scale = (*current_scale)*backoff_factor;
+    *growth_tracker = 0;
+  } else {
+    // Entering this branch means we just carried out a successful step,
+    // so growth_tracker is incremented before comparing to growth_interval.
+    auto successful = (*growth_tracker) + 1;
+    if (successful == growth_interval) {
+      auto new_scale = static_cast&lt;float&gt;((*current_scale)*growth_factor);
+      // Do not grow the scale past fp32 bounds to inf.
+      if (isfinite_ensure_cuda_math(new_scale)) {
+          *current_scale = new_scale;
+      }
+      *growth_tracker = 0;
+    } else {
+      *growth_tracker = successful;
+    }
+  }
+}</code></pre>
+<p>Its launch, in the same file, the first line of the call:</p>
+<pre class="listing"><code>  amp_update_scale_cuda_kernel&lt;&lt;&lt;1, 1, 0, at::cuda::getCurrentCUDAStream()&gt;&gt;&gt;(</code></pre>
+<p>a grid of one block of one thread, on the current stream. The examining of the gradients is another kernel of the same file, elementwise over every gradient (the body of its function, in part):</p>
+<pre class="listing"><code>if (!isfinite_ensure_cuda_math(val)) {
+  *found_inf_ptr = 1.f;
+}
+// Every thread accesses inv_scale, but it will hit in cache.
+const auto inv_scale_val = *inv_scale_ptr;
+return static_cast&lt;opmath_t&gt;(inv_scale_val == 1.f ? val : val * inv_scale_val);</code></pre>
+<p>The update of the scale does not ask the host (Chapter&nbsp;4): the scale stays on the device. The flag is another matter. On the scaler&rsquo;s ordinary path it is brought to the host once a step (<code>.item()</code>, in the scaler&rsquo;s Python), to decide whether the optimizer&rsquo;s step is taken; a fused optimizer may be handed it as a tensor instead, and by a comment in the same source may &ldquo;unscale gradients before updating parameters in the fused kernel&rdquo;. The examining is one read and one write of four bytes for every gradient: eight bytes a weight added to the step&rsquo;s bill (Chapter&nbsp;9), by this volume&rsquo;s count, where the optimizer does not do it in its own kernel. By request there are four more: every thread asks for the one reciprocal of the scale, which the kernel&rsquo;s own comment expects a cache to serve and a count by request cannot know (Exhibit&nbsp;<a class="xref" href="#exh-11.13">11.13</a> meets the same thing).</p>
+</div>
+<div class="tblwrap"><table><thead><tr><th>The scaler as a state machine, PyTorch&rsquo;s defaults</th><th>What the run shows</th></tr></thead><tbody><tr><td>The start</td><td>$2^{16}$</td></tr><tr><td>Steps 0 and 1, at a largest gradient of 3</td><td>overflow, skipped: $2^{15}$, then $2^{14}$</td></tr><tr><td>Steps 50 and 1,051, a spike in each</td><td>skipped: $2^{13}$, then $2^{12}$</td></tr><tr><td>From steps 3,052 and 5,052, after 2,000 clean steps each</td><td>doubled: $2^{13}$, then $2^{14}$</td></tr><tr><td>Four more spikes, to step 8,648</td><td>skipped, each: down to $2^{10}$</td></tr><tr><td>In all, of 10,000 steps</td><td>8 skipped</td></tr><tr><td>Gradients lost to zero, of the lab&rsquo;s distribution</td><td>a third with no scale; a quarter with a constant 8; none to 7 parts in a hundred with the scale as it stood</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-11.5">Exhibit 11.5</span>.</strong> The scale&rsquo;s history on a stream of gradients of the lab&rsquo;s own making (lab&nbsp;11d, which transcribes the kernel of Box&nbsp;<a class="xref" href="#box-11.3">11.3</a> twice and compares). The stream is a largest gradient drifting between about 1 and 8, with a spike of 64 times that once in some 1,500 steps. The scale finds the upper wall by overflowing; a run of 1,999 clean steps leaves it where it was and one of 2,000 doubles it; and it can fall below one, as PyTorch&rsquo;s page warns (&ldquo;our GradScaler does NOT make this guarantee&rdquo;): fed a largest gradient of a million at every step it settles, after twenty skipped steps, at $2^{-4}$. A skipped step&rsquo;s forward and backward passes were done and thrown away.</p>
+<div class="tblwrap"><table><thead><tr><th>Under autocast, on CUDA</th><th>Operations, as PyTorch&rsquo;s page lists them (in part)</th></tr></thead><tbody><tr><td>Run in float16</td><td><code>matmul</code>, <code>mm</code>, <code>bmm</code>, <code>linear</code>, <code>conv1d</code>, <code>conv2d</code>, <code>conv3d</code>, the recurrent cells, and others</td></tr><tr><td>Run in float32</td><td><code>softmax</code>, <code>log_softmax</code>, <code>layer_norm</code>, <code>group_norm</code>, <code>cross_entropy</code>, <code>exp</code>, <code>log</code>, <code>pow</code>, <code>sum</code>, <code>prod</code>, <code>cumsum</code>, <code>norm</code>, and others</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-11.6">Exhibit 11.6</span>.</strong> Which operation runs in which format (PyTorch 2.15, &ldquo;Automatic Mixed Precision package&rdquo;; two of the page&rsquo;s three lists, abridged; the third is of operations that take the widest type among their inputs). &ldquo;Ops not listed below do not go through autocasting. They run in the type defined by their inputs.&rdquo; &ldquo;You should not call <code>half()</code> or <code>bfloat16()</code> on your model(s) or inputs when using autocasting.&rdquo; And in the scaler&rsquo;s source, of a parameter whose gradient is float16: <code>raise ValueError("Attempting to unscale FP16 gradients.")</code>.</p>
+<div class="thm defn" id="rem:ch11-two-four"><span class="thmhead">Remark 11.5 (Chapter 9 corrected: what is two bytes and what is four).</span> 
+<p>Chapter&nbsp;9 said that under mixed precision &ldquo;the kept activations are two bytes a number, and everything that stands is four&rdquo;. The second half is now firm: the model is not converted, and the scaler refuses a half-precision parameter gradient, so weights, their gradients and the optimizer&rsquo;s state are single precision. The first half is too wide: it is the outputs of the operations of Exhibit&nbsp;<a class="xref" href="#exh-11.6">11.6</a>&rsquo;s first row that are two bytes, and of any unlisted operation fed by them; those of a softmax or a layer normalization run as an operation of its own are four (a fused attention kernel, which keeps neither scores nor weights, is on neither list, and the page does not say in what it runs). No page says either; both are this volume&rsquo;s reading. The paper&rsquo;s own scheme differs from PyTorch&rsquo;s: there a half-precision copy of the weights is made each step and the weights&rsquo; gradients are half precision (PyTorch&rsquo;s autocast has a &ldquo;weight cache&rdquo;, by a parameter of that name; what it holds, and for how long, was not read), so that the weights take &ldquo;50%&rdquo; more memory than in single-precision training, while &ldquo;the overall memory consumption for training deep neural networks is roughly halved&rdquo; because &ldquo;memory consumption is dominated by activations&rdquo;. Where the optimizer&rsquo;s state dominates (Chapter&nbsp;9), nothing of it is halved.</p>
+</div>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Chapter&nbsp;9&rsquo;s layer and model</th><th>Single precision</th><th>Mixed, as PyTorch documents it</th></tr></thead><tbody><tr><td>The layer&rsquo;s kept input (4,096 wide, 65,536 tokens)</td><td>1,024 MiB</td><td>512 MiB</td></tr><tr><td>The layer&rsquo;s weights</td><td>64 MiB</td><td>64 MiB</td></tr><tr><td>A billion weights under Adam: weights and two moments, standing</td><td>12 GB</td><td>12 GB</td></tr><tr><td>The same, at the optimizer&rsquo;s step, with the gradients</td><td>16 GB</td><td>16 GB</td></tr><tr><td>The step&rsquo;s traffic in the optimizer, a weight</td><td>28 bytes</td><td>36 bytes</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-11.7">Exhibit 11.7</span>.</strong> What mixed precision halves and what it does not (lab&nbsp;11d): the kept activations of the multiplications, and nothing that stands. The last row is Adam&rsquo;s 28 bytes (Chapter&nbsp;9) and the 8 of the scaler&rsquo;s examining where that is a pass of its own, which the lab counts by walking the kernel&rsquo;s own lines of Box&nbsp;<a class="xref" href="#box-11.3">11.3</a> over a memory that counts. In the paper&rsquo;s scheme, with its half-precision copy of the weights and half-precision gradients, 14&nbsp;GB stand and 16 are wanted at the step.</p>
+<p class="excap"><strong><span id="exh-11.8">Exhibit 11.8</span>.</strong> <em>Awaiting the device run.</em> Lab&nbsp;11a puts mixed precision to PyTorch as its pages document it. A stack of four linear layers is trained to match a teacher, its loss multiplied by a constant that the lab does not type but chooses from a measurement: one pass in single precision reads the gradient arriving at each linear layer&rsquo;s output, and the constant is the largest power of two that puts the largest of them at or below $2^{-26}$. The same seeded training is then run four ways by one loop: in single precision; under autocast to half precision with the scaler disabled; with the scaler at its defaults; under autocast to bfloat16 with no scaler. It asserts that the reference is what it is called (its output is single precision); that the scaled run&rsquo;s parameters stand within a twentieth of the distance the reference travelled, and that the comparison bites (the scale put into the loss and never taken out stands outside it, or is not a number); that every parameter&rsquo;s gradient is single precision under autocast; and, in a run with one loss made enormous at a known step, that the step is skipped, every parameter unchanged in every bit, and the scale exactly halved. It expects, each derived: the types of Exhibit&nbsp;<a class="xref" href="#exh-11.6">11.6</a>; that the run without the scale has every gradient exactly zero and does not learn at all, which is no divergence; that bfloat16 loses fewer to zero than that run, its share reported beside single precision&rsquo;s; and neither a halving nor a doubling of the scale in the main run, which is shorter than the growth interval. It reports peak memory, single against mixed, to set beside Exhibit&nbsp;<a class="xref" href="#exh-11.7">11.7</a>. What it uses of PyTorch beyond the pages read here is marked unverified in its docstring.</p>
+<h2 id="s11.4">11.4&ensp;Part Four &mdash; Eight Bits</h2>
+<p></p>
+<div class="tblwrap"><table class="wide"><thead><tr><th></th><th>E4M3</th><th>E5M2</th></tr></thead><tbody><tr><td>Exponent bias</td><td>7</td><td>15</td></tr><tr><td>Infinities</td><td>none</td><td>yes</td></tr><tr><td>Largest normal</td><td>$1.75 \times 2^{8} = 448$</td><td>$1.75 \times 2^{15} = 57{,}344$</td></tr><tr><td>Smallest normal</td><td>$2^{-6}$</td><td>$2^{-14}$</td></tr><tr><td>Smallest subnormal</td><td>$2^{-9}$</td><td>$2^{-16}$</td></tr><tr><td>Recommended for</td><td>weights and activations</td><td>gradients</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-11.9">Exhibit 11.9</span>.</strong> The eight-bit floats, after Table&nbsp;1 of Micikevicius and others, &ldquo;FP8 Formats for Deep Learning&rdquo; (2022; authors of NVIDIA, Arm and Intel), who propose &ldquo;an 8-bit floating point (FP8) binary interchange format consisting of two encodings&rdquo;. The paper credits earlier eight-bit floats to others; what it proposes is the pair of encodings agreed among three makers.</p>
+<p><strong class="parahead">The scaling factor, and saturation.</strong>&ensp; &ldquo;It is expected that mathematical operations on FP8 inputs will produce outputs in higher precision&rdquo;. &ldquo;Higher precision values need to be multiplied with a scaling factor prior to their casting to FP8 in order to move them into a range that better overlaps with the representable range of a corresponding FP8 format. This is very similar to the purpose loss-scaling serves in mixed-precision training with FP16&rdquo;. &ldquo;Values that overflow are then saturated to the maximum representable value.&rdquo; &ldquo;For matrix multiplications, unscaling is applied once per dot-product, thus amortized by many multiply-accumulates with FP8 inputs.&rdquo;</p>
+<p><strong class="parahead">The arrangement of its results.</strong>&ensp; For inference the paper reports quantization after training: on a model for answering questions, in its Table&nbsp;5, the score in sixteen bits was 88.19, in its own eight-bit integers 76.89, and in E4M3 88.09. &ldquo;Training experiments were carried out with simulated FP8 &mdash; tensor values were clipped to only those that could be represented in FP8 (including the scaling factor application and saturation). [&hellip;] Arithmetic was carried out using the wider representation&rdquo;. No card is named in the paper and no speed reported. That Hopper&rsquo;s tensor cores multiply in the format is NVIDIA&rsquo;s own statement elsewhere: &ldquo;FP8 halves data storage requirements and doubles throughput compared to FP16 or BF16.&rdquo;</p>
+<div class="box modelbox"><div class="boxtitle">Model — <span id="box-11.4">Box 11.4</span>: an eight-bit integer with a scale</div>
+<p>NVIDIA, TensorRT-LLM at tag v0.21.0, &ldquo;Numerical Precision&rdquo;. &ldquo;Given a floating-point number <code>x</code> and a floating-point scaling factor <code>s</code>, TensorRT-LLM implements INT8 quantization as:&rdquo; the first line below. &ldquo;Given an INT8 number <code>q</code> and a floating-point scaling factor <code>s</code>, TensorRT-LLM implements INT8 dequantization to the floating-point (FP) type as:&rdquo; the second.</p>
+<pre class="listing"><code>q = int8.satfinite(x * s)
+x = static_cast&lt;FP&gt;(q) * s</code></pre>
+<p>The page uses one letter for both scales; one is the reciprocal of the other. A scale may be per tensor, per token or per channel. &ldquo;INT4 and INT8 Weight-Only (W4A16 and W8A16)&rdquo;: &ldquo;The INT4 and INT8 Weight-Only techniques consist in quantizing the weights of a model and dequantizing those weights on-the-fly in linear layers (Matmuls). The activations are encoded using floating-point values (FP16 or BF16).&rdquo; The same page has &ldquo;INT8 SmoothQuant (W8A8)&rdquo;, &ldquo;a method to run inference using INT8 for both activations and weights&rdquo;.</p>
+</div>
+<p><strong class="parahead">Chapter 8&rsquo;s two techniques.</strong>&ensp; &ldquo;With FP8 (e4m3) format, one only uses 3 bits to store the mantissa and 4 bits for the exponent. This results in higher numerical error than FP16/BF16. Moreover, large models typically have outlier values that are much larger in magnitude than most other values, making quantization difficult.&rdquo; &ldquo;Block quantization: we keep one scalar per block, so that for each of Q, K, V we split the tensor into blocks [&hellip;] and quantize them separately.&rdquo; &ldquo;Incoherent processing: to even out outliers, we multiply Q and K with a random orthogonal matrix M before quantizing to FP8. Since M is orthogonal, $MM^{\top} = I$ and so $(QM)(KM)^{\top} = QK^{\top}$, i.e., multiplying both Q and K with M does not change the attention output. This serves to &ldquo;spread out&rdquo; the outliers since each entry of QM or KM is a random sum of entries of Q or K, thus reducing quantization error&rdquo; (Shah and others, FlashAttention-3).</p>
+<div class="tblwrap"><table><thead><tr><th>Attention&rsquo;s output, root-mean-square error</th><th></th></tr></thead><tbody><tr><td>A baseline in sixteen bits</td><td>$3.2 \times 10^{-4}$</td></tr><tr><td>FlashAttention-3 in sixteen bits</td><td>$1.9 \times 10^{-4}$</td></tr><tr><td>A baseline in eight bits</td><td>$2.4 \times 10^{-2}$</td></tr><tr><td>FlashAttention-3 in eight bits, both techniques</td><td>$9.1 \times 10^{-3}$</td></tr><tr><td>Without block quantization</td><td>$9.3 \times 10^{-3}$</td></tr><tr><td>Without incoherent processing</td><td>$2.4 \times 10^{-2}$</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-11.10">Exhibit 11.10</span>.</strong> Shah and others, Table&nbsp;3, &ldquo;Numerical error comparisons in FP16 and FP8 (e4m3)&rdquo;: entries drawn as $N(0, 1) + N(0, 100) \cdot \mathrm{Bernoulli}(0.001)$, synthetic numbers with planted outliers and not a model. By the table nearly all of the gain is incoherent processing; and with both techniques the eight-bit error is 48 times the sixteen-bit kernel&rsquo;s, by this volume&rsquo;s division.</p>
+<h2 id="s11.5">11.5&ensp;Part Five &mdash; Stored In, Multiplied In</h2>
+<p></p>
+<div class="thm defn" id="def:ch11-native"><span class="thmhead">Definition 11.6 (Native).</span> 
+<p>No source read defines a <em>native kernel</em> for a format. This volume&rsquo;s: a kernel is native to a format when its multiplications take the numbers as they are stored and apply any scale once to a sum, not once to each number; and it is native to the hardware also when the multiplier units accept that format.</p>
+</div>
+<div class="tblwrap"><table><thead><tr><th>Maker</th><th>What its page or source says of a format without a kernel</th></tr></thead><tbody><tr><td>TensorRT-LLM, weights</td><td>&ldquo;dequantizing those weights on-the-fly in linear layers (Matmuls). The activations are encoded using floating-point values (FP16 or BF16).&rdquo;</td></tr><tr><td>TensorRT-LLM, the cache</td><td>the decode kernel &ldquo;performs dequantization and quantization&rdquo;; compute type &ldquo;FP16 / BF16&rdquo;, cache &ldquo;FP16 / BF16 / FP8 / INT8&rdquo;</td></tr><tr><td>TensorRT, version 10 (archived)</td><td>&ldquo;TensorRT will still choose a higher-precision kernel if it results in a lower runtime or if no low-precision implementation exists.&rdquo;</td></tr><tr><td>vLLM&rsquo;s old kernel</td><td>each vector converted on read; into bfloat16 by way of half and single: &ldquo;there is no direct convert function from fp8 to bf16&rdquo;</td></tr><tr><td>vLLM now</td><td>&ldquo;When using the Flash Attention 3 backend with FP8 KV cache, attention operations are also performed in the quantized (FP8) domain.&rdquo;</td></tr><tr><td>FlashInfer</td><td>&ldquo;the query and output remain in fp16, while the KV-Cache is stored in fp8&rdquo;</td></tr><tr><td>bitsandbytes, four bits</td><td>&ldquo;# 1. Dequantize # 2. MatmulnN&rdquo;; a kernel of its own only for a single vector</td></tr><tr><td>PyTorch</td><td>eight- and four-bit floats are &ldquo;shell&rdquo; types: multiplication &ldquo;only on a case by case basis, depending on maturity and presence of hardware accelerated kernels and established use cases&rdquo;</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-11.11">Exhibit 11.11</span>.</strong> What happens without a native kernel, maker by maker. TensorRT&rsquo;s sentence is from documentation its maker has archived and was read in selected sentences; it mentions no warning, while of a request made layer by layer the same page says &ldquo;it issues a warning and uses the fastest available implementation&rdquo;. The present documentation says &ldquo;Weak typing was removed in 11.0&rdquo;, and what the present builder does instead was not read. The common answer is this volume&rsquo;s: the format is a way of holding and moving numbers, and the arithmetic is done in the nearest format that has a kernel, after a conversion.</p>
+<div class="thm plain" id="prop:ch11-stored"><span class="thmhead">Proposition 11.7 (The bill of a stored format).</span> 
+<p>Let weights be stored at $s$ bytes and multiplied at $c > s$ bytes a number, there being no kernel for the stored format. Converted inside the kernel, on the way to the multiplier, each weight moves $s$ bytes from global memory and is multiplied at the rate of the wider format. Converted first to a full copy, each weight moves $s + 2c$ bytes: it is read, the copy is written, and the copy is read.</p>
+</div>
+<div class="thm defn" id="rem:ch11-stored"><span class="thmhead">Remark 11.8 (What the proposition counts).</span> 
+<p>The proposition counts the weights&rsquo; own bytes, at one use of them. A kernel asks memory for more than its weights (Exhibit&nbsp;<a class="xref" href="#exh-11.13">11.13</a>), and a copy is written once however often it is read. Read $B$ times, the copy costs $(s + c)/B + c$ bytes a weight a use: the two-step way draws level with weights kept in the wider format as $B$ grows, and never passes them. What it cannot recover is the room: the copy stands in memory beside the weights it was made from.</p>
+</div>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Eight billion weights, read once a token</th><th>Bytes</th><th>H100, tokens a second at most</th><th>H200</th></tr></thead><tbody><tr><td>Single precision, 32 bits</td><td>32 GB</td><td>105</td><td>150</td></tr><tr><td>Half precision or bfloat16, 16 bits</td><td>16 GB</td><td>209</td><td>300</td></tr><tr><td>Eight bits</td><td>8 GB</td><td>419</td><td>600</td></tr><tr><td>NVFP4 with its scales, 4.5 bits</td><td>4.5 GB</td><td>744</td><td>1,067</td></tr><tr><td>MXFP4 with its scales, 4.25 bits</td><td>4.25 GB</td><td>788</td><td>1,129</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-11.12">Exhibit 11.12</span>.</strong> Chapter&nbsp;2&rsquo;s envelope at each size (lab&nbsp;11c): bytes over the printed bandwidth, a bound and no prediction, and the same whether the smaller format is multiplied natively or converted in the kernel. A step that waits for arithmetic gains nothing from the second: its ceiling is the multiplier&rsquo;s rate in the wider format, where it was. Neither card multiplies in four bits; the last two rows are bytes over two older cards&rsquo; bandwidth and no more.</p>
+<p><strong class="parahead">The one measurement read.</strong>&ensp; Ye and others&rsquo; Table&nbsp;8 has one engine with two backends at &ldquo;a fixed request rate of 16&rdquo;: the median time between tokens with its default backend was 10.42&nbsp;ms with the cache in bfloat16 and 12.56&nbsp;ms with it in E4M3; with FlashInfer, 10.63 and 10.92. The model and the card are not stated. The authors&rsquo; sentence is that FlashInfer reduces the time between tokens by about 13 parts in a hundred with the eight-bit cache, which is against the default backend with the same cache; the table also shows the smaller cache no faster than the larger with either backend. It is a table of latency under a fixed load, of a cache and not of weights, and the authors give no cause but &ldquo;heavy Python overhead [&hellip;] at host side&rdquo;.</p>
+<div class="box kernelbox"><div class="boxtitle">Kernel — <span id="box-11.5">Box 11.5</span>: dequantize, then multiply</div>
+<p>bitsandbytes at tag 0.45.0, <code>bitsandbytes/autograd/_functions.py</code>: the forward method for a four-bit weight, and part of the function that chooses.</p>
+<pre class="listing"><code>        # 1. Dequantize
+        # 2. MatmulnN
+        output = torch.nn.functional.linear(A, F.dequantize_4bit(B, quant_state).to(A.dtype).t(), bias)</code></pre>
+<pre class="listing"><code>    if A.numel() == A.shape[-1] and A.requires_grad == False:
+        if A.shape[-1] % quant_state.blocksize != 0:
+            warn(
+                f"Some matrices hidden dimension is not a multiple of {quant_state.blocksize} and efficient inference kernels are not supported for these (slow). Matrix input size found: {A.shape}",
+            )
+            return MatMul4Bit.apply(A, B, out, bias, quant_state)
+        else:
+            out = F.gemv_4bit(A, B.t(), out, state=quant_state)
+            if bias is not None:
+                out += bias
+            return out
+    else:
+        return MatMul4Bit.apply(A, B, out, bias, quant_state)</code></pre>
+<p>The library&rsquo;s four-bit format is its own and not E2M1. A kernel of the format&rsquo;s own exists for one vector whose length suits it. For one vector whose length does not, the fallback is announced. For more than one vector it is taken without a word. The library&rsquo;s documentation separates the two types itself: &ldquo;Change the data type from float32 (the default value) to bf16 in BitsAndBytesConfig to speedup computation.&rdquo;</p>
+</div>
+<div class="box kernelbox"><div class="boxtitle">Kernel — <span id="box-11.6">Box 11.6</span>: stored in eight, multiplied in thirty-two</div>
+<p>The kernels of lab&nbsp;11b, their comments abridged. A product $y = Wx$ of $R$ rows by $C$ columns for $B$ vectors, the weights eight-bit integers with one scale a row, held as its reciprocal. One thread block to a row and a vector; its <code>NT</code> threads stride the columns, and the row&rsquo;s sum is reduced through shared memory in the tree of Chapter&nbsp;6. The first kernel is printed as it is compiled by default; the lab compiles it a second way, with the scale applied to every weight.</p>
+<pre class="listing"><code>extern "C" __global__
+void matvec_q_on_the_fly(const signed char* Wq, const float* scale_inv, const float* x, float* y, int R, int C)
+{
+    __shared__ float red[NT];
+    const int t = threadIdx.x, r = blockIdx.x, b = blockIdx.y;
+    const long long row = (long long)r * C, vec = (long long)b * C;
+    float sum = 0.0f;
+    for (int c = t; c &lt; C; c += NT)
+        sum += (float)Wq[row + c] * x[vec + c];     // one byte asked of memory
+
+    red[t] = sum;
+    __syncthreads();
+    for (int s = NT / 2; s &gt; 0; s &gt;&gt;= 1) {
+        if (t &lt; s) red[t] += red[t + s];
+        __syncthreads();
+    }
+
+    if (t == 0) y[(long long)b * R + r] = red[0] * scale_inv[r];   // once a row
+}</code></pre>
+<p>The weight is converted in a register and written nowhere. The careless way is two kernels: this one, which writes a whole copy in single precision, one thread block to a row, and then the ordinary product on the copy.</p>
+<pre class="listing"><code>extern "C" __global__
+void dequantize(const signed char* Wq, const float* scale_inv, float* W_out, int R, int C)
+{
+    const int t = threadIdx.x, r = blockIdx.x;
+    if (r &lt; R) {
+        const long long row = (long long)r * C;
+        const float s = scale_inv[r];
+        for (int c = t; c &lt; C; c += NT)
+            W_out[row + c] = (float)Wq[row + c] * s;    // 1 byte read, 4 written
+    }
+}</code></pre>
+<p>The launches, from the lab&rsquo;s driver (CuPy): a grid, a block, the arguments.</p>
+<pre class="listing"><code>kernel[form]((rows, vectors), (threads,), (on['Wq'], on['scale_inv'], on['x'], out, nr, nc))
+kernel[form]((rows,), (threads,), (on['Wq'], on['scale_inv'], out, nr, nc))</code></pre>
+</div>
+<div class="tblwrap"><table class="wide"><thead><tr><th>One product, 4,096 by 4,096</th><th>Vectors</th><th>The weights&rsquo; bytes</th><th>Bytes by request</th><th>Over the baseline</th><th>Operations</th></tr></thead><tbody><tr><td>Single precision, the baseline</td><td>1</td><td>4.00</td><td>8.00</td><td>1.00</td><td>2.00</td></tr><tr><td>Eight bits, in the kernel</td><td>1</td><td>1.00</td><td>5.00</td><td>0.63</td><td>2.00</td></tr><tr><td>The same, scale every weight</td><td>1</td><td>1.00</td><td>5.13</td><td>0.64</td><td>3.00</td></tr><tr><td>Eight bits, dequantized first</td><td>1</td><td>9.00</td><td>13.13</td><td>1.64</td><td>3.00</td></tr><tr><td>Single precision, the baseline</td><td>16</td><td>4.00</td><td>8.00</td><td>1.00</td><td>2.00</td></tr><tr><td>Eight bits, in the kernel</td><td>16</td><td>1.00</td><td>5.00</td><td>0.63</td><td>2.00</td></tr><tr><td>The same, scale every weight</td><td>16</td><td>1.00</td><td>5.13</td><td>0.64</td><td>3.00</td></tr><tr><td>Eight bits, dequantized first</td><td>16</td><td>4.31</td><td>8.32</td><td>1.04</td><td>2.06</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-11.13">Exhibit 11.13</span>.</strong> The bill by request of the kernels of Box&nbsp;<a class="xref" href="#box-11.6">11.6</a>, a weight, a vector, derived by lab&nbsp;11b from their source as compiled; it needs no device. The weights&rsquo; bytes are Proposition&nbsp;<a class="xref" href="#prop:ch11-stored">11.7</a>&rsquo;s: 4, 1 and $1 + 2 \times 4 = 9$. By request there are four more, for the kernel asks for a number of the vector at every weight. The vector is $C$ numbers, which a cache may serve, and a count by request cannot know: the ratio that time should follow lies between the two columns. The conversion of an integer is not counted among the operations. What stands in memory for this layer, computed: 64&nbsp;MiB in single precision; 16.02 in eight bits with its scales, at every moment; and for the two-step way 80.02 at the moment of use, more than the baseline holds.</p>
+<p class="excap"><strong><span id="exh-11.14">Exhibit 11.14</span>.</strong> <em>Awaiting the device run.</em> Lab&nbsp;11b runs the product the four ways of Exhibit&nbsp;<a class="xref" href="#exh-11.13">11.13</a>, for one vector and for sixteen. The weights are quantized on the host with six rows made on purpose: one of nothing, one with a scale of exactly one, two that saturate, two with a poor scale. It asserts each way within a derived bound of the host&rsquo;s double precision on what the kernel was handed, so that the arithmetic is judged apart from the quantization; that the row of nothing gives exactly nothing; that one weight changed on the device moves its own row out of the bound and no other row in any bit; that nothing is written outside the outputs and the copy; and that every row that did not saturate is within half a step a weight of the product on the original weights. It expects the conversion in the kernel not slower than the baseline, and dequantizing first slower than both; it reports the rest. Then a fallback, found: a dispatcher of the lab&rsquo;s own, after <code>matmul_4bit</code> of Box&nbsp;<a class="xref" href="#box-11.5">11.5</a>, takes the kernel of Box&nbsp;<a class="xref" href="#box-11.6">11.6</a> for one vector whose length 64 divides and otherwise dequantizes first, with a warning in one case and without a word in the other. The lab asserts that the announced one is found by its warning, and the quiet ones by no message but by the memory the pool holds after the call, a whole single-precision copy more, and by the bytes by request of the kernels launched.</p>
+<h2 id="s11.6">11.6&ensp;Part Six &mdash; Four</h2>
+<p></p>
+<p>&ldquo;FP4 implementations must adhere to the table below, with support for subnormals. No encodings are reserved for Inf or NaN in FP4.&rdquo; Exponent bias 1; largest normal $\pm 6.0$; smallest normal $\pm 1.0$; subnormal $\pm 0.5$ (the microscaling specification, Table&nbsp;5): the magnitudes are 0, 0.5, 1, 1.5, 2, 3, 4 and 6, as NVIDIA&rsquo;s own account of the format lists them.</p>
+<p>&ldquo;An MX-compliant format is characterized by three components: Scale (X) data type / encoding; Private elements ($P_i$) data type / encoding; Scaling block size ($k$)&rdquo;. &ldquo;The scale factor X is shared across all $k$ elements.&rdquo; &ldquo;Therefore, each block of $k$ elements can be encoded in $(w + kd)$ bits.&rdquo;</p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Format</th><th>Element</th><th>Block</th><th>Scale</th><th>Bits a value</th></tr></thead><tbody><tr><td>MXFP8</td><td>FP8 (E5M2 or E4M3)</td><td>32</td><td>E8M0, a power of two</td><td>8.25</td></tr><tr><td>MXFP6</td><td>FP6 (E3M2 or E2M3)</td><td>32</td><td>E8M0</td><td>6.25</td></tr><tr><td>MXFP4</td><td>FP4 (E2M1)</td><td>32</td><td>E8M0</td><td>4.25</td></tr><tr><td>NVFP4</td><td>FP4 (E2M1)</td><td>16</td><td>FP8 (E4M3), and one FP32 scale a tensor</td><td>4.5</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-11.15">Exhibit 11.15</span>.</strong> Block-scaled formats: the first three rows from the Open Compute Project&rsquo;s &ldquo;Microscaling Formats (MX) Specification&rdquo;, version 1.0 (2023), Table&nbsp;1; the last from NVIDIA&rsquo;s account of its own format (2025): &ldquo;a fine-grained E4M3 scaling factor to each 16-value micro-block [&hellip;] while also leveraging a second-level FP32 scalar applied per tensor&rdquo;. The last column is $d + w/k$, this volume&rsquo;s sum. NVIDIA is among the specification&rsquo;s authors and calls MXFP4 the &ldquo;predecessor&rdquo; of its own.</p>
+<p><strong class="parahead">A kernel for a block-scaled format.</strong>&ensp; &ldquo;The dot product of two MX-compliant format vectors [&hellip;] of length $k$ is a scalar number C. The following semantics must be minimally supported:&rdquo; $C = X^{(A)} X^{(B)} \sum_{i=1}^{k} P_i^{(A)} P_i^{(B)}$. &ldquo;By factoring out the shared scales, the dot product reduction only computes on the elements.&rdquo; NVIDIA: &ldquo;NVIDIA Blackwell fifth-generation Tensor Core architecture implements NVFP4 and can automatically handle the microscaled FP4 data including the grouping of elements, dynamic scaling, and 4-bit matrix operations.&rdquo; No rate for one such card and no bandwidth was read: no roofline is drawn here for it.</p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>A block of four-bit weights with its scale</th><th>Error, of the block&rsquo;s largest</th><th>Bits a value</th></tr></thead><tbody><tr><td>MXFP4, one block of 32, as drawn</td><td>4.0%</td><td>4.25</td></tr><tr><td>Two blocks of 16, each with a scale in E4M3</td><td>3.9%</td><td>4.5</td></tr><tr><td>MXFP4, the same 32 with one outlier</td><td>3.3%; 17 of 32 rounded to zero</td><td>4.25</td></tr><tr><td>Two blocks of 16, with the outlier</td><td>1.6%</td><td>4.5</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-11.16">Exhibit 11.16</span>.</strong> Four bits with a block scale, on 32 weights of the lab&rsquo;s own invention (lab&nbsp;11c; root-mean-square error, as a share of the largest weight): the specification&rsquo;s rule for the scale, and a scale in E4M3 chosen by a rule that is the lab&rsquo;s, NVIDIA&rsquo;s account giving none that was read. With the outlier, a value twelve times its neighbours&rsquo; spread, the sixteen that do not share its block keep their own scale. One draw, an illustration: it shows which way a finer scale and a smaller block push. The lab also forms the dot product of two such vectors from the stored four-bit codes alone, as integers, with the scales applied once, and checks it equal to the dot product of the decoded values.</p>
+<h2 id="s11.7">11.7&ensp;The Bill</h2>
+<p></p>
+<div class="box billbox"><div class="boxtitle">The Bill — <span id="box-11.7">Box 11.7</span>: a format</div>
+<p><em>Gives up.</em> Half precision: range, 40 powers of two. bfloat16: three bits of precision. Eight bits: both; a scale goes with every array. Four bits: all but eight magnitudes; a scale goes with every block. <em>Training.</em> Kept activations of the multiplications at two bytes; weights, gradients and optimizer state at four; eight bytes a weight a step to examine and unscale. <em>Inference, without a native kernel.</em> Held: $s$ bytes where there were $c$. Moved: $s$, if converted in the kernel; $s + 2c$, if converted to a copy first. Computed: at the wider format&rsquo;s rate. <em>With one.</em> The scale applied once to a sum.</p>
+</div>
+<p>Stored in is one question; multiplied in is another. A smaller format gives up range or precision or both, and each loss has its remedy: for the update lost at the addition, a master copy; for the gradient lost to zero, a scale on the loss, which finds its own level and lives on the device; for the eight-bit number, a scale with every array; for the four-bit number, a scale with every block. Where an engine has no kernel for a format, the format is storage, and the arithmetic is the wider format&rsquo;s after a conversion: nearly everything to a step that waits for bytes, and nothing to one that waits for arithmetic.</p>
+<p><strong>The register.</strong> <em>Debts paid</em>: the formats and what each costs (Chapter&nbsp;7); the eight-bit format on the tensor cores and its two techniques (Chapter&nbsp;8); what is two bytes and what is four under mixed precision, with a correction (Chapter&nbsp;9); the weight stored in eight bits (Chapter&nbsp;10&rsquo;s question). <em>Debts issued</em>: where a step&rsquo;s time went, and who writes kernels now (Chapter&nbsp;12&rsquo;s question). <em>The audio chapter</em>: 5,761 spoken words. <em>The Bench</em>: labs&nbsp;11a (the scale that finds itself; it needs PyTorch) and 11b (stored in eight) are device labs, authored and unverified &mdash; Exhibits&nbsp;<a class="xref" href="#exh-11.8">11.8</a> and <a class="xref" href="#exh-11.14">11.14</a> await them; labs&nbsp;11c (seven formats) and 11d (two ways to lose a gradient) are pencil labs, run.</p>
+<h2 id="s11.8">11.8&ensp;Problems</h2>
+<p></p>
+<h3>Tier I</h3>
+<div class="thm defn prob" id="prob:ch11-read"><span class="thmhead">Problem 11.1 (Reading a format).</span> 
+<p>(a)&nbsp;In half precision, what number has sign 0, exponent field 01111 and fraction 1000000000? (b)&nbsp;What is the next number above it? (c)&nbsp;In E4M3, what is the largest finite number, and which bit pattern is the one left for NaN? (d)&nbsp;List every magnitude E2M1 can hold.</p>
+</div>
+<div class="thm defn prob" id="prob:ch11-bits"><span class="thmhead">Problem 11.2 (Bits a value).</span> 
+<p>A layer of $4096 \times 4096$ weights. How many bytes does it take (a)&nbsp;in half precision; (b)&nbsp;in E4M3 with one scale for the layer; (c)&nbsp;in MXFP4; (d)&nbsp;in NVFP4?</p>
+</div>
+<div class="thm defn prob" id="prob:ch11-walls"><span class="thmhead">Problem 11.3 (The walls).</span> 
+<p>In half precision, with a loss scale $S$: (a)&nbsp;what is the largest gradient that does not overflow when $S = 65{,}536$? (b)&nbsp;The largest gradient of a step is 10. How many halvings from $65{,}536$ before a step is not skipped? (c)&nbsp;With that scale, what is the smallest true gradient that does not become zero?</p>
+</div>
+<h3>Tier II</h3>
+<div class="thm defn prob" id="prob:ch11-sabotage"><span class="thmhead">Problem 11.4 (Sabotage: the master copy removed).</span> 
+<p>Mixed precision is set up with the update applied to the half-precision weights themselves. A weight stands at 1; its updates are each $10^{-4}$, all of one sign. (a)&nbsp;What is the weight after ten thousand steps? (b)&nbsp;What is the smallest update that would have moved it? (c)&nbsp;The same weight stands at 0.001. Does the update of $10^{-4}$ move it now, and what does that say about which weights the sabotage harms? (d)&nbsp;Would bfloat16 have fared better or worse at (a)?</p>
+</div>
+<div class="thm defn prob" id="prob:ch11-twofour"><span class="thmhead">Problem 11.5 (Two bytes or four).</span> 
+<p>Under autocast, by Exhibit&nbsp;<a class="xref" href="#exh-11.6">11.6</a>: say which format each of these is kept in for the backward pass. (a)&nbsp;The output of a linear layer. (b)&nbsp;The output of a layer normalization. (c)&nbsp;The output of a softmax. (d)&nbsp;The weights of the linear layer. (e)&nbsp;The gradient of those weights. (f)&nbsp;Adam&rsquo;s two moments for them.</p>
+</div>
+<div class="thm defn prob" id="prob:ch11-first"><span class="thmhead">Problem 11.6 (Dequantize first).</span> 
+<p>Weights are stored in four bits and multiplied in bfloat16, by a library that writes a full copy before it multiplies (Box&nbsp;<a class="xref" href="#box-11.5">11.5</a>). (a)&nbsp;How many bytes a weight are moved, by Proposition&nbsp;<a class="xref" href="#prop:ch11-stored">11.7</a>? (b)&nbsp;How many if the weights had been stored in bfloat16? (c)&nbsp;What did the four-bit format save, and what did it cost?</p>
+</div>
+<h3>Tier III</h3>
+<div class="thm defn prob" id="prob:ch11-rotation"><span class="thmhead">Problem 11.7 (The rotation ($\ast$)).</span> 
+<p>(a)&nbsp;Show that $(QM)(KM)^{\top} = QK^{\top}$ when $M$ is orthogonal. (b)&nbsp;A row of $d = 64$ numbers has one entry equal to 64 and the rest zero. $M$ is a Hadamard matrix scaled to be orthogonal, every entry $\pm 1/8$. What are the entries of the row after multiplying by $M$? (c)&nbsp;The row is to be quantized with one scale to an integer of 127 steps a side. Compare the step, relative to a typical entry, before and after. (d)&nbsp;Why must the same $M$ be used for the queries and the keys?</p>
+</div>
+<div class="thm defn prob" id="prob:ch11-block"><span class="thmhead">Problem 11.8 (A scale for a block ($\ast$)).</span> 
+<p>Sixteen weights are to be stored in E2M1 with one scale. Fifteen lie between $-0.01$ and $0.01$; one is 0.6. (a)&nbsp;With the scale chosen to put 0.6 on the largest magnitude, 6, what do the fifteen become? (b)&nbsp;With the same sixteen in two blocks of eight, the large one in the first, what happens in the second? (c)&nbsp;What does this say for small blocks, and what do small blocks cost?</p>
+</div>
+<h2 id="s11.9">11.9&ensp;Hints</h2>
+<p></p>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch11-read">11.1</a>).</span> 
+<p>Definition&nbsp;<a class="xref" href="#def:ch11-format">11.1</a>; half precision&rsquo;s bias is 15. Exhibit&nbsp;<a class="xref" href="#exh-11.9">11.9</a>.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch11-bits">11.2</a>).</span> 
+<p>Exhibit&nbsp;<a class="xref" href="#exh-11.15">11.15</a>&rsquo;s last column.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch11-walls">11.3</a>).</span> 
+<p>The largest half-precision number is 65,504; Proposition&nbsp;<a class="xref" href="#prop:ch11-zero">11.3</a>.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch11-sabotage">11.4</a>).</span> 
+<p>Proposition&nbsp;<a class="xref" href="#prop:ch11-update">11.2</a>; the spacing is in proportion to the weight.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch11-twofour">11.5</a>).</span> 
+<p>An operation&rsquo;s output is in the format the operation ran in; the model is not converted.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch11-first">11.6</a>).</span> 
+<p>$s = 1/2$ and $c = 2$.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch11-rotation">11.7</a>).</span> 
+<p>$M M^{\top} = I$. Each new entry is a sum of the old entries with signs, over 8.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch11-block">11.8</a>).</span> 
+<p>The scale is 0.1; E2M1&rsquo;s smallest magnitude above zero is 0.5.</p>
+</div>
+<h2 id="s11.10">11.10&ensp;Solutions</h2>
+<p></p>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch11-read">11.1</a>).</span> 
+<p>(a)&nbsp;The exponent field is 15, so the exponent is $15 - 15 = 0$; the fraction is $512/1024$: the number is $1.5$. (b)&nbsp;$1.5 + 2^{-10} = 1.5009765625$. (c)&nbsp;$1.75 \times 2^{8} = 448$. The one pattern kept for NaN is exponent 1111 with fraction 111; in a format built to IEEE&rsquo;s convention every pattern with that exponent would have been an infinity or a NaN, and E4M3 gives the other seven to numbers. (d)&nbsp;0, 0.5, 1, 1.5, 2, 3, 4, 6.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch11-bits">11.2</a>).</span> 
+<p>There are $16{,}777{,}216$ weights. (a)&nbsp;$33{,}554{,}432$ bytes. (b)&nbsp;$16{,}777{,}216$, and a scale. (c)&nbsp;At 4.25 bits: $8{,}912{,}896$ bytes. (d)&nbsp;At 4.5 bits: $9{,}437{,}184$ bytes, and one scale for the tensor.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch11-walls">11.3</a>).</span> 
+<p>(a)&nbsp;A scaled gradient rounds to infinity from $65{,}520$, the midpoint between $65{,}504$ and $2^{16}$ (the tie goes to the even neighbour, which is infinity). So the wall is $65{,}520 / 65{,}536 = 0.99976$: a gradient of magnitude one overflows the starting scale. (b)&nbsp;The scale must satisfy $10\,S < 65{,}520$, so $S \le 6{,}551$: the largest power of two is 4,096, which is four halvings. (c)&nbsp;A scaled gradient must exceed $2^{-25}$: a true gradient above $2^{-25}/4096 = 2^{-37}$, about $7 \times 10^{-12}$.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch11-sabotage">11.4</a>).</span> 
+<p>(a)&nbsp;Still 1: each update is below half the spacing at 1, which is $2^{-11} \approx 4.9 \times 10^{-4}$, and is lost at the addition (lab&nbsp;11d shows it). (b)&nbsp;An update above $2^{-11}$; one exactly at it goes to the even neighbour, which is 1. (c)&nbsp;Yes. Near 0.001 the spacing is about a thousand times finer, and $10^{-4}$ is many steps. The sabotage harms large weights with small updates; the paper&rsquo;s speech model, trained so, ended with &ldquo;80% relative accuracy loss&rdquo;. (d)&nbsp;Worse: its spacing at 1 is $2^{-7}$, and an update must exceed $2^{-8} \approx 3.9 \times 10^{-3}$ to move the weight.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch11-twofour">11.5</a>).</span> 
+<p>(a)&nbsp;Half precision. (b)&nbsp;Single. (c)&nbsp;Single. (d)&nbsp;Single: the model is not converted; the conversion to half precision is done at the operation (what autocast&rsquo;s &ldquo;weight cache&rdquo; keeps of it was not read). (e)&nbsp;Single: the scaler refuses any other. (f)&nbsp;Single. Only (a) is two bytes a number.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch11-first">11.6</a>).</span> 
+<p>(a)&nbsp;$s + 2c = 0.5 + 4 = 4.5$ bytes a weight. (b)&nbsp;2. (c)&nbsp;It saved three quarters of the bytes held, and cost more than twice the bytes moved at every use, with a conversion besides. Converted inside the kernel it would have moved half a byte.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch11-rotation">11.7</a>).</span> 
+<p>(a)&nbsp;$(QM)(KM)^{\top} = Q M M^{\top} K^{\top} = Q K^{\top}$. (b)&nbsp;Every entry is $\pm 64/8 = \pm 8$: the one large value is spread over all 64. (c)&nbsp;Before: the scale must reach 64, so a step is $64/127 \approx 0.5$, and the other entries, had they been of size one, would have had two steps apiece. After: the scale need reach only 8 (and those typical entries, mixed likewise, stay of size about one), a step of $0.06$. (d)&nbsp;Because $M M^{\top} = I$ is what cancels: with different matrices $M$ and $N$ the product is $Q M N^{\top} K^{\top}$, which is not $Q K^{\top}$.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch11-block">11.8</a>).</span> 
+<p>(a)&nbsp;The scale is 0.1. Each of the fifteen, divided by it, lies between $-0.1$ and $0.1$, and rounds to zero: E2M1 has nothing between 0 and 0.5. Fifteen weights are lost to one. (b)&nbsp;The second block chooses its own scale, about $0.01/6$, and its eight weights are spread over the format&rsquo;s magnitudes; only the seven that share a block with the large one are lost. (c)&nbsp;The smaller the block, the fewer weights one outlier ruins; and each block&rsquo;s scale is $w/k$ bits a value more: 4.25 at blocks of 32, 4.5 at blocks of 16, 5 at blocks of eight.</p>
+</div>
+<h2 id="s11.11">11.11&ensp;The Reading</h2>
+<p></p>
+<p>Each entry was read at the page; the entry says in what.</p>
+<ul>
+<li>
+<p>S.&nbsp;Narang, P.&nbsp;Micikevicius and nine others, <a href="https://arxiv.org/abs/1710.03740">&ldquo;Mixed Precision Training&rdquo;</a>, ICLR 2018 (arXiv 1710.03740, version&nbsp;3). All twelve pages, in the PDF.</p>
+<li>
+<p>P.&nbsp;Micikevicius and fourteen others, <a href="https://arxiv.org/abs/2209.05433">&ldquo;FP8 Formats for Deep Learning&rdquo;</a>, 2022 (arXiv 2209.05433, version&nbsp;2). All nine pages, in the PDF.</p>
+<li>
+<p>NVIDIA, &ldquo;Train With Mixed Precision&rdquo; (a page last updated in 2023): its sections on the format and on the loss scale, through the relay; two of its figures do not sum and one of its formulas has a slip, and neither is used.</p>
+<li>
+<p>PyTorch, version 2.15: its page on automatic mixed precision; its table of types; and the scaler&rsquo;s two source files at tag v2.15.0, the Python and the kernels. Through the relay, code whole.</p>
+<li>
+<p>D.&nbsp;Kalamkar and eighteen others, <a href="https://arxiv.org/abs/1905.12322">&ldquo;A Study of BFLOAT16 for Deep Learning Training&rdquo;</a>, 2019. Pages 1 to 4 and the conclusion, in the PDF.</p>
+<li>
+<p>The Open Compute Project, <a href="https://www.opencompute.org/documents/ocp-microscaling-formats-mx-v1-0-spec-final-pdf">&ldquo;OCP Microscaling Formats (MX) Specification&rdquo;</a>, version 1.0, 2023. All sixteen pages, in the PDF.</p>
+<li>
+<p>NVIDIA: &ldquo;Introducing NVFP4 for Efficient and Accurate Low-Precision Inference&rdquo; (2025), as far as the end of its description of the format; TensorRT-LLM at tag v0.21.0, &ldquo;Numerical Precision&rdquo;, whole; TensorRT&rsquo;s pages on precision, the archived and the present, in named sentences.</p>
+<li>
+<p>vLLM, &ldquo;Quantized KV Cache&rdquo;, whole, and the conversions of its old kernel at tag v0.4.0. bitsandbytes at tag 0.45.0, its source in excerpts, and its two documentation pages.</p>
+<li>
+<p>From earlier chapters&rsquo; reading, and quoted here: Shah and others, FlashAttention-3 (Chapter&nbsp;8); Ye and others, FlashInfer (Chapter&nbsp;10); NVIDIA&rsquo;s account of the Hopper architecture (Chapter&nbsp;7).</p>
+</li></ul>
+<nav class="bar bottom"><div class="brow"><a class="turn prev" href="ch10.html"><span class="ang">&lsaquo;</span><span class="t">Chapter 10</span></a><span class="grow"></span></div></nav>
+<script>
+(function(){
+ var b=document.querySelector('.navbtn'),d=document.querySelector('.drawer'),
+     s=document.querySelector('.navscrim');
+ if(!b||!d)return;
+ function set(open){document.body.classList.toggle('navopen',open);
+  b.setAttribute('aria-expanded',open?'true':'false');
+  if(open){var c=d.querySelector('li.cur');if(c)c.scrollIntoView({block:'center'});}}
+ b.addEventListener('click',function(){set(!document.body.classList.contains('navopen'));});
+ if(s)s.addEventListener('click',function(){set(false);});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false);});
+ // A jump within this page leaves the drawer standing over what you asked for.
+ d.addEventListener('click',function(e){
+  for(var t=e.target;t&&t!==d;t=t.parentNode){
+   if(t.tagName==='A'){if((t.getAttribute('href')||'').charAt(0)==='#')set(false);return;}}});
+ // Mark the part you are actually in, so the drawer says where you are.
+ var subs=d.querySelector('ol.subs');
+ if(subs){
+  var links=[].slice.call(subs.querySelectorAll('a')),
+      tgts=links.map(function(a){return document.getElementById(a.getAttribute('href').slice(1));}),
+      tick=false;
+  function mark(){
+   tick=false;
+   var at=-1;
+   for(var k=0;k<tgts.length;k++)
+    if(tgts[k]&&tgts[k].getBoundingClientRect().top<=90)at=k;
+   for(var j=0;j<links.length;j++)links[j].classList.toggle('here',j===at);}
+  addEventListener('scroll',function(){
+   if(!tick){tick=true;requestAnimationFrame(mark);}},{passive:true});
+  mark();}
+})();
+</script>
+<script>
+(function(){
+ var K='jeeves-theme',root=document.documentElement;
+ function cur(){try{var v=localStorage.getItem(K);
+  return (v==='light'||v==='dark')?v:'system';}catch(e){return 'system';}}
+ function paint(v){
+  if(v==='system')root.removeAttribute('data-theme');
+  else root.setAttribute('data-theme',v);
+  var b=document.querySelectorAll('[data-theme-set]');
+  for(var i=0;i<b.length;i++)
+   b[i].setAttribute('aria-pressed',b[i].getAttribute('data-theme-set')===v?'true':'false');}
+ document.addEventListener('click',function(e){
+  for(var t=e.target;t&&t!==document;t=t.parentNode){
+   var v=t.getAttribute&&t.getAttribute('data-theme-set');
+   if(v){e.preventDefault();
+    try{v==='system'?localStorage.removeItem(K):localStorage.setItem(K,v);}catch(err){}
+    paint(v);return;}}});
+ // A second tab, or the volume you left open next door, follows suit.
+ addEventListener('storage',function(e){if(e.key===K||e.key===null)paint(cur());});
+ paint(cur());
+})();
+</script>
+</body></html>
