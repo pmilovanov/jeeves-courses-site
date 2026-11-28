@@ -46,7 +46,7 @@ Exhibit, Problem). When you explain a proof or a protocol, stay faithful to the
 text: this is a finished, self-consistent work. If something is genuinely not
 covered here, say so plainly rather than invent it.
 
-*This companion holds 10 spoken episodes and 9 Desk Volume
+*This companion holds 11 spoken episodes and 10 Desk Volume
 chapters, generated from the course's episode scripts and LaTeX source by*
 `build_companion.py`.
 
@@ -65,6 +65,7 @@ chapters, generated from the course's episode scripts and LaTeX source by*
 - Episode 8 — Chapter Eight, the first part — Attention as a Kernel
 - Episode 9 — Chapter Eight, the second part — Attention as a Kernel
 - Episode 10 — Chapter Nine — The Step Run Backwards
+- Episode 11 — Chapter Ten — One Query, Many Contexts
 
 **Part Two — The Desk Volume**
 
@@ -77,6 +78,7 @@ chapters, generated from the course's episode scripts and LaTeX source by*
 - Chapter 7. The Solved Problem
 - Chapter 8. Attention as a Kernel
 - Chapter 9. The Step Run Backwards
+- Chapter 10. One Query, Many Contexts
 
 # Part One — The Spoken Episodes
 
@@ -1979,6 +1981,160 @@ That is the step run backwards: keep what is small and dear, and compute again w
 Mind where the bytes are, sir.
 
 *— End of Chapter Nine.*
+
+## Episode 11 — Chapter Ten — One Query, Many Contexts
+
+*Warp and Weft — An Audio Course in GPU Programming*
+
+### Sixty-Four Lengths
+
+Good day, sir.
+
+I left you with a question. Sixty-four requests are being decoded together. Each brings one new token. Each has a context of its own length, kept in pages that may lie anywhere. One kernel must serve them all. What is that kernel handed, so that nobody's context need be padded to the longest?
+
+It is a short chapter, because the answer is short. But five debts fall due in it, from five earlier chapters, and I shall name each as it is paid. And since the last chapter belonged to training, this one belongs to inference; training will come in as the contrast, for the two workloads answer this question differently, and the difference is instructive.
+
+### Part One — One Query
+
+Begin with the shape of the work, which our eighth chapter gave in a sentence and left for now.
+
+In decoding, each request has exactly one new token at each step. That token is one query. It must be scored against every key the request has stored, the scores passed through a softmax, and the stored values averaged by the result. One row of the square of our eighth chapter, where prefill and training computed the whole square. The documentation of vLLM's own kernel puts it plainly: "Since this kernel is a single query attention kernel, each sequence only has one query token."
+
+Now bill it, as this course bills everything. One query: for each head, a row of numbers. A context of some length. For every token of that context, the kernel reads a key and a value. Each number of the key is multiplied and added once, for the score. Each number of the value is multiplied and added once, for the output. Two operations on a number; and in half precision a number is two bytes. So, by my count, about one operation for every byte. And notice what that figure does not depend on. Not on the length of the context: twice the context is twice the bytes and twice the operations. Not on the size of a head. And not on the batch.
+
+That last is the point. In our second chapter a batch lifted the linear layers up the slope of the roof, because sixty-four requests share one reading of the weights. Attention has no weights to share. Every request reads its own stored context, and nobody else's. The makers of FlashInfer, the attention library that several engines now use, say it in a clause: "the operational intensity of attention kernels is irrelevant to batch size". And the reason is given by the authors of the engine called Orca. Their paper proposed scheduling requests a step at a time, so that a request may join or leave between any two tokens; **iteration-level scheduling** is their name for it, and others say **continuous batching**. Their sentence: "Since the Attention operation is not associated with any model parameters, applying batching to Attention has no benefit of reducing the amount of GPU memory reads by reusing the loaded parameters across multiple requests."
+
+So, to set it under the roof: one operation per byte. And mark that this is not the *one* of our second chapter. That was the linear layer's: one token through the weights, which sixty-four requests make sixty. Attention's one is counted otherwise, and sixty-four requests leave it at one.
+
+Against which ridge point? Not the tensor cores'. A single query is a vector, not a matrix, and FlashInfer's paper says that for a query of one it uses the ordinary arithmetic units, the tensor cores, it says, wanting sixteen rows at the least. The ordinary units' ridge point on the H one hundred is twenty, as our seventh chapter found. One against twenty. Decode attention, in this plain case, is memory bound, twenty times over, and no batch will lift it.
+
+One qualification, and a name you will meet. Most models now let several query heads share one head of keys and values: **grouped-query attention**. By the same count a group of eight stands at about eight, still short of twenty; yet the FlashInfer authors found the ordinary units too slow for that case, and send it to the tensor cores. My figure is the roofline for the plain case. It is not a measurement.
+
+There is the second chapter's debt, and I can now pay it in a figure. I said there that the stored context is traffic which a batch does not share, so that a batched decode step stands further to the left than I had drawn it. Take the model the vLLM authors describe: twenty-six gigabytes of weights, on a card with room for about twelve gigabytes of keys and values. A batch of sixty-four, counting the weights alone, stands by the plain rule at sixty-four operations per byte; I said about sixty. With the cache full and read at every step it stands, by my count, at about forty-three. A third further left. That is the whole step's figure, and the step is mostly linear layers, the tensor cores' work: set it against their three hundred, not against twenty. The context adds bytes in proportion to its length, and almost no arithmetic.
+
+And it is the ninth chapter's debt too. Inference keeps nothing for a backward pass. What it keeps, the K V cache, it holds not through one step but across all of them; it grows by a token at every step; and all of it is moved at every token.
+
+### Part Two — The Obvious Way
+
+Now the difficulty in the question. The contexts are of sixty-four different lengths, and an array on this machine is a rectangle.
+
+The obvious remedy is **padding**. Find the longest. Make every other as long, by filling its tail with tokens that mean nothing. Now there is a rectangle, and with it goes a second array, the **attention mask**, of ones and zeros, to say which positions are real.
+
+Two things can be padded so, and they are billed differently. Pad the stored context, and the padding is memory *held*: our fifth chapter counted that. Pad the tokens passing through the layers, and the padding is *computed on*. Training pads the second kind, and training is where the cost is plainest.
+
+Look at how PyTorch's documentation writes attention out. Every score of the rectangle is computed, real or padding. Then, where the mask forbids, an infinitely negative number is added, so that the softmax gives that position nothing. In the form the documentation writes out, the mask does not shorten the work. It cancels work already done. And the linear layers before and after know nothing of masks at all: every padded token goes through every multiplication.
+
+So in training the padding is computed on, and the remedy there is to have less of it. The Hugging Face library has a setting that groups examples of nearly the same length into the same batch, and its documentation says what for: "to minimize padding and be more efficient". The reasoning, in my words: group by length, and the longest of each batch is close to the rest. In training that pays. Hold on to that, for I shall claim presently that at decode it does not.
+
+Now serving. The vLLM authors state the case against padding in one sentence: "A straightforward batching technique would pad the inputs and outputs of the requests to equalize their lengths, wasting GPU computation and memory." And NVIDIA, of its own engine for language models, TensorRT-LLM, which offers both a padded mode and what it calls a packed one: "As the packed mode is always more memory-efficient and faster than the padded mode, support for padded mode may be removed in the future."
+
+How much is wasted? Take our sixty-four lengths, and suppose them spread in even steps from very short up to the longest. Then by my count the real tokens fill a shade over half the rectangle. A kernel that read its padding would ask memory for nearly twice the bytes it needed; and this is a kernel that does nothing but wait for bytes.
+
+And there is a worse case, which NVIDIA's page gives in a footnote. The modern engines put requests that are decoding in the same step as requests whose prompts are still being read. A decoding request brings one token. A prompt may bring two thousand. NVIDIA: "Padding sequences in the generation phase, that contain a single token, to the length of the maximum input sequence is inefficient use of resources." By my count, sixty-three single tokens and one prompt of two thousand are two thousand and sixty-three tokens of real work. As a rectangle they are a hundred and twenty-eight thousand. Sixty-two times.
+
+I must not overstate it. It is said that nobody pads, and that is not so. Hugging Face's own routine for generation pads a batch of prompts, on the left, and for a reason of correctness: a language model, its documentation says, "is not trained to continue generation from padding tokens". NVIDIA's padded mode was still there in the release I read. What is true is narrower. The serving engines I have read do not pad the *data*: neither the tokens passing through the layers, nor the stored context. How they avoid it is two arrangements, one for each.
+
+### Part Three — The Batch Laid Flat
+
+The first is for what passes through.
+
+The authors of Orca noticed that almost nothing in a transformer cares which request a token belongs to. A linear layer multiplies each token by the weights. A normalization treats each token alone. Only attention needs to know whose token is whose. So for everything else, drop the rectangle. Lay every token of every request end to end, in one array as long as the sum of the lengths, which their paper describes as being "without an explicit batch dimension". Their name for the arrangement is **selective batching**: batch token by token wherever the operation allows, and let attention alone know of requests. Our sixty-three single tokens and one prompt become one array of two thousand and sixty-three rows, and every row is real work.
+
+FlashInfer's name for an array so arranged, which it takes from an older library, is a **ragged tensor**; PyTorch says jagged, and NVIDIA says packed. And attention, which does need to know where each request begins, is handed one small array more: the **offsets**. Take three requests. The first brings two tokens, the second one, the third four. The offsets are zero, two, three and seven. Request by request, where it starts; and at the end, the total. You have met that array, sir. It is the exclusive scan of the lengths, from our sixth chapter, with the sum appended. The observation is mine; the libraries call it offsets, or cumulative lengths, or an index pointer, and none that I read calls it a scan.
+
+So the tokens that pass through are laid flat, and an array of offsets is handed over. *Do not make the data fit the kernel. Tell the kernel the shape of the data.*
+
+But the stored context is not laid flat, and the reason is in how it changes. A flat array of every request's keys, end to end, would have to be moved along every time a request in the middle grew by a token; and every request grows by a token at every step. FlashInfer's documentation gives the reason in a clause: packing is not efficient there, because the length of each request changes over time. What changes at every step wants a different arrangement. You know it already.
+
+### Part Four — The Table Handed Over
+
+It is the block table of our fifth chapter. The stored context is kept a fixed number of tokens at a time, wherever there is room, and a table says which are whose. Our fifth chapter called those portions blocks, as vLLM does. FlashInfer calls them pages; and since this chapter is about to fill with thread blocks, I shall say *pages*, and mean the same thing. The table keeps its name.
+
+Our fifth chapter left the kernel that reads through that table for later. Here it is: vLLM's own kernel, first published in two thousand and twenty-three, read in its source as it stood at a later release. I shall say what it is handed, and then walk it.
+
+Of what it is handed, four things matter. The queries: one for each request and head. The cache: every page of keys and of values that this layer has. The block table: one row for each request, and in that row the numbers of its pages, in order. A small rectangle, I own, as wide as the longest request's count of pages; but a rectangle of page numbers, not of keys. And the lengths: one number for each request. The size of a page it is not handed at all: that is fixed when the kernel is compiled.
+
+That is the answer to the question I left you with. The contexts are never copied, never moved, never made equal. The kernel is given a table and a list of lengths, and finds its own way.
+
+Now the walk. The cast: one thread block, a hundred and twenty-eight threads in four warps. It serves one head of one request; the grid has a block for every head of every request. The row of the table that belongs to its request. And a strip of shared memory with room for one number for each token of the context.
+
+First, each warp takes a page. The first warp the first page, the second the second, and so round again. To take a page, the warp reads one number from the table, the page's number, and from it works out where the page lies. That is the gather: one look at the table for each page.
+
+Second, the warp's threads spread along the page, side by side, each group of threads taking one token's key. Each computes that token's score against the query and writes it to the strip.
+
+Third, when every score is in the strip, the block finds the largest, by a reduction. Then every thread goes back along the strip and replaces each score by e to the power of that score less the maximum; and the block sums them, and divides.
+
+Fourth, the warps go through the pages a second time, by the table again, and this time read the values, weight them, and add.
+
+Fifth, the partial sums are reduced across the block, and one warp writes the output.
+
+Four things to notice.
+
+The threads of a warp run *along* a page, and never one thread to a page. That is the fifth chapter's rule, kept; the paper says that it assigns a warp to read each block, their block being our page, to ensure coalesced access.
+
+The softmax is the *safe form* of our sixth chapter, in two passes over a strip: the maximum first, then the exponentials. It is not the online normalizer of our sixth chapter, which our eighth set to work. This kernel was adapted, its source says, from an NVIDIA kernel, and it inherits that kernel's limit: shared memory in proportion to the context.
+
+The end of the last page, which is not yet filled, is dealt with inside the kernel, by the length. A token beyond the length is kept out of the maximum by a selection, not a branch, and left out of the sum.
+
+And the third chapter's debt. I worried there about a batch of unequal sequences with one thread to a sequence: thirty-one short ones waiting for one long one. No kernel I have read does that. A request is given a thread *block*, not a thread. Every thread of every warp is at work on the same request, so no warp is at odds with itself. What unequal lengths produce instead is blocks that finish at different times. The Orca authors say so of their own kernel: its thread blocks have "different characteristics and lifetimes (which is often discouraged by CUDA programming practice)"; and they add that they found it worth doing all the same, for the launches it saved. We shall come to what it costs.
+
+Now the gather's price, which our fifth chapter said would be paid here at every token. First a correction of my own. I said there that the scattered step came once in thirteen megabytes. Thirteen megabytes is a page across all forty layers of that model. A kernel serves one layer, and a thread block one head. At sixteen tokens to a page and a head of a hundred and twenty-eight numbers, what a warp runs along between two looks at the table is, by my count, about four thousand bytes. The conclusion stands, for four thousand bytes is still a great deal beside thirty-two. But the figure was the wrong one.
+
+And the price has been measured twice, with different answers.
+
+The vLLM authors, against the kernel theirs was adapted from, found theirs slower by between twenty and twenty-six percent, by their own account. Their chart prints no figures; measured from its drawing, it shows more than that at the smaller of its two batches. And they list three causes together: reading the table, extra branches, and handling unequal lengths.
+
+The FlashInfer authors, two years later, measured a newer kernel on an H one hundred, and took the hardest case: one token to a page. At decode they found a paged cache within a point or two in eighty-five of an unbroken one.
+
+Different kernels and different years. What I conclude is modest: at decode, a careful kernel has made the table a small cost. At prefill, on the H one hundred, it is not small: about a tenth, by the authors' text, and most where the unbroken cache has help that the paged one cannot have. Our eighth chapter supplies the reason: the Tensor Memory Accelerator fetches a tile that lies in one piece, and as these kernels stand it does not follow a table.
+
+### Part Five — Unequal Lengths
+
+Two things remain: why sorting the requests does not help, and what does.
+
+Why not group the requests by length, as training does? Count the bytes of a step. The weights, once, however many requests share the step. And the stored contexts: the sum of all their lengths. That second term is a plain sum, with nothing in it that joins one request to another. Deal the same requests into steps any way you please, by length or as they came, and the sum is the same sum. Grouping saved bytes in training because there the padding was read. Here nothing is padded, so there is nothing for grouping to save. And if grouping means smaller batches of like lengths, it costs. By my count, on the model I spoke of: sixty-four requests that fill the cache between them move about thirty-nine gigabytes in one step. Sort them into two steps of thirty-two, and the two steps move sixty-five gigabytes, because the weights are read twice. The Orca authors add the cost in time: an engine that will only batch like with like must wait for like requests to arrive.
+
+No maker's page among those I read says this in so many words. I give it as mine, resting on the two sentences I quoted in Part One.
+
+But it needs a qualification, and an honest one. Unequal lengths do cost something: not bytes, but balance. One thread block to each head of a request means a block's work is as long as its request's context. The short ones finish; their multiprocessors stand idle; the long ones run on. The FlashInfer authors measured something of the kind, on an H one hundred, with sixteen requests, for plain multi-head attention, which is their strongest case. Their measure is the share of the card's bandwidth that a kernel achieves. The FlashAttention kernel of our eighth chapter reached seventy parts in a hundred with equal lengths, fifty-eight with lengths spread evenly, and fifty-three with a few long contexts among many short. A smaller share of the bandwidth achieved; and the authors put it down chiefly to work unevenly dealt.
+
+The remedy they use is not to sort the requests. It is to deal the *work*; their paper calls it **load-balanced scheduling**, and credits the idea to an earlier scheme for matrix multiplication.
+
+Walk it. Three requests, with contexts of ninety tokens, twenty and ten. Four thread blocks. A hundred and twenty tokens among four blocks: a fair share is thirty. So cut the ninety into three chunks of thirty. Now deal the chunks out, longest first, each to whichever block has the least so far. The three thirties go to three blocks. The twenty goes to the fourth. The ten goes to whichever has least, which is the fourth again. Thirty apiece.
+
+And see what has changed. The blocks are no longer one to a request. Their number is fixed by the card, and each is handed a list of chunks.
+
+The long request is now served by three blocks, each producing a partial result, and partial results can be joined. What each carries the paper calls an **attention state**: a partial output, and the log-sum-exp of our eighth chapter, which is our sixth chapter's pair, a maximum and a sum, folded into one number. The joining is associative and commutative, so the pieces may be joined in any grouping and in any order. Cutting a long context among several blocks is the split K of our seventh chapter, applied to attention. With it, their kernel held seventy-three, sixty-five and seventy-three, where the other fell to fifty-three.
+
+And where is this dealing done? On the host, once a step. And here our fourth chapter returns. A CUDA graph, you recall, wants the same launch every time: the same grid, the same pointers. But the lengths change at every step. So the lengths are not made arguments of the launch at all. The host works out the deal, which the library calls the *plan*, and writes it into a buffer whose address never changes. The kernel, launched with the same grid at every step, reads its orders from the buffer; the library calls that the *run*. One plan serves every layer of the step. The lengths are data. Tell the kernel the shape of the data: and tell it in memory, so that the launch need not change; so long, that is, as the number of requests is the same. For another number, another graph, as our fourth chapter found.
+
+One last thing. Today vLLM's first choice of kernel on these cards is a build of the FlashAttention of our eighth chapter, and the call its ordinary path makes hands over both arrangements at once: the queries laid flat with their offsets, and the cache in pages with its table. To that call a decoding request is a stretch of queries one token long. A prompt is a longer stretch.
+
+And a prompt may be too long for one step. Then it is cut, and fed a chunk at a step, in the same batch as the requests that are decoding. The name is **chunked prefill**. vLLM's documentation gives its purpose as balancing, in its words, "compute-bound (prefill) and memory-bound (decode) operations". To the kernel, as I understand it, a chunk is only a longer stretch of queries, attending to what the earlier chunks stored. One call, both phases, no data padded.
+
+### The Bill
+
+One query a request, against that request's whole stored context, at every token.
+
+What it costs. About one operation per byte, by my count, whatever the length, the head or the batch; against the ordinary units' ridge point of twenty. Memory bound, in the plain case, and a batch does not lift it: attention has no weights to share. With the context counted, the whole of a batched decode step stands further left than our second chapter drew it: about forty-three where the plain rule gave sixty-four, on one model with its cache full, and that against the tensor cores' three hundred.
+
+What the kernel is handed. For what passes through the layers: a ragged tensor, every token end to end, and an array of offsets. For what stays, the K V cache: pages, a block table, and the lengths. Nothing is copied to make a rectangle. Padding, where it is read, is paid for in every layer; a step of sixty-three decoding tokens and one prompt, padded, is paid for some sixty times over.
+
+What the table costs. A look for each page, in each of two passes, and the threads of a warp running along the page. Measured, with the branches and the unequal lengths counted in, at a fifth to a quarter by its authors' own summary, and at more in their chart; and at next to nothing, at decode, in a later kernel.
+
+What unequal lengths cost. No bytes. Balance: blocks that finish early and wait. In training, where the padding is computed on, grouping by length pays. At decode, where nothing is padded, it mends nothing, and costs a second reading of the weights. Dealing the work does mend it: long contexts cut into fair shares, dealt to the blocks, their attention states joined; planned on the host once a step, and handed over as data, so that the launch need not change.
+
+And the debts. The second chapter's, the stored context put back into the step. The third's, unequal sequences: a block to a request, not a thread. The fifth's, the gather priced at every token. The eighth's, the shape of decode. The ninth's, what inference keeps. Paid.
+
+The reading. Kwon and others, "Efficient Memory Management for Large Language Model Serving with PagedAttention": the sections on batching and on the kernel. vLLM's page on paged attention, which is marked as history and is a patient account of that kernel, step by step. The FlashInfer paper, of Ye and others: the scheduler, and the appendix on what the gather costs. The Orca paper, for the batch laid flat. And NVIDIA's page on attention in TensorRT-LLM, the part on padded and packed tensors.
+
+At the desk you will find what four forms of the same batch hand a kernel, side by side; the paged kernel's arguments and its launch as its source prints them; the bill of a decode step; and the work dealt out, on paper. At the bench there are two labs for the device and two for the pencil. One runs a decode step padded with a mask, padded with lengths, and paged, and bills each by what it asks of memory. One deals the work of unequal contexts among the blocks and joins the pieces. The pencil labs do the sums, and deal the work by hand.
+
+That is one query and many contexts. Do not make the data fit the kernel; tell the kernel the shape of the data. Next time we turn to the numbers themselves. A decode step waits for bytes, so the plainest way to hasten it is to make every number smaller: sixteen bits, eight, four. Here is the question to take away. A weight is stored in eight bits, in a format for which the engine has no kernel of its own. What happens then?
+
+Mind where the bytes are, sir.
+
+*— End of Chapter Ten.*
 
 # Part Two — The Desk Volume
 
@@ -5139,3 +5295,411 @@ Each entry was read at the page; the entry says in what.
 - D. P. Kingma and J. Ba, ["Adam: A Method for Stochastic Optimization"](https://arxiv.org/abs/1412.6980), 2015. Pages 1 to 10, in the PDF. I. Loshchilov and F. Hutter, ["Decoupled Weight Decay Regularization"](https://arxiv.org/abs/1711.05101), 2019. Pages 1 to 4.
 - A. N. Gomez, M. Ren, R. Urtasun and R. B. Grosse, ["The Reversible Residual Network: Backpropagation Without Storing Activations"](https://arxiv.org/abs/1707.04585), 2017. Pages 1 to 9. N. Kitaev, L. Kaiser and A. Levskaya, ["Reformer: The Efficient Transformer"](https://arxiv.org/abs/2001.04451), 2020. Pages 1, 2 and 5 to 7.
 - NVIDIA: the *Linear/Fully-Connected Layers User's Guide*; and, of the NeMo Framework, the "Performance Tuning Guide". The sentences quoted, at NVIDIA's pages through the relay.
+
+## Chapter 10. One Query, Many Contexts
+
+*Companion to Chapter Ten. Attention at decode: one query a request against that request's whole stored context, billed; the batch padded, and what padding costs where it is read; the batch laid flat, with its offsets; the block table handed to the kernel, in a rectangle and in compressed rows, and the kernel that reads through it; why grouping requests by length saves no bytes, and what unequal lengths do cost; the work dealt out among the thread blocks by a plan made on the host. Four forms of one batch of seven are set side by side.*
+
+In quotations from papers their citations, bracketed or by author and year, and their cross-references to their own sections are omitted without mark. Source code and documentation listings are quoted at the tag or version named, and each is an excerpt: every line printed is the source's, and lines are left out without mark except where a box says what. Documentation pages were read through a tool that relays a page in exact fragments.
+
+### 10.1 Part One — One Query
+
+vLLM's documentation, of its first kernel: "Since this kernel is a single query attention kernel, each sequence only has one query token." At each step of decoding a request computes the next token's probabilities "with the key vectors $k_1, \dots, k_{n+t}$ and value vectors $v_1, \dots, v_{n+t}$", of which all but the last "are cached at previous iterations"; the phase "often uses matrix-vector multiplication, which is less efficient. As a result, this phase severely underutilizes GPU computation and becomes memory-bound" (Kwon and others, §2.2).
+
+> **Proposition 10.1 (The bill of a decode step of attention).** Let one query of $d$ numbers be scored against a stored context of $L$ tokens, for one head, the store holding $b$ bytes a number. Counting a multiplication and an addition for each number of each key and of each value, and three operations a token for the softmax, the kernel does $4dL + 3L$ operations and reads or writes $b\,(2dL + 2d)$ bytes: an intensity of
+>
+> $$\frac{4dL + 3L}{b\,(2dL + 2d)} \;=\; \frac{2}{b} \cdot \frac{1 + 3/(4d)}{1 + 1/L},$$
+>
+> which in half precision is about one operation per byte, whatever $L$ and $d$. For a batch of requests of any lengths the intensity of the whole lies between the least and the greatest of theirs: it does not rise with the batch.
+
+*Proof.* The scores are $L$ dot products of $d$ terms, $2dL$ operations on $bdL$ bytes of keys. The softmax is $L$ exponentials, $L$ additions and $L$ divisions. The output is $L$ values each scaled and added, $2dL$ operations on $bdL$ bytes. The query and the output are $2bd$ bytes. A batch's operations and bytes are sums over its requests, with no term shared between two requests; a ratio of sums lies between the least and greatest of the ratios. ∎
+
+| Head, $d$ | Context, $L$ | Operations | Bytes, half precision | Operations per byte |
+| --- | --- | --- | --- | --- |
+| 128 | 16 | 8,240 | 8,704 | 0.947 |
+| 128 | 1,024 | 527,360 | 524,800 | 1.005 |
+| 128 | 32,768 | 16,875,520 | 16,777,728 | 1.006 |
+| 64 | 1,024 | 265,216 | 262,400 | 1.011 |
+| 256 | 1,024 | 1,051,648 | 1,049,600 | 1.002 |
+| 128, sixty-four requests | 1,024 each | 33,751,040 | 33,587,200 | 1.005 |
+
+**Exhibit 10.1.** One decode step of attention for one query and one head, by the count of Proposition 10.1 (lab 10c, which walks the count over a memory that counts). The last row is a batch: its intensity is one request's. The lab's batches of unequal lengths stand at 1.002 to 1.004. The count is this volume's; the sources give an order and no constant.
+
+**The sources' own statement.** Ye and others (§2.1): "The operational intensity of FlashAttention is given by $O\bigl(1/(1/l_{qo} + 1/l_{kv})\bigr)$, where $l_{qo}$ and $l_{kv}$ are the query and key-value cache lengths, respectively. In LLM serving, the query length is either equal to (prefill) or smaller than (decode/incremental prefill) the key-value cache length, simplifying the operational intensity to $O(l_{qo})$. Techniques like batching do not alter this operational intensity." The same project's earlier account: "During the decode stage, where $l_q$ is consistently 1, the operational intensity is close to $O(1)$, making the operator entirely IO-bound", and "the operational intensity of attention kernels is irrelevant to batch size". The reason is Orca's: "Since the Attention operation is not associated with any model parameters, applying batching to Attention has no benefit of reducing the amount of GPU memory reads by reusing the loaded parameters across multiple requests" (Yu and others, §1).
+
+**Which ridge point.** "For query tile size 1, we use CUDA Cores template since tensor core instruction m (minimum rows) is 16, and use Tensor Cores for other query tile sizes" (Ye and others, §3.2.3). A single query is work for the ordinary arithmetic units, whose ridge point on an H100 is about 20 by Chapter 7's division: decode attention stands some twenty times short of it. This *one* is not Chapter 2's, which was the linear layer's (a token through the weights) and rises with the batch; attention's is by another count and does not.
+
+> **Remark 10.2 (Not a universal measured fact).** Where several query heads share one head of keys and values (grouped-query attention, a group of $g$), the same count gives about $g$ operations per byte, still beneath 20 for groups of 4 and 8, which are the ones in the sources read. The FlashInfer project's account of 2024 nonetheless calls the ordinary-unit kernel "compute-bound" for that case on the cards it names, and moves it to the tensor cores. The roofline is a bound and this volume's figure is a count, not a measurement.
+
+| A batch of 64 decoding, the paper's 13B model | Bytes of keys and values read | Operations per byte, whole step |
+| --- | --- | --- |
+| No stored context counted | 0 | 64.0 |
+| A context of 100 tokens each | 5.24 GB | 53.4 |
+| The store full, 245 tokens each | 12.85 GB | 43.2 |
+
+**Exhibit 10.2.** Chapter 2's batched column with the stored context put back (lab 10c). The model is the one Kwon and others describe: 26 GB of weights; "the KV cache of a single token demands 800 KB of space, calculated as 2 (key and value vectors) $\times$ 5120 (hidden state size) $\times$ 40 (number of layers) $\times$ 2 (bytes per FP16)"; a store of 12 GB on their card. By the plain rule a batch of 64 stands at 64 operations per byte of weights (Chapter 2, for its own layer, said "about sixty"). The step's linear layers are the tensor cores' work, and the whole step's figure is to be set against Chapter 2's ridge point of about 300, not against 20. The stored context adds bytes in proportion to its length and almost no arithmetic.
+
+### 10.2 Part Two — The Obvious Way
+
+"The encoded versions have different lengths" and "we can't put them together in the same tensor as-is. The first sequence needs to be padded up to the length of the second one, or the second one needs to be truncated down to the length of the first one. […] The attention mask is a binary tensor indicating the position of the padded indices so that the model does not attend to them" (Hugging Face Transformers, glossary). PyTorch's `pad_sequence` "stacks a list of Tensors along a new dimension, and pads them to equal length".
+
+> **Kernel — Box 10.1: padded, with a mask, as PyTorch writes it**
+> From the page of `scaled_dot_product_attention` (version 2.15), which calls this the form its implementation is "equivalent to"; the function's first line, its lines for the causal mask, for grouped queries and for dropout, and its last line are omitted here.
+>
+> ```python
+> L, S = query.size(-2), key.size(-2)
+> scale_factor = 1 / math.sqrt(query.size(-1)) if scale is None else scale
+> attn_bias = torch.zeros(L, S, dtype=query.dtype, device=query.device)
+> if attn_mask is not None:
+>     if attn_mask.dtype == torch.bool:
+>         attn_bias.masked_fill_(attn_mask.logical_not(), float("-inf"))
+>     else:
+>         attn_bias = attn_mask + attn_bias
+> attn_weight = query @ key.transpose(-2, -1) * scale_factor
+> attn_weight += attn_bias
+> attn_weight = torch.softmax(attn_weight, dim=-1)
+> ```
+>
+> What is handed: a rectangle of queries, a rectangle of keys and values, and a mask. No lengths. Every score of the $L \times S$ rectangle is computed, padding included; minus infinity is then added where the mask forbids. What a fused kernel does with a mask the page does not say.
+
+**What padding costs, in the makers' words.** PyTorch: "Traditionally, such data has been handled by padding sequences to that of the max length within a batch, performing computation on the padded form, and subsequently masking to remove padding. This is inefficient and error-prone, and nested tensors exist to address these problems"; though the same page opens "Nested tensors are not currently under active development" and "Use at your own risk". Another page, that of `nn.MultiheadAttention`, describes a fast path that uses them, from which "an additional speedup proportional to the fraction of the input that is padding can be expected"; its conditions confine it to inference. Kwon and others: "A straightforward batching technique would pad the inputs and outputs of the requests to equalize their lengths, wasting GPU computation and memory." NVIDIA, of TensorRT-LLM: padding "may result in excessive memory consumption as well as unneeded computations on padding tokens (in the various matrix multiplications that surround the MHA block)"; "As the packed mode is always more memory-efficient and faster than the padded mode, support for padded mode may be removed in the future"; and, of a step that mixes prompts with decoding: "Padding sequences in the generation phase, that contain a single token, to the length of the maximum input sequence is inefficient use of resources."
+
+**Training's remedy.** Where the padding is computed on, have less of it. Hugging Face's trainer has a sampling strategy `"group_by_length"`, which "group[s] samples of roughly the same length together (to minimize padding and be more efficient)"; its collator pads "to the longest sequence in the batch" and not to the model's limit; and it offers to pad *more*, to a multiple, which "is especially useful to enable the use of Tensor Cores". No figure is given for what grouping saves. FlashAttention's `flash_attn_varlen_func` (Box 10.2) has a backward pass: it can serve a training batch without padding.
+
+> **Proposition 10.3 (What a rectangle wastes).** Let $n$ contexts have lengths $k, 2k, \dots, nk$. Padded to the longest they occupy $n^2 k$ tokens, of which $n(n+1)k/2$ are real: a share of $(n+1)/(2n)$, a little over one half.
+
+| Batch | Real tokens | As a rectangle | Share real |
+| --- | --- | --- | --- |
+| FlashInfer's documented seven | 1,982 | 3,703 | 53.5% |
+| Sixty-four lengths: 16, 32, …, 1,024 | 33,280 | 65,536 | 50.8% |
+| Sixty-four drawn uniformly from 16 to 1,024 | 31,228 | 65,344 | 47.8% |
+| Sixty-four drawn skewed, the longest 1,536 | 19,279 | 98,304 | 19.6% |
+| A mixed step: 63 decoding, one prompt of 2,000 | 2,063 | 128,000 | 1.6% |
+
+**Exhibit 10.3.** What padding to the longest holds (lab 10c; the two drawn batches are the lab's own draws, the skewed one with a longest five times its mean). The first row is FlashInfer's documented batch of seven; in pages of sixteen the same seven hold 2,048 places for their 1,982 tokens. Of the three kinds of cost, the rectangle is always *held*; it is *moved* only by a kernel that reads its padding; and it is *computed on* in every linear layer when the padded things are the tokens passing through, which is the last row's case.
+
+> **Remark 10.4 (Not nobody).** Hugging Face's `generate` pads a batch of prompts, on the left, for a reason of correctness: "a LLM is not trained to continue generation from padding tokens". TensorRT-LLM had its padded mode still at the tag read. And the engines that do not pad their data keep several rectangles of other things: a block table as wide as the longest request's count of blocks (Box 10.3), shared memory sized, by the name of its variable, by the longest context, a workspace allocated "to its maximum required capacity". The tables cost kilobytes; the workspace, by FlashInfer's own recommendation, 128 MB.
+
+### 10.3 Part Three — The Batch Laid Flat
+
+"In the canonical batching mechanism, at each iteration, a Transformer layer takes a 3-dimensional input tensor of shape $[B, L, H]$". "Interestingly, not all operations are incompatible with such irregularly shaped tensors. Operations such as non-Attention matrix multiplication and layer normalization can be made to work with irregularly shaped tensors by flattening the tensors. For instance, the aforementioned input tensors for $x_3$ and $x_4$ can compose a 2-dimensional tensor of shape $[\sum L, H] = [5, H]$ without an explicit batch dimension. This tensor can be fed into all non-Attention operations including Linear, LayerNorm, Add, and GeLU operations because they do not need to distinguish tensor elements of different requests. On the other hand, the Attention operation requires a notion of requests" (Yu and others, 2022, §3). Their example batch has two requests still reading their prompts and two decoding: a mixed step. Orca's own names are *selective batching* for this and *iteration-level scheduling* for admitting and releasing requests between any two steps; NVIDIA calls the latter "in-flight batching of requests (also known as continuous batching or iteration-level batching)".
+
+> **Definition 10.5 (Ragged tensor; offsets).** "Query and output matrices are efficiently stored as ragged tensors (also known as jagged arrays) (Tensorflow Developers, 2018) without padding, which facilitates the compact packing of queries and outputs from diverse requests into a single tensor" (Ye and others, §3.1.1). In FlashInfer's documentation: "Q, K, and V are stored in separate `data` tensors, with values from all requests packed without padding. We use an `indptr` array (`num_requests+1` elements, the first element is always zero) to store the information of variable sequence lengths of each request"; the length of request `i` is the difference of entries `i+1` and `i`. PyTorch's jagged layout has "the offsets component delineating batch item boundaries": "[0, 2, 3, 6] indicates that a packed jagged dim of size 6 should be conceptually split into batch elements of length [2, 1, 3]." NVIDIA's word for the arrangement is *packed*.
+
+The offsets are the exclusive scan of the lengths (Chapter 6) with the total appended: the observation is this volume's, the libraries' names being `indptr`, *offsets*, *cumulative sequence lengths* and, in vLLM, `query_start_loc`.
+
+> **Kernel — Box 10.2: laid flat, as FlashAttention's interface documents it**
+> From the docstring of `flash_attn_varlen_func` (tag v2.8.3); the arguments that carry the shape, the values' line (as the keys') left out.
+>
+> ```python
+> q: (total_q, nheads, headdim), where total_q = total number of query tokens in the batch.
+> k: (total_k, nheads_k, headdim), where total_k = total number of key tokens in the batch.
+> cu_seqlens_q: (batch_size + 1,), dtype torch.int32. The cumulative sequence lengths
+>    of the sequences in the batch, used to index into q.
+> cu_seqlens_k: (batch_size + 1,), dtype torch.int32. The cumulative sequence lengths
+>    of the sequences in the batch, used to index into kv.
+> max_seqlen_q: int. Maximum query sequence length in the batch.
+> max_seqlen_k: int. Maximum key sequence length in the batch.
+> ```
+>
+> One array of everything end to end, and one array of $n + 1$ offsets beginning at zero.
+
+**Why the store is not laid flat.** "When KV-Cache is dynamic (e.g. in append or decode stage), packing all keys/values is not efficient because the sequence length per request changes over time. vLLM proposes to organize KV-Cache as a Page Table" (FlashInfer's documentation). What passes through the layers is laid flat; what stays, and grows by a token a step, is paged.
+
+### 10.4 Part Four — The Table Handed Over
+
+> **Kernel — Box 10.3: the first kernel's arguments and its launch**
+> vLLM's `csrc/attention/attention_kernels.cu` at tag v0.4.0, an early release at which the file still stood (the kernel was first published in 2023; the tag's date was not established, and the file by then carried later additions); it is gone from the present code, and the documentation page that describes it is marked as history. The shapes in the comments are the source's. The template line that precedes the function is left out: among its parameters, fixed when the kernel is compiled and so not handed to it, are `HEAD_SIZE`, `BLOCK_SIZE` and `NUM_THREADS`.
+>
+> ```cuda
+> __device__ void paged_attention_kernel(
+>   float* __restrict__ exp_sums,           // [num_seqs, num_heads, max_num_partitions]
+>   float* __restrict__ max_logits,         // [num_seqs, num_heads, max_num_partitions]
+>   scalar_t* __restrict__ out,             // [num_seqs, num_heads, max_num_partitions, head_size]
+>   const scalar_t* __restrict__ q,         // [num_seqs, num_heads, head_size]
+>   const cache_t* __restrict__ k_cache,    // [num_blocks, num_kv_heads, head_size/x, block_size, x]
+>   const cache_t* __restrict__ v_cache,    // [num_blocks, num_kv_heads, head_size, block_size]
+>   const int num_kv_heads,                 // [num_heads]
+>   const float scale,
+>   const int* __restrict__ block_tables,   // [num_seqs, max_num_blocks_per_seq]
+>   const int* __restrict__ context_lens,   // [num_seqs]
+>   const int max_num_blocks_per_seq,
+>   const float* __restrict__ alibi_slopes, // [num_heads]
+>   const int q_stride,
+>   const int kv_block_stride,
+>   const int kv_head_stride) {
+> ```
+>
+> and, from the launcher of its first version (`NUM_THREADS = 128`; two comment lines left out):
+>
+> ```cuda
+>   int padded_max_context_len = DIVIDE_ROUND_UP(max_context_len, BLOCK_SIZE) * BLOCK_SIZE;
+>   int logits_size = padded_max_context_len * sizeof(float);
+>   int outputs_size = (NUM_WARPS / 2) * head_size * sizeof(float);
+>   int shared_mem_size = std::max(logits_size, outputs_size);
+>
+>   dim3 grid(num_heads, num_seqs, 1);
+>   dim3 block(NUM_THREADS);
+> ```
+>
+> One query for each sequence and head; the whole store of blocks of one layer, indexed by physical block number; a *rectangle* of block numbers, a row a sequence, as wide as the longest sequence's count of blocks; a length a sequence. The width of that rectangle is handed too; the size of a block is not. A thread block of 128 threads to each pair of head and sequence, and the same shared memory for every block, sized by `max_context_len`: by its name the longest context of the batch, though where the caller computes it was not read.
+
+The audio chapter says *pages* for what Chapter 5 and vLLM call *blocks*, to keep them apart from thread blocks by ear; here the sources' words are kept, and a *page* is FlashInfer's.
+
+> **Trace — Box 10.4: one thread block, one head of one request**
+> Read off the source of Box 10.3; the quoted comments are the source's. The cast: a thread block of four warps; its sequence's row of the block table; a strip of shared memory, one float for each token of the context. With blocks of 16 tokens a warp divides into 16 *thread groups* of two threads.
+>
+> 1. Each thread reads its sequence's length and finds its row of the table. The query is loaded into shared memory; a barrier.
+> 1. *First pass, the keys.* "Each warp fetches a block of keys for each iteration." Warp $w$ takes blocks $w$, $w + 4$, $w + 8$, and so on. For each it reads one integer from the table, the physical block number, and computes the block's address.
+> 1. "Each thread group in a warp fetches a key from the block, and computes dot product with the query." The score is written to the strip. For a token past the length the score is replaced, by a selection: "It is required to zero out the masked logits."
+> 1. The maximum is reduced across the warp by shuffles, and across the warps through shared memory. Each thread then walks the strip, replaces each score by the exponential of the score less the maximum, and sums; the sums are reduced across the block; every entry is divided by the total. "We use FP32 for the softmax logits for better accuracy."
+> 1. *Second pass, the values.* The same blocks, the table read again for each. "Each thread will fetch 16 bytes from the value cache at a time." In the last block, "we should explicitly zero out the values since they may contain NaNs."
+> 1. The partial outputs are reduced within each warp and then across the warps, through the same shared memory, and one warp writes the output.
+>
+> In this course's terms: Chapter 6's *safe form* in two passes over a strip as long as the context, not the online normalizer; Chapter 5's rule kept, the threads of a warp running along a block ("To ensure coalesced memory access, we assign a GPU warp to read each block"); and a sequence given to a thread *block*, so that no warp is divided against itself.
+
+**Provenance, and a second version.** The file's header has it "Adapted from" a kernel of NVIDIA's FasterTransformer; the paper: "We adapt the attention kernel in FasterTransformer to read KV cache according to the block table and perform attention operations on the fly. […] Moreover, we add support for variable sequence lengths within a request batch." NVIDIA says of its own decode kernel in TensorRT-LLM (which this volume takes, without having read either source, for the same family) that it uses "a single CUDA thread-block per head" and "shared memory size proportional to sequence length". The same file's second version cuts a long context into partitions of 512 tokens, a thread block to each, and joins their results in a second kernel; a block whose partition lies past its sequence's length finds "No work to do" and returns. Of unequal lengths Orca had said, of its own kernel made by "concatenating all thread blocks of the kernels for different requests": "Although this fusion makes the thread blocks within a kernel have different characteristics and lifetimes (which is often discouraged by CUDA programming practice) because they process tensors of different shapes, we find this fusion to be beneficial by improving GPU utilization and reducing the kernel launch overhead."
+
+> **Kernel — Box 10.5: the same table in compressed rows**
+> FlashInfer's documentation (version 0.7.6), from the example of its decode wrapper: seven requests, pages of sixteen tokens. The interpreter's prompts and the lines that make the store and collect the outputs are left out.
+>
+> ```python
+> kv_page_indices = torch.arange(max_num_pages).int().to("cuda:0")
+> kv_page_indptr = torch.tensor(
+>     [0, 17, 29, 44, 48, 66, 100, 128], dtype=torch.int32, device="cuda:0"
+> )
+> # 1 <= kv_last_page_len <= page_size
+> kv_last_page_len = torch.tensor(
+>     [1, 7, 14, 4, 3, 1, 16], dtype=torch.int32, device="cuda:0"
+> )
+> # create auxiliary data structures for batch decode attention
+> decode_wrapper.plan(
+>     kv_page_indptr,
+>     kv_page_indices,
+>     kv_last_page_len,
+>     num_qo_heads,
+>     num_kv_heads,
+>     head_dim,
+>     page_size,
+>     pos_encoding_mode="NONE",
+>     data_type=torch.float16
+> )
+> for i in range(num_layers):
+>     q = torch.randn(batch_size, num_qo_heads, head_dim).half().to("cuda:0")
+>     kv_cache = kv_cache_at_layer[i]
+>     # compute batch decode attention, reuse auxiliary data structures for all layers
+>     o = decode_wrapper.run(q, kv_cache)
+> ```
+>
+> "In FlashInfer, we treat the page table as a block-sparse matrix (each used page can be viewed as a non-zero block in a block-sparse matrix) and use the CSR format to index the pages in KV-Cache." "The KV sequence length of request `i` is `page_size * (len(page_indices[i]) - 1) + last_page_len[i]`." The page numbers lie end to end, with offsets: Definition 10.5's device applied to the table itself.
+
+| Form | What is handed, for the batch of Box 10.5 | Entries | Bytes |
+| --- | --- | --- | --- |
+| Padded, with a mask | keys and values $[7 \times 529]$; a mask $[7 \times 529]$ | 3,703 | 3,703 |
+| Padded, with lengths | keys and values $[7 \times 529]$; 7 lengths | 7 | 28 |
+| Paged, a rectangle table | pages $[128 \times 16]$; a block table $[7 \times 34]$; 7 lengths | 245 | 980 |
+| Paged, compressed rows | pages $[128 \times 16]$; 8 offsets; 128 page numbers; 7 last-page lengths | 143 | 572 |
+
+**Exhibit 10.4.** Four forms of one batch of seven (lab 10c), each decoded by the lab to the same seven lengths. The entries and bytes are of what says where each context is and where it ends (a mask at a byte an entry, the rest at four), not of the keys and values themselves: of those the padded forms hold 3,703 places, 53.5 parts in a hundred filled, and the paged forms 2,048, 96.8 filled. Of the rectangle table's 238 page numbers, 128 name a page.
+
+|  | Padded, with a mask | Padded, with lengths | Paged |
+| --- | --- | --- | --- |
+| Stored context held | $B \times L_{\max}$ | $B \times L_{\mathrm{cap}}$ | $\sum_i \lceil L_i / P \rceil$ pages |
+| Where a context is | its row | its row | a table of block numbers |
+| Where it ends | a mask, $B \times L_{\max}$ | $B$ lengths | $B$ lengths, or last-page lengths |
+| Read by attention | $B \times L_{\max}$ | not stated by any source read | whole pages, $\sum_i \lceil L_i / P \rceil P$; the tail read and masked |
+| Source | PyTorch; Hugging Face | FlashAttention; TensorRT-LLM | vLLM; FlashAttention; FlashInfer |
+
+**Exhibit 10.5.** What three kernels are handed, for $B$ requests of contexts $L_i$, longest $L_{\max}$, longest allowed $L_{\mathrm{cap}}$, blocks of $P$ tokens. The middle column is the older decoding form: FlashAttention's `flash_attn_with_kvcache` without a table, where "the KV cache could be pre-allocated with the max sequence length, and you can use cache_seqlens to keep track of the current sequence lengths", and TensorRT-LLM's contiguous store, which "uses a lot more memory than needed when the sequences are shorter than the maximum sequence length". The queries, at a pure decode step, are one a request in every column; it is in a mixed step that they are laid flat.
+
+**The gather's price, measured twice.** Kwon and others: "Compared to the existing systems, our GPU kernels involve extra overheads of accessing the block table, executing extra branches, and handling variable sequence lengths. As shown in Fig. 18a, this leads to 20–26% higher attention kernel latency, compared to the highly-optimized FasterTransformer implementation." Ye and others, of FlashInfer on an H100 with one token to a page: "For decode kernels, the performance gap between sparse and dense KV-Cache is negligible (within 1%). For prefill kernels, there is approximately a 10% performance gap", the dense kernel on that card using "TMA instructions […] for key/value loading, which is unavailable for sparse gathering because Hopper Architecture's TMA only supports fixed-stride accesses". By that paper's own bar labels the gap at prefill is 4 to 6 parts in a hundred in the panel where neither store has the accelerator, and about 15 where the unbroken one has it; no panel shows ten. With pages of 128 tokens or more, the authors add, the accelerator could serve a paged store: "We leave this optimization for future work."
+
+| Kwon and others, Fig. 18a: paged over contiguous | Context 64 | Context 128 | Context 256 |
+| --- | --- | --- | --- |
+| Batch of 8 | $+44\%$ | $+25\%$ | $+35\%$ |
+| Batch of 32 | $+26\%$ | $+19\%$ | $+21\%$ |
+
+**Exhibit 10.6.** The first measurement, *from the drawing*: the paper prints no values, and these are taken from the figure's geometry in the PDF and are graded partly verified. The text's "20–26%" fits the larger batch. The section names no model and no card (the paper's experiments were on A100s). The second measurement, by the printed labels of Ye and others' Figure 12, in the authors' "bandwidth utilization": 84, 85, 83, 83, 83, 83 for a store of one token to a page against 85, 84, 85, 84, 84, 84 for an unbroken one, at batches and lengths from $(32, 1024)$ to $(1, 32768)$, 32 heads of 128, every sequence of a batch of equal length. Different kernels, cards and years; neither measures the other's arrangement.
+
+| One four-byte entry of the table finds | Bytes of one head's keys and values | The entry, as a share |
+| --- | --- | --- |
+| A page of 1 token, a head of 128 | 512 | 0.781% |
+| A page of 16 tokens, a head of 128 | 8,192 | 0.049% |
+| A page of 16 tokens, a head of 256 | 16,384 | 0.024% |
+| A page of 256 tokens, a head of 128 | 131,072 | 0.003% |
+
+**Exhibit 10.7.** The table's own bytes (lab 10c; half precision). A kernel that reads the table in each of two passes, as that of Box 10.4 does, pays twice the share. *A correction to Chapter 5*, which said that the scattered step came "once in thirteen megabytes": that is a block of sixteen tokens across all forty layers of the paper's model. One launch serves one layer and one thread block one head: between two looks at the table a warp runs along 4,096 bytes of keys (sixteen tokens of a head of 128, the documentation's example; the paper does not give its model's head), which is still 128 of Chapter 5's segments.
+
+### 10.5 Part Five — Unequal Lengths
+
+> **Proposition 10.6 (Grouping by length saves no bytes).** Let a decode step over a set $S$ of requests read $W$ bytes of weights, once, and $c\,L_i$ bytes of keys and values for each request $i$ of context $L_i$, where the kernel is handed the lengths and reads no padding. Then however a collection of requests is dealt into $m$ steps, the bytes read are $mW + c \sum_i L_i$: they depend on the number of steps and not on which requests share a step.
+
+*Proof.* The bytes of a step are $W + c \sum_{i \in S} L_i$, and the second term has no part that joins two requests. Summed over the steps of any partition it is the sum over all requests. ∎
+
+No source read states this; it rests on Orca's sentence and on FlashInfer's, quoted in Part One. Orca gives a second reason, of time: "Batching is only applicable when the two selected requests are in the same phase, with the same number of input tokens […] or with the same token index […]. This restriction significantly reduces the likelihood of batching in real-world workloads, because the scheduler should make a wish for the presence of two requests eligible for batching at the same time."
+
+| The same 64 requests, the paper's 13B model | Bytes read | Of which keys and values |
+| --- | --- | --- |
+| One step of 64 | 38.86 GB | 12.86 GB |
+| Sorted by length, two steps of 32 | 64.86 GB | 12.86 GB |
+| Four steps of 16 | 116.86 GB | 12.86 GB |
+| Eight steps of 8 | 220.86 GB | 12.86 GB |
+
+**Exhibit 10.8.** Grouping, counted (lab 10c; sixty-four contexts of the lab's skewed draw, scaled to fill the paper's store). Cutting the batch re-reads the weights and leaves the keys and values where they were. A kernel that *read* its padding would move 131.85 GB in the one step and 107.78 in the two: its bill depends on the spread of the lengths, and that of a kernel handed the lengths does not. Likewise 128 requests in two steps of 64 move 66.70 GB as they came and 66.70 bucketed by length. In training, where padding is computed on, the lab's own illustration (256 sequences in batches of 32, its own random lengths) has grouping leave 1.64 times fewer padded tokens and 2.22 times less of attention's square.
+
+**What unequal lengths do cost.** Balance. With a thread block to a request, a block's work is in proportion to its request's context.
+
+| Decode, H100, batch of 16, multi-head | Constant | Uniform | Skewed |
+| --- | --- | --- | --- |
+| FlashAttention | 70 | 58 | 53 |
+| FlashInfer | 73 | 65 | 73 |
+
+**Exhibit 10.9.** Ye and others, Figure 8, as its bars are labelled: "Achieved bandwidth […] utilizations (the higher the better)", in parts in a hundred of a bandwidth the paper does not state; lengths "constant (1024), uniform (512 to 1024) and skewed (Zipf distribution with average length 1024)"; the heads and the page size not stated. This is the row most favourable to the authors' case: with grouped queries the same figure has both kernels lower and closer (on the H100, groups of 4: 43, 43, 52 against 43, 36, 35). The authors put the difference at unequal lengths down to "our load-balanced dynamic scheduler", and add that "FlashAttention use suboptimal tile size for decoding"; FlashAttention's own decode path was not read. In a whole engine (their Table 6; one model on one H100; which column is which is graded partly verified, the table's text being scattered in the PDF) the time between tokens with and without the scheduler was 8.96 against 9.16 ms and 8.21 against 8.42 on two ordinary workloads, and 8.63 against 13.89 where contexts were of 4,096 to 16,384 tokens.
+
+> **Model — Box 10.6: the work dealt out, after the paper's Algorithm 1**
+> Ye and others, Algorithm 1, "FlashInfer's balanced scheduling algorithm" (the head dimension omitted, as there; subscripts flattened; its lines 6 to 13, a priority queue and a loop, put into one sentence as the last item here).
+>
+> 1. Input: the lengths $l_{qo}(i)$, $l_{kv}(i)$ of each request, and the query tile size $T_q$.
+> 1. The cost of a tile is $\alpha\, l_q + \beta\, l_{kv}$, with $\alpha$ and $\beta$ chosen.
+> 1. The maximum chunk: $L_{kv} \leftarrow \sum_i \lceil l_{qo}(i) / T_q \rceil \, l_{kv}(i) \,/\, \#\mathrm{CTA}$.
+> 1. Split each query tile's keys and values into chunks no longer than $L_{kv}$.
+> 1. Sort the chunks in descending order of length.
+> 1. While chunks remain: take the thread block with the least cost so far; assign it the next chunk; add the chunk's cost to it.
+>
+> The paper's name for the whole is *load-balanced scheduling*. "Our approach is inspired by Stream-K; however, because LLM serving requires deterministic outputs, we did not incorporate atomic aggregation in Stream-K implementation to avoid non-deterministic behavior." The third line's fraction is read from the page image.
+
+> **Trace — Box 10.7: seven contexts dealt to four thread blocks**
+> FlashInfer's documented batch (Box 10.5), contexts of 257, 183, 238, 52, 275, 529 and 448 tokens, 1,982 in all, by the rule of Box 10.6 with one query to a request and, by the lab's choice of the two hyperparameters ($\alpha = 0$, $\beta = 1$), the cost of a chunk its length (lab 10d).
+>
+> 1. *The fair share.* $\lceil 1982 / 4 \rceil = 496$: no piece of work may be longer.
+> 1. *The cut.* Only the context of 529 exceeds it: it becomes a chunk of 496 and a chunk of 33. Eight pieces of work in all.
+> 1. *The deal, longest first, to the least loaded.* 496 to block 0; 448 to block 1; 275 to block 2; 257 to block 3; 238 to block 3 again, which then has 495; 183 to block 2, 458; 52 to block 1, 500; and the 33 to block 2, 491.
+> 1. *What each block has.* Block 0: 496. Block 1: 500. Block 2: 491. Block 3: 495. The busiest stands at 1.009 of the mean; a search of every way of dealing these eight pieces finds none better than 500.
+> 1. *The reduction map.* Six requests have one state each; the request of 529 has two, made by blocks 0 and 2, to be joined. (In the paper a request that was not cut writes its output directly; in lab 10b every state passes through the join, a single state joined with nothing.)
+>
+> With a thread block to a request the busiest block has 529 against a mean of 283: 1.87 of the mean. What the lab settles that the algorithm as printed leaves open: the hyperparameters; the largest chunk rounded up; a context cut into chunks of exactly that size with the remainder last; a tie given to the lower index; and "sort in descending order" read as longest first. Over 2,000 random batches the lab's busiest block was at worst 1.35 of the mean, and the greedy deal was the best possible in 363 of the 384 small enough to search: observed, not proved.
+
+| Sixty-four contexts, 14,341 tokens, from 15 to 1,536 | Busiest | Idlest | Busiest over mean |
+| --- | --- | --- | --- |
+| One thread block to a request | 1,536 | 15 | 6.85 |
+| The plan, 16 thread blocks | 915 | 888 | 1.02 |
+| The plan, 64 thread blocks | 235 | 209 | 1.05 |
+| The plan, 256 thread blocks | 57 | 46 | 1.02 |
+
+**Exhibit 10.10.** The imbalance a plan removes, in tokens of context a thread block (lab 10b's first section, which needs no device; the lengths are the lab's skewed draw). With sixty-four equal contexts both arrangements stand at 1.00 or 1.01. This is the work as dealt, on paper; what a device makes of it awaits Exhibit 10.12.
+
+> **Definition 10.7 (Attention state; its join).** For a set $I$ of keys, with scores $s_i = q \cdot k_i$: $\mathrm{LSE}(I) = \log \sum_{i \in I} e^{s_i}$ and $O(I) = \sum_{i \in I} e^{s_i - \mathrm{LSE}(I)}\, v_i$. "We define the Attention State for $I$ as the tuple of attention output and attention scale […]. Crucially, the Attention State of $I \cup J$ can be derived by composing the states of $I$ and $J$." "Since $\oplus$ is associative and commutative, multiple sets of attention states can be composed in any order" (Ye and others, §2.2).
+
+> **Proposition 10.8 (The join).** For disjoint $I$ and $J$, $\mathrm{LSE}(I \cup J) = \log\bigl(e^{\mathrm{LSE}(I)} + e^{\mathrm{LSE}(J)}\bigr)$ and $O(I \cup J) = \bigl(e^{\mathrm{LSE}(I)} O(I) + e^{\mathrm{LSE}(J)} O(J)\bigr) / \bigl(e^{\mathrm{LSE}(I)} + e^{\mathrm{LSE}(J)}\bigr)$; and the join is associative and commutative.
+
+*Proof.* Put $Z(I) = \sum_{i \in I} e^{s_i}$ and $U(I) = \sum_{i \in I} e^{s_i} v_i$. Then $\mathrm{LSE}(I) = \log Z(I)$ and $O(I) = U(I)/Z(I)$, and both $Z$ and $U$ are sums over the set: $Z(I \cup J) = Z(I) + Z(J)$ and $U(I \cup J) = U(I) + U(J)$. The state is the pair $(Z, U)$ in other clothes, and the join is addition of pairs, which is associative and commutative. ∎
+
+A kernel carries the pair in the clothes of Chapters 6 and 8: a maximum and a sum relative to it, with a partial output; vLLM's second version joins its partitions so. Lab 10d checks the join numerically, at any cuts and in any order.
+
+**Plan and run.** "Once plan information is computed on CPU, FlashInfer asynchronously copy the plan information to a specific region of the workspace buffer on GPU […]. The scheduler runs per generation step to produce plan information as the sequence length changes for each generation step on CPU, and overhead can be amortized over multiple layers because the same plan information can be reused for all layers." (The *contraction* is the join of Proposition 10.8; a CTA is a thread block.) "Both attention and contraction stage use persistent kernel and the grid size is fixed once compiled, which means the kernel is launched with the same grid size for each generation step. We set the fixed offset for each section of the workspace buffer […] to make sure the pointers passed to the kernel are the same for each generation step, meeting the requirement of CUDAGraphs." "However, plan function is not captured by CUDAGraph because it's on CPU" (Ye and others, §3.3.1, §3.4). A *persistent kernel*, in their usage, is one launched with a grid fixed by the card and not by the work: "the total number of CTAs is set to $k \times \#\mathrm{SM}$ […] it is often 1 on Hopper (one CTA per SM, also referred to as a persistent kernel)". The lengths are not arguments of the launch (Chapter 4); they are data in a buffer at a fixed address. The number of requests is another matter: "The `batch_size` cannot change during the lifecycle of this wrapper when CUDAGraph is enabled" (FlashInfer's documentation), and the paper's own listing captures several graphs and selects one. The authors name the host's share as a cost: "heavy Python overhead in vLLM integration (e.g. array operations) at host side causes minor regressions with bf16".
+
+> **Kernel — Box 10.8: both devices in one call**
+> What vLLM's first-choice backend on these cards hands its kernel today, on its ordinary path (`flash_attn.py` at tag v0.25.1; the arguments that carry the shape, the call's other arguments left out).
+>
+> ```python
+> flash_attn_varlen_func(
+>     q=query[:num_actual_tokens],
+>     k=key_cache,
+>     v=value_cache,
+>     out=output[:num_actual_tokens],
+>     cu_seqlens_q=cu_seqlens_q,
+>     max_seqlen_q=max_seqlen_q,
+>     seqused_k=seqused_k,
+>     max_seqlen_k=max_seqlen_k,
+>     block_table=block_table,
+> )
+> ```
+>
+> with, in the same file, `cu_seqlens_q = attn_metadata.query_start_loc` and `seqused_k = attn_metadata.seq_lens`, the query documented as `[num_tokens, num_heads, head_size]` and the store as `[num_blocks, 2, block_size, num_kv_heads, head_size]`. The queries laid flat with their offsets; the store paged, with its table and its lengths. The file's own comment on `num_actual_tokens` is "Number of tokens excluding padding": the flat array may itself be padded at its end, and is sliced. What that kernel does with the table was not read.
+
+**Prompts and decoding in one step.** To the call of Box 10.8 a decoding request is a stretch of queries one token long and a prompt a longer one. vLLM's documentation: "Chunked prefill allows vLLM to process large prefills in smaller chunks and batch them together with decode requests. This feature helps improve both throughput and latency by better balancing compute-bound (prefill) and memory-bound (decode) operations." NVIDIA: "This feature splits the context into several chunks. In this way, the context chunks can be batched with more tokens during the generation phase". Neither page claims the technique, and the papers they point to were not read.
+
+**Exhibit 10.11.** *Awaiting the device run.* Lab 10a runs one decode step for sixty-four requests of unequal contexts with three kernels of one design, a thread block to each head of each request and the safe form in two passes: one handed a rectangle and a mask, which reads every place; one handed the rectangle and the lengths; one handed pages, a block table and the lengths. They are teaching kernels after the arrangement of Box 10.3, not its code. It asserts each within a derived bound of the host's double precision, and that a key changed on the device moves its own request and no other. It derives each kernel's bill by request from its source. It expects the kernel that reads its padding to be the slower, and reports the ratio of times beside the ratio of bytes. Of paged against unbroken it expects nothing, the two published measurements differing, and reports the ratio with the pages scattered and in order, and with the table read for every token and once a page. Its rehearsal on the host already shows Problem 10.4's failure: with a NaN in the padding the mask *added* gives NaN in every padded request, and the form that selects, and multiplies no value by a weight of nothing, is right to the bit.
+
+**Exhibit 10.12.** *Awaiting the device run.* Lab 10b makes the plan of Box 10.6 on the host and runs it: a kernel launched with a fixed grid, each thread block reading its list of chunks from a buffer at a fixed place and writing an attention state for each; a second kernel joining the states. It asserts the output within the bound whatever the number of thread blocks, and right again at a second step of other lengths with the launch's arguments unchanged and only the buffer rewritten. With the skewed lengths it expects the planned kernel not slower than a block to a request, on the bound of Exhibit 10.10 and no more; with equal lengths it expects nothing. It reports the host's time to make the plan beside the kernel's.
+
+### 10.6 The Bill
+
+> **The Bill — Box 10.9: a decode step of attention**
+> *Moves.* For each request, its whole stored context: $b\,(2dL + 2d)$ bytes a head, at about $2/b$ operations per byte, against a ridge point of about 20; a batch does not raise it. *Handed.* For what passes through the layers, one array end to end and $n + 1$ offsets; for what stays, pages, a block table and the lengths. *The table.* Four bytes for each page and head and pass. *Padding.* Held always; moved where a kernel reads it; computed on in every linear layer where the tokens are padded. *Unequal lengths.* No bytes; balance, mended by dealing chunks of context to the thread blocks from a plan made on the host.
+
+Do not make the data fit the kernel; tell the kernel the shape of the data. A decode step reads, for every request, all that the request has stored, at one operation for every byte; no batch lifts that, because attention has nothing to share. What passes through the layers is laid flat, with offsets. What stays is paged, and the kernel is handed the table and the lengths. Sorting the requests by length saves nothing that is not padded; what unequal lengths cost is balance, and the work is dealt out to mend it, by a plan the host writes into memory so that the launch never changes.
+
+**The register.** *Debts paid*: the stored context put back into the decode step (Chapter 2); sequences of unequal length, a block and not a thread to each (Chapter 3); the gather's price at every token (Chapter 5, with a correction to its figure of thirteen megabytes); attention at decode, one query (Chapter 8); the K V cache as what inference keeps (Chapter 9, and its closing question). *Debts issued*: a weight stored in eight bits, and what a kernel does with a format its hardware has no arithmetic for (Chapter 11's question). *The audio chapter*: 4,600 spoken words. *The Bench*: labs 10a (padded against paged) and 10b (the work dealt out) are device labs, authored and unverified — Exhibits 10.11 and 10.12 await them; labs 10c (three things handed) and 10d (the plan on paper) are pencil labs, run.
+
+### 10.7 Problems
+
+#### Tier I
+
+> **Problem 10.1 (Offsets).** Five requests bring 3, 1, 1, 7 and 2 tokens to a step. (a) Write the array of offsets that is handed over with the tokens laid flat. (b) How many rows has the flat array, and how many would a rectangle have? (c) Which requests are decoding?
+
+> **Problem 10.2 (Two forms of one table).** Four requests have contexts of 40, 16, 17 and 100 tokens, in pages of 16. (a) How many pages has each, and how full is its last? (b) Write the two arrays `indptr` and `last_page_len`. (c) How many entries has the table as a rectangle, and how many of them are used? (d) How many integers in all does the compressed form hand over?
+
+> **Problem 10.3 (The bill).** A head of 128 numbers in half precision; a context of 2,048 tokens. (a) How many bytes of keys and values does one head read in one decode step? (b) How many operations, by Proposition 10.1? (c) With 32 heads and 32 layers, how many bytes does the request read at each token it generates?
+
+#### Tier II
+
+> **Problem 10.4 (Sabotage: the mask added).** A padded store's unused tail holds whatever was last written there. Take the form of Box 10.1, which *adds* minus infinity to a masked score. (a) The tail holds finite numbers. Is the output right? (b) The tail of the keys holds a NaN. What does the masked score become, and what becomes of the row's maximum and sum? (c) Give a form of the mask that is right in both cases. (d) The kernel of Box 10.4 masks twice, once for the scores and once for the values. Why is the second needed, when the masked weights are already zero?
+
+> **Problem 10.5 (Warps and blocks).** In the kernel of Box 10.4 a context has 6 blocks of 16 tokens. (a) Which blocks does each of the four warps take? (b) How many integers are read from the table in the whole of this thread block's work? (c) How many bytes is the strip of shared memory, and what does that imply for a context of 100,000 tokens?
+
+> **Problem 10.6 (Grouping, where padding is read).** Eight sequences of lengths 10, 10, 20, 20, 90, 90, 100, 100 are trained on in two batches of four, each padded to its longest. (a) How many padded tokens pass through the linear layers if the batches are $\{10, 20, 90, 100\}$ twice? (b) If they are grouped by length? (c) Attention's work goes as the square of the padded length times the batch: what is the ratio there? (d) Why does the same grouping save nothing in a decode step handed the lengths?
+
+#### Tier III
+
+> **Problem 10.7 (A fair share ($\ast$)).** Three requests have contexts of 90, 20 and 10 tokens, and there are four thread blocks. (a) With a block to a request, what is the busiest block's work, and how many blocks stand idle? (b) By Box 10.6, with the cost of a chunk its length: what is the maximum chunk, what are the chunks, and what does each block receive? (c) What is the busiest block's work now, and what is the least it could possibly be? (d) Which requests need a join, of how many states?
+
+> **Problem 10.8 (The state in the kernel's clothes ($\ast$)).** A kernel carries, for a set $I$, the triple $(m, \ell, u)$: $m = \max_{i \in I} s_i$, $\ell = \sum_{i \in I} e^{s_i - m}$ and $u = \sum_{i \in I} e^{s_i - m} v_i$. (a) Express $\mathrm{LSE}(I)$ and $O(I)$ in these. (b) Write the join of $(m_1, \ell_1, u_1)$ and $(m_2, \ell_2, u_2)$. (c) Why carry $m$ at all, when Proposition 10.8's proof needs only two sums?
+
+### 10.8 Hints
+
+> **Hint (Problem 10.1).** The exclusive scan of the lengths, with the total appended.
+
+> **Hint (Problem 10.2).** Box 10.5: a last page holds between 1 and 16.
+
+> **Hint (Problem 10.3).** Keys and values: $2 \times L \times d$ numbers a head.
+
+> **Hint (Problem 10.4).** Addition and multiplication with a NaN give a NaN; a selection does no arithmetic on what it rejects. And zero times a NaN is a NaN.
+
+> **Hint (Problem 10.5).** Warp $w$ takes blocks $w$, $w + 4$, and so on; the table is read once a block in each of two passes; the strip is four bytes a token.
+
+> **Hint (Problem 10.6).** Count batch size times longest. For (d), Proposition 10.6.
+
+> **Hint (Problem 10.7).** The maximum chunk is the total over the number of blocks; longest first, to the least loaded.
+
+> **Hint (Problem 10.8).** $Z = e^{m} \ell$. Single precision holds nothing above about $3.4 \times 10^{38}$.
+
+### 10.9 Solutions
+
+> **Solution (Problem 10.1).** (a) $[0, 3, 4, 5, 12, 14]$. (b) 14 rows; a rectangle would have $5 \times 7 = 35$. (c) The second and third, which bring one token each.
+
+> **Solution (Problem 10.2).** (a) 3, 1, 2 and 7 pages; last pages of 8, 16, 1 and 4 tokens. (b) `indptr` $= [0, 3, 4, 6, 13]$; `last_page_len` $= [8, 16, 1, 4]$. (c) $4 \times 7 = 28$ entries, of which 13 are used. (d) $5 + 13 + 4 = 22$.
+
+> **Solution (Problem 10.3).** (a) $2 \times 2048 \times 128 \times 2 = 1{,}048{,}576$ bytes. (b) $4dL + 3L = 1{,}048{,}576 + 6{,}144 = 1{,}054{,}720$ operations: one for every byte, very nearly. (c) $32 \times 32 \times 1{,}048{,}576 = 1{,}073{,}741{,}824$ bytes: a gibibyte a token.
+
+> **Solution (Problem 10.4).** (a) Yes: a finite score plus minus infinity is minus infinity, whose exponential is zero. (b) A score computed from a NaN key is a NaN; a NaN plus minus infinity is a NaN; the sum of a row containing a NaN is a NaN, and so is every weight of the row, real tokens included (the maximum may or may not be, according to the function that takes it). (c) Select and do not add: where the mask is zero put minus the largest number in place of the score, whatever the score was. (d) A masked weight of zero multiplied by a value that is a NaN is a NaN, and the sum takes it. So the values past the length are replaced by zero before they are used: the source's "we should explicitly zero out the values since they may contain NaNs". Lab 10a's rehearsal shows the added form wrong and the selecting form right with a NaN in the padding.
+
+> **Solution (Problem 10.5).** (a) Warp 0: blocks 0 and 4. Warp 1: blocks 1 and 5. Warp 2: block 2. Warp 3: block 3. This is the documentation's own example. (b) Six in the pass over the keys and six in the pass over the values: 12. (c) $96 \times 4 = 384$ bytes. For 100,000 tokens the strip would be 400,000 bytes, more than a thread block's shared memory holds: the limit NVIDIA names ("shared memory size proportional to sequence length"), and one reason for cutting a long context among several blocks.
+
+> **Solution (Problem 10.6).** (a) Each batch is padded to 100: $2 \times 4 \times 100 = 800$ tokens, of which 440 are real. (b) $\{10, 10, 20, 20\}$ padded to 20 and $\{90, 90, 100, 100\}$ to 100: $80 + 400 = 480$. (c) $2 \times 4 \times 100^2 = 80{,}000$ against $4 \times 20^2 + 4 \times 100^2 = 41{,}600$: nearly half. (d) There the bytes are the weights once a step and the sum of the contexts, and the sum is the same however it is dealt (Proposition 10.6): nothing was padded, so there was nothing for the grouping to remove.
+
+> **Solution (Problem 10.7).** (a) 90; one block of the four has no request. The mean share is 30. (b) The total is 120, the maximum chunk 30. The request of 90 is cut into three chunks of 30; the others are one chunk each, 20 and 10. Longest first to the least loaded: the three chunks of 30 go to three blocks, the chunk of 20 to the fourth, and the chunk of 10 to the fourth again, which then has 30. (c) 30 for every block, which is the mean and so the least possible. (d) Only the first request: three states. The other two were not cut; in the paper they write their outputs directly.
+
+> **Solution (Problem 10.8).** (a) $\mathrm{LSE}(I) = m + \log \ell$ and $O(I) = u / \ell$. (b) Let $m = \max(m_1, m_2)$. Then $\ell = e^{m_1 - m} \ell_1 + e^{m_2 - m} \ell_2$ and $u = e^{m_1 - m} u_1 + e^{m_2 - m} u_2$: each side rescaled to the larger maximum, as Chapter 6's pair and Chapter 8's carried output were. (c) Because $Z = \sum e^{s_i}$ itself overflows: a single score of 90 has an exponential above $10^{39}$, past what single precision holds. Relative to the maximum every term is at most one. The two sums of the proof are the mathematics; the maximum is what lets a machine hold them.
+
+### 10.10 The Reading
+
+Each entry was read at the page; the entry says in what.
+
+- W. Kwon and eight others, ["Efficient Memory Management for Large Language Model Serving with PagedAttention"](https://arxiv.org/abs/2309.06180), 2023 (arXiv 2309.06180, version 1). Pages 1 to 14, in the PDF; the values of its Figure 18a from the drawing.
+- vLLM: the documentation page ["Paged Attention"](https://docs.vllm.ai/en/latest/design/paged_attention.html), marked by its authors as history; the kernel's source at tag v0.4.0; the pages on attention backends and on chunked prefill; and, at tag v0.25.1, excerpts of `flash_attn.py` and of `flashinfer.py`. Through the relay, code whole.
+- Z. Ye and ten others, ["FlashInfer: Efficient and Customizable Attention Engine for LLM Inference Serving"](https://arxiv.org/abs/2501.01005), 2025 (arXiv 2501.01005, version 2). Pages 1 to 11 and 18 to 21, in the PDF. FlashInfer's documentation (version 0.7.6) on the layout of the store and on its decode wrapper, and the project's account of February 2024, through the relay.
+- G.-I. Yu, J. S. Jeong, G.-W. Kim, S. Kim and B.-G. Chun, ["Orca: A Distributed Serving System for Transformer-Based Generative Models"](https://www.usenix.org/conference/osdi22/presentation/yu), OSDI 2022. Pages 521 to 526, 529, 530, 532 and 533, in the PDF.
+- FlashAttention, `flash_attn_interface.py` at tag v2.8.3: two docstrings, whole.
+- PyTorch, version 2.15: the pages of its function for scaled dot-product attention, of padding a list of sequences (`pad_sequence`), of `torch.nested` and of `nn.MultiheadAttention`. Hugging Face Transformers, version 5.24.1: the glossary, "Text generation", and the docstrings of the trainer's sampling strategy and of the padding collator.
+- NVIDIA, TensorRT-LLM at tag v0.21.0, `gpt-attention.md`: the sections on padded and packed tensors, the generation phase, in-flight batching, chunked context and the two stores.

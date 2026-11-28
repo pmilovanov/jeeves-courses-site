@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 10. One Query, Many Contexts · Warp and Weft</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&display=swap');
+:root{--fg:#1c1a17;--bg:#faf8f4;--rule:#8a8378;--boxbg:#f0ece4;--protbg:#e8edf2;--accent:#4a4640;--link:#1f6b73;}
+@media(prefers-color-scheme:dark){:root{--fg:#d8d3ca;--bg:#191817;--rule:#6a655c;--boxbg:#211f1d;--protbg:#1d2126;--accent:#a8a196;--link:#7ab8c0;}
+ .exhibit svg{filter:invert(.92) hue-rotate(180deg);}}
+html{-webkit-text-size-adjust:100%;}
+body{font-family:'Crimson Pro',Georgia,'Times New Roman',serif;color:var(--fg);
+ background:var(--bg);max-width:43rem;margin:0 auto;padding:1.2rem 1.05rem 4rem;
+ font-size:19px;line-height:1.58;}
+h1,h2,h3{line-height:1.2;font-weight:600;}
+h1{font-size:1.75em;margin:2.2em 0 .7em;}
+h1 .chnum{display:block;font-size:.55em;letter-spacing:.14em;
+ text-transform:uppercase;color:var(--accent);margin-bottom:.35em;}
+h2{font-size:1.28em;margin:1.9em 0 .5em;}
+h3{font-size:1.05em;margin:1.6em 0 .4em;font-style:italic;}
+p{margin:.55em 0;text-align:left;}
+.titleblock{text-align:center;margin:3.5rem 0 2.5rem;}
+.titleblock .t1{font-size:2.1em;font-weight:700;line-height:1.15;}
+.titleblock .t2{font-size:1.4em;margin-top:.4em;}
+.titleblock .t3{margin-top:1.2em;color:var(--accent);}
+.box{border:1.5px solid var(--rule);padding:.75em .9em;margin:1.3em 0;
+ border-radius:2px;}
+.minutes{background:var(--bg);}
+.modelbox{background:var(--boxbg);}
+.protocolbox{background:var(--protbg);}
+.tracebox{background:var(--protbg);}
+.billbox{background:var(--boxbg);}
+.boxtitle{font-weight:700;font-size:1.05em;margin-bottom:.45em;}
+.thm{margin:1.1em 0;}
+.thmhead{font-weight:700;}
+.thm.plain{font-style:italic;}
+.thm.plain .thmhead{font-style:normal;}
+.thm.plain em{font-style:normal;}
+li>p:first-of-type{display:inline;}
+.thm>p:first-of-type,.proof>p:first-of-type{display:inline;}
+.proof{margin:1em 0;}
+.proofhead{font-style:italic;}
+.qed{float:right;}
+ul,ol{padding-left:1.35em;margin:.6em 0;}
+li{margin:.4em 0;}
+.optlbl{font-weight:700;margin-right:.25em;}
+table{border-collapse:collapse;margin:1.2em 0;width:100%;
+ border-top:2px solid var(--fg);border-bottom:2px solid var(--fg);}
+.tblwrap{overflow-x:auto;}
+table.wide{min-width:38em;font-size:.94em;}
+table.wide td{padding-right:.9em;}
+th{text-align:left;border-bottom:1px solid var(--fg);padding:.35em .5em .35em 0;}
+td{padding:.35em .5em .35em 0;vertical-align:top;border-bottom:1px solid var(--boxbg);}
+.alg{margin:.7em 0;padding:.5em .2em;}
+.algline{display:flex;gap:.6em;margin:.12em 0;}
+.algline .ln{min-width:1.4em;text-align:right;color:var(--accent);
+ font-size:.8em;padding-top:.25em;}
+.algline.d1 .alc{padding-left:1.4em;}
+.algline.d2 .alc{padding-left:2.8em;}
+.alggap{height:.5em;}
+figure.exhibit{margin:1.4em 0;text-align:center;}
+figure.exhibit svg{max-width:100%;height:auto;display:block;margin:.35em auto;}
+.excap{font-size:.94em;margin-top:.2em;}
+.dmath{overflow-x:auto;margin:.6em 0;}
+.sc{font-variant:small-caps;}
+.sf{font-family:system-ui,sans-serif;font-size:.92em;}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.85em;}
+pre.listing{overflow-x:auto;margin:.7em 0;padding:.6em .75em;line-height:1.38;
+ background:var(--boxbg);border-left:3px solid var(--rule);
+ -moz-tab-size:4;tab-size:4;}
+pre.listing code{font-size:.78em;white-space:pre;}
+.box pre.listing{background:var(--bg);}
+nav.toc{border:1.5px solid var(--rule);padding:.8em 1em;margin:2em 0;}
+nav.toc a{color:inherit;text-decoration:none;}
+nav.toc .l1{font-weight:700;margin-top:.5em;}
+nav.toc .l2{padding-left:1.2em;font-size:.95em;}
+.colophon{margin-top:3.5rem;font-size:.9em;color:var(--accent);
+ border-top:1px solid var(--rule);padding-top:1em;}
+a{color:inherit;}
+a[href^="http"]{color:var(--link);text-decoration:underline;
+ text-decoration-thickness:.5px;text-underline-offset:2px;}
+/* Cross-references: the number is the link. Coloured but not underlined
+   --- there are a thousand of them, and the page must not read as speckled;
+   the rule appears on hover, where the pointer has already asked. */
+a.xref{color:var(--link);text-decoration:none;}
+a.xref:hover{text-decoration:underline;text-decoration-thickness:.5px;
+ text-underline-offset:2px;}
+:target{scroll-margin-top:1.2rem;}
+</style>
+<script>
+window.MathJax={tex:{inlineMath:[['$','$']],displayMath:[['\\[','\\]']],
+ macros:{textsc:['\\class{sc}{\\text{#1}}',1],pounds:'\\unicode{x00A3}'}},
+ chtml:{scale:0.96}};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<script>
+(function(){try{var t=localStorage.getItem('jeeves-theme');
+if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}
+catch(e){}})();
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-9RVGRR66XM"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-9RVGRR66XM');
+</script>
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../../assets/jeeves-mark.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<style>
+nav.bar{font-size:.9em;color:var(--accent);margin:0 0 1.4rem;
+ padding-bottom:.45em;border-bottom:1px solid var(--rule);}
+/* The bar is at most two lines: what this page is, and where one may go
+   from it. Items are set apart by the gap alone — a wrapped separator
+   character is left stranded at the end of a line, which is how the bar
+   used to look on a telephone. */
+nav.bar .brow{display:flex;gap:.35em .8em;flex-wrap:wrap;align-items:baseline;
+ min-height:1.6em;}
+nav.bar .brow + .brow{margin-top:.15em;}
+/* Room for the handle where the column runs to the edge of the screen; on a
+   wide one it sits out in the margin and the bar starts flush. */
+nav.bar.top{padding-left:2.9rem;}
+@media(min-width:49rem){nav.bar.top{padding-left:0;}}
+nav.bar .mark{flex:none;align-self:center;line-height:0;margin:0 .2em 0 0;}
+nav.bar .mark img{display:block;width:1.6em;height:1.6em;
+ border:1px solid var(--rule);border-radius:2px;}
+nav.bar .mark:hover img{border-color:var(--link);}
+nav.bar.bottom{border-bottom:none;border-top:1px solid var(--rule);
+ margin:3rem 0 0;padding-top:.55em;}
+nav.bar a{text-decoration:none;}
+nav.bar a:hover{text-decoration:underline;}
+nav.bar .grow{flex:1;}
+/* The crossing to the other register. It names the register and nothing
+   else — the chapter's own title is a click away, and was taking two lines
+   to say what the destination says for itself — and it wears the mark the
+   Desk Volume puts on its links, so that it reads as one. */
+a.xlink{color:var(--link);text-decoration:underline;
+ text-decoration-thickness:.5px;text-underline-offset:2px;}
+a.xlink::before{content:"";display:inline-block;
+ width:.72em;height:.72em;margin-right:.28em;vertical-align:-.04em;
+ background-color:currentColor;
+ -webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Cpath%20d='M432%20320h-32c-8.8%200-16%207.2-16%2016v112H64V128h144c8.8%200%2016-7.2%2016-16V80c0-8.8-7.2-16-16-16H48C21.5%2064%200%2085.5%200%20112v352c0%2026.5%2021.5%2048%2048%2048h352c26.5%200%2048-21.5%2048-48V336c0-8.8-7.2-16-16-16zM488%200H360c-21.4%200-32.1%2025.9-17%2041l35.7%2035.7L135%20320.4c-4.7%204.7-4.7%2012.3%200%2017l22.6%2022.6c4.7%204.7%2012.3%204.7%2017%200L418.3%20133.3%20454%20169c15.1%2015.1%2041%204.4%2041-17V24c0-13.3-10.7-24-23-24z'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Cpath%20d='M432%20320h-32c-8.8%200-16%207.2-16%2016v112H64V128h144c8.8%200%2016-7.2%2016-16V80c0-8.8-7.2-16-16-16H48C21.5%2064%200%2085.5%200%20112v352c0%2026.5%2021.5%2048%2048%2048h352c26.5%200%2048-21.5%2048-48V336c0-8.8-7.2-16-16-16zM488%200H360c-21.4%200-32.1%2025.9-17%2041l35.7%2035.7L135%20320.4c-4.7%204.7-4.7%2012.3%200%2017l22.6%2022.6c4.7%204.7%2012.3%204.7%2017%200L418.3%20133.3%20454%20169c15.1%2015.1%2041%204.4%2041-17V24c0-13.3-10.7-24-23-24z'/%3E%3C/svg%3E") center/contain no-repeat;}
+/* Three voices in the bar, and they should not sound alike: what one is
+   reading is stated in the page's own ink, the crossing to the other
+   register is a link and coloured as one, and the neighbours murmur. */
+nav.bar .crs{color:var(--fg);font-weight:600;}
+/* The neighbours, hard left and hard right of a line of their own. Their
+   titles are a courtesy of the wide screen; on a narrow one the direction
+   is all there is room for, and all that is wanted. */
+nav.bar .turn{display:flex;align-items:baseline;gap:.45em;max-width:47%;
+ font-size:.94em;}
+nav.bar .turn .ang{opacity:.65;}
+nav.bar .turn .t{min-width:0;overflow:hidden;text-overflow:ellipsis;
+ white-space:nowrap;}
+nav.bar .turn .ang{flex:none;}
+nav.bar .turn .l{display:none;}
+@media(min-width:38rem){nav.bar .turn .s{display:none;}
+ nav.bar .turn .l{display:inline;}}
+/* The course's name: on a telephone it is furniture, and the drawer names
+   the course at its head in any case. */
+@media(max-width:37.99rem){nav.bar .crs{display:none;}}
+/* The drawer's handle: the bare hamburger, so that it takes only the margin
+   the top bar already yields it. */
+.navbtn{position:fixed;top:.5rem;left:.5rem;z-index:60;cursor:pointer;
+ font-family:inherit;font-size:1rem;line-height:1;padding:.42em .55em;
+ color:var(--accent);background:var(--bg);border:1.5px solid var(--rule);
+ border-radius:3px;}
+.navbtn:hover{color:var(--link);border-color:var(--link);}
+.navscrim{position:fixed;inset:0;z-index:65;background:rgba(0,0,0,.45);
+ opacity:0;pointer-events:none;transition:opacity .18s;}
+.drawer{position:fixed;top:0;left:0;bottom:0;z-index:70;width:21rem;
+ max-width:86vw;overflow-y:auto;background:var(--bg);
+ border-right:1.5px solid var(--rule);padding:1rem 1.15rem .25rem;
+ transform:translateX(-102%);transition:transform .2s ease;
+ font-size:.93em;line-height:1.4;}
+body.navopen .drawer{transform:none;}
+body.navopen .navscrim{opacity:1;pointer-events:auto;}
+.drawer .dhead{font-weight:700;font-size:1.05em;margin-bottom:.1em;}
+.drawer .dhead a{text-decoration:none;}
+.drawer .dsub{color:var(--accent);font-size:.85em;margin-bottom:1.1em;}
+.drawer .dsec{font-size:.75em;letter-spacing:.14em;text-transform:uppercase;
+ color:var(--accent);font-weight:700;margin:1.4em 0 .4em;
+ padding-bottom:.25em;border-bottom:1px solid var(--rule);}
+.drawer .dsec:first-of-type{margin-top:.6em;}
+.drawer .dgrp{font-style:italic;color:var(--accent);font-size:.9em;
+ margin:.7em 0 .25em;}
+.drawer ol{list-style:none;padding:0;margin:0;}
+.drawer li{display:flex;align-items:baseline;gap:.3em;margin:.15em 0;
+ border-left:2px solid transparent;}
+.drawer li:hover{background:var(--boxbg);}
+.drawer li.cur{border-left-color:var(--link);background:var(--boxbg);flex-wrap:wrap;}
+.drawer li.cur .u{font-weight:700;}
+/* the parts of whatever you are reading, opened out beneath its row */
+.drawer ol.subs{flex-basis:100%;width:100%;margin:.1em 0 .4em .55em;
+ padding-left:.5em;border-left:1px solid var(--rule);}
+.drawer ol.subs li{display:block;border-left:none;margin:0;}
+.drawer ol.subs li:hover{background:none;}
+.drawer ol.subs a{display:block;text-decoration:none;font-weight:400;
+ color:var(--accent);font-size:.92em;line-height:1.3;padding:.18em .1em .18em .4em;}
+.drawer ol.subs a:hover{color:var(--link);}
+.drawer ol.subs a.here{color:var(--fg);font-weight:700;}
+.drawer .u{flex:1;text-decoration:none;padding:.2em .1em .2em .5em;}
+.drawer .n{color:var(--accent);font-size:.85em;margin-right:.4em;}
+/* All that remains of the old per-row crossings: the note on a unit that
+   exists in one register only. */
+.drawer .alt.off{flex:none;color:var(--accent);padding:.2em .5em;
+ white-space:nowrap;opacity:.55;font-style:italic;font-size:.78em;}
+.drawer .dfront{margin:.4em 0 0 .5em;font-size:.85em;font-style:italic;}
+.drawer .dl a{display:inline-block;margin:.15em .9em .15em 0;}
+/* The drawer's own foot, pinned to the bottom of it: whatever the contents
+   list has been scrolled to, the reader's own settings stay to hand. */
+.drawer .dfoot{position:sticky;bottom:0;display:flex;align-items:center;
+ gap:.4em .7em;flex-wrap:wrap;margin:1.3em -1.15rem 0;
+ padding:.5em 1.15rem .55em;background:var(--bg);
+ border-top:1px solid var(--rule);}
+.drawer .dfoot .lbl{font-size:.75em;letter-spacing:.14em;text-transform:uppercase;
+ color:var(--accent);font-weight:700;}
+@media print{.navbtn,.navscrim,.drawer,nav.bar{display:none;}}
+:root{color-scheme:light dark;}
+
+/* Which of the two registers you are reading, told in a figure: the
+   headphones for the spoken hand, the open book for the read one. Drawn as
+   masks over the current colour, so they take the page's ink and follow the
+   palette without a second thought. The bar carries the figure alone — the
+   drawer says it in words beside it, for anyone the figure does not reach. */
+.reg{flex:none;display:inline-block;width:1.35em;height:1.35em;
+ vertical-align:-.28em;background-color:currentColor;}
+.reg.listen{-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M3.6%2015.6v-3.4a8.4%208.4%200%200%201%2016.8%200v3.4'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'/%3E%3Crect%20x='1.7'%20y='13.4'%20width='4.8'%20height='7.6'%20rx='2.4'/%3E%3Crect%20x='17.5'%20y='13.4'%20width='4.8'%20height='7.6'%20rx='2.4'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M3.6%2015.6v-3.4a8.4%208.4%200%200%201%2016.8%200v3.4'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'/%3E%3Crect%20x='1.7'%20y='13.4'%20width='4.8'%20height='7.6'%20rx='2.4'/%3E%3Crect%20x='17.5'%20y='13.4'%20width='4.8'%20height='7.6'%20rx='2.4'/%3E%3C/svg%3E") center/contain no-repeat;}
+.reg.desk{-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M2.6%205.3c3.3-.7%206.8-.2%209.4%201.7%202.6-1.9%206.1-2.4%209.4-1.7v13.3c-3.3-.7-6.8-.2-9.4%201.7-2.6-1.9-6.1-2.4-9.4-1.7z'%20fill='none'%20stroke='black'%20stroke-width='1.9'%20stroke-linejoin='round'/%3E%3Cpath%20d='M12%207v13.3'%20fill='none'%20stroke='black'%20stroke-width='1.9'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M2.6%205.3c3.3-.7%206.8-.2%209.4%201.7%202.6-1.9%206.1-2.4%209.4-1.7v13.3c-3.3-.7-6.8-.2-9.4%201.7-2.6-1.9-6.1-2.4-9.4-1.7z'%20fill='none'%20stroke='black'%20stroke-width='1.9'%20stroke-linejoin='round'/%3E%3Cpath%20d='M12%207v13.3'%20fill='none'%20stroke='black'%20stroke-width='1.9'/%3E%3C/svg%3E") center/contain no-repeat;}
+nav.bar .reg{align-self:center;color:var(--fg);}
+/* The evening's two registers at the head of the drawer: the one in hand,
+   and the crossing to the other — which the bar also offers, but the bar
+   scrolls away and this does not. */
+.drawer .dnow{margin:0 0 1.1em;display:flex;flex-wrap:wrap;align-items:center;
+ justify-content:space-between;gap:.3em .9em;}
+.drawer .dsub + .dnow{margin-top:-.85em;}
+.drawer .dnow .now{display:flex;align-items:center;gap:.4em;color:var(--fg);
+ font-weight:600;}
+.drawer .dnow .reg{color:var(--fg);}
+
+/* Light, dark, or as the machine wishes — remembered between visits. */
+.themeset{display:inline-flex;border:1px solid var(--rule);border-radius:3px;
+ overflow:hidden;margin:.15em 0;}
+.themeset button{font-family:inherit;font-size:.75em;letter-spacing:.11em;
+ text-transform:uppercase;padding:.34em .62em;line-height:1.2;cursor:pointer;
+ color:var(--accent);background:transparent;border:0;
+ border-left:1px solid var(--rule);}
+.themeset button:first-child{border-left:0;}
+.themeset button:hover{color:var(--link);}
+.themeset button[aria-pressed="true"]{background:var(--boxbg);color:var(--fg);
+ font-weight:700;}
+.themebar{display:flex;justify-content:flex-end;margin:0 0 -1rem;}
+@media print{.themeset,.themebar{display:none;}}
+html[data-theme="light"]{color-scheme:light;--fg:#1c1a17;--bg:#faf8f4;--rule:#8a8378;--boxbg:#f0ece4;--protbg:#e8edf2;--accent:#4a4640;--link:#1f6b73;}
+html[data-theme="dark"]{color-scheme:dark;--fg:#d8d3ca;--bg:#191817;--rule:#6a655c;--boxbg:#211f1d;--protbg:#1d2126;--accent:#a8a196;--link:#7ab8c0;}
+html[data-theme="dark"] .exhibit svg{filter:invert(.92) hue-rotate(180deg);}
+html[data-theme="light"] .exhibit svg{filter:initial;}
+</style>
+</head><body>
+<button class="navbtn" aria-label="Contents" title="Contents" aria-expanded="false">&#9776;</button>
+<div class="navscrim"></div>
+<nav class="drawer" aria-label="Course contents">
+<div class="dhead"><a href="../index.html">Warp and Weft</a></div>
+<div class="dsub">An Audio Course in GPU Programming</div>
+<div class="dnow"><span class="now"><span class="reg desk" role="img" aria-label="Desk chapter" title="Desk chapter"></span><span>Desk chapter</span></span><a class="xlink" href="../episodes/chapter-10-one-query-many-contexts.html">Episode script</a></div>
+<div class="dsec">The course, evening by evening</div>
+<ol><li><a class="u" href="../desk-volume/ch01.html"><span class="n">1</span>Two Kinds of Machine</a></li><li><a class="u" href="../desk-volume/ch02.html"><span class="n">2</span>The Roof</a></li><li><a class="u" href="../desk-volume/ch03.html"><span class="n">3</span>Threads, Blocks and Warps</a></li><li><a class="u" href="../desk-volume/ch04.html"><span class="n">4</span>The Launch</a></li><li><a class="u" href="../desk-volume/ch05.html"><span class="n">5</span>Where the Bytes Live</a></li><li><a class="u" href="../desk-volume/ch06.html"><span class="n">6</span>Things That Are Not Multiplication</a></li><li><a class="u" href="../desk-volume/ch07.html"><span class="n">7</span>The Solved Problem</a></li><li><a class="u" href="../desk-volume/ch08.html"><span class="n">8</span>Attention as a Kernel</a></li><li><a class="u" href="../desk-volume/ch09.html"><span class="n">9</span>The Step Run Backwards</a></li><li class="cur"><a class="u" href="../desk-volume/ch10.html"><span class="n">10</span>One Query, Many Contexts</a><ol class="subs"><li><a href="#s10.1"><span class="n">10.1</span>Part One &mdash; One Query</a></li><li><a href="#s10.2"><span class="n">10.2</span>Part Two &mdash; The Obvious Way</a></li><li><a href="#s10.3"><span class="n">10.3</span>Part Three &mdash; The Batch Laid Flat</a></li><li><a href="#s10.4"><span class="n">10.4</span>Part Four &mdash; The Table Handed Over</a></li><li><a href="#s10.5"><span class="n">10.5</span>Part Five &mdash; Unequal Lengths</a></li><li><a href="#s10.6"><span class="n">10.6</span>The Bill</a></li><li><a href="#s10.7"><span class="n">10.7</span>Problems</a></li><li><a href="#s10.8"><span class="n">10.8</span>Hints</a></li><li><a href="#s10.9"><span class="n">10.9</span>Solutions</a></li><li><a href="#s10.10"><span class="n">10.10</span>The Reading</a></li></ol></li></ol>
+<div class="dfront"><a href="../desk-volume/index.html">Desk Volume: contents &amp; front matter &rsaquo;</a></div>
+<div class="dsec">Take it away</div><div class="dl">
+<a href="../dl/warp-and-weft-v0.11.0.epub">EPUB (listen)</a>
+<a href="../dl/warp-and-weft-desk-volume-v0.11.0.pdf">Desk PDF</a>
+<a href="../dl/warp-and-weft-context-for-ai-v0.11.0.md">Context for AI</a>
+<a href="../index.html">All resources &rsaquo;</a>
+</div>
+<div class="dfoot"><span class="lbl">Appearance</span><div class="themeset" role="group" aria-label="Colour scheme"><button type="button" data-theme-set="light" aria-pressed="false">Light</button><button type="button" data-theme-set="dark" aria-pressed="false">Dark</button><button type="button" data-theme-set="system" aria-pressed="true">System</button></div></div>
+</nav><nav class="bar top"><div class="brow"><a class="mark" href="../../index.html" title="The Jeeves Courses"><img src="../../assets/jeeves-mark.png" width="144" height="144" alt="The Jeeves Courses"></a><a class="crs" href="../index.html">Warp and Weft</a><span class="reg desk" role="img" aria-label="Desk chapter" title="Desk chapter"></span><span class="grow"></span><a class="xlink" href="../episodes/chapter-10-one-query-many-contexts.html" title="Chapter Ten: One Query, Many Contexts">To the episode</a></div><div class="brow"><a class="turn prev" href="ch09.html"><span class="ang">&lsaquo;</span><span class="t">Chapter 9</span></a><span class="grow"></span></div></nav><h1 id="ch10"><span class="chnum">Chapter 10</span>One Query, Many Contexts</h1>
+<p><em>Companion to Chapter Ten. Attention at decode: one query a request against that request&rsquo;s whole stored context, billed; the batch padded, and what padding costs where it is read; the batch laid flat, with its offsets; the block table handed to the kernel, in a rectangle and in compressed rows, and the kernel that reads through it; why grouping requests by length saves no bytes, and what unequal lengths do cost; the work dealt out among the thread blocks by a plan made on the host. Four forms of one batch of seven are set side by side.</em></p>
+<p>In quotations from papers their citations, bracketed or by author and year, and their cross-references to their own sections are omitted without mark. Source code and documentation listings are quoted at the tag or version named, and each is an excerpt: every line printed is the source&rsquo;s, and lines are left out without mark except where a box says what. Documentation pages were read through a tool that relays a page in exact fragments.</p>
+<h2 id="s10.1">10.1&ensp;Part One &mdash; One Query</h2>
+<p></p>
+<p>vLLM&rsquo;s documentation, of its first kernel: &ldquo;Since this kernel is a single query attention kernel, each sequence only has one query token.&rdquo; At each step of decoding a request computes the next token&rsquo;s probabilities &ldquo;with the key vectors $k_1, \dots, k_{n+t}$ and value vectors $v_1, \dots, v_{n+t}$&rdquo;, of which all but the last &ldquo;are cached at previous iterations&rdquo;; the phase &ldquo;often uses matrix-vector multiplication, which is less efficient. As a result, this phase severely underutilizes GPU computation and becomes memory-bound&rdquo; (Kwon and others, &sect;2.2).</p>
+<div class="thm plain" id="prop:ch10-bill"><span class="thmhead">Proposition 10.1 (The bill of a decode step of attention).</span> 
+<p>Let one query of $d$ numbers be scored against a stored context of $L$ tokens, for one head, the store holding $b$ bytes a number. Counting a multiplication and an addition for each number of each key and of each value, and three operations a token for the softmax, the kernel does $4dL + 3L$ operations and reads or writes $b\,(2dL + 2d)$ bytes: an intensity of</p>
+<div class="dmath">\[ \frac{4dL + 3L}{b\,(2dL + 2d)} \;=\; \frac{2}{b} \cdot \frac{1 + 3/(4d)}{1 + 1/L}, \]</div>
+<p>which in half precision is about one operation per byte, whatever $L$ and $d$. For a batch of requests of any lengths the intensity of the whole lies between the least and the greatest of theirs: it does not rise with the batch.</p>
+</div>
+<div class="proof"><em class="proofhead">Proof.</em> 
+<p>The scores are $L$ dot products of $d$ terms, $2dL$ operations on $bdL$ bytes of keys. The softmax is $L$ exponentials, $L$ additions and $L$ divisions. The output is $L$ values each scaled and added, $2dL$ operations on $bdL$ bytes. The query and the output are $2bd$ bytes. A batch&rsquo;s operations and bytes are sums over its requests, with no term shared between two requests; a ratio of sums lies between the least and greatest of the ratios.</p>
+<span class="qed">&#9633;</span></div>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Head, $d$</th><th>Context, $L$</th><th>Operations</th><th>Bytes, half precision</th><th>Operations per byte</th></tr></thead><tbody><tr><td>128</td><td>16</td><td>8,240</td><td>8,704</td><td>0.947</td></tr><tr><td>128</td><td>1,024</td><td>527,360</td><td>524,800</td><td>1.005</td></tr><tr><td>128</td><td>32,768</td><td>16,875,520</td><td>16,777,728</td><td>1.006</td></tr><tr><td>64</td><td>1,024</td><td>265,216</td><td>262,400</td><td>1.011</td></tr><tr><td>256</td><td>1,024</td><td>1,051,648</td><td>1,049,600</td><td>1.002</td></tr><tr><td>128, sixty-four requests</td><td>1,024 each</td><td>33,751,040</td><td>33,587,200</td><td>1.005</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-10.1">Exhibit 10.1</span>.</strong> One decode step of attention for one query and one head, by the count of Proposition&nbsp;<a class="xref" href="#prop:ch10-bill">10.1</a> (lab&nbsp;10c, which walks the count over a memory that counts). The last row is a batch: its intensity is one request&rsquo;s. The lab&rsquo;s batches of unequal lengths stand at 1.002 to 1.004. The count is this volume&rsquo;s; the sources give an order and no constant.</p>
+<p><strong class="parahead">The sources&rsquo; own statement.</strong>&ensp; Ye and others (&sect;2.1): &ldquo;The operational intensity of FlashAttention is given by $O\bigl(1/(1/l_{qo} + 1/l_{kv})\bigr)$, where $l_{qo}$ and $l_{kv}$ are the query and key-value cache lengths, respectively. In LLM serving, the query length is either equal to (prefill) or smaller than (decode/incremental prefill) the key-value cache length, simplifying the operational intensity to $O(l_{qo})$. Techniques like batching do not alter this operational intensity.&rdquo; The same project&rsquo;s earlier account: &ldquo;During the decode stage, where $l_q$ is consistently 1, the operational intensity is close to $O(1)$, making the operator entirely IO-bound&rdquo;, and &ldquo;the operational intensity of attention kernels is irrelevant to batch size&rdquo;. The reason is Orca&rsquo;s: &ldquo;Since the Attention operation is not associated with any model parameters, applying batching to Attention has no benefit of reducing the amount of GPU memory reads by reusing the loaded parameters across multiple requests&rdquo; (Yu and others, &sect;1).</p>
+<p><strong class="parahead">Which ridge point.</strong>&ensp; &ldquo;For query tile size 1, we use CUDA Cores template since tensor core instruction m (minimum rows) is 16, and use Tensor Cores for other query tile sizes&rdquo; (Ye and others, &sect;3.2.3). A single query is work for the ordinary arithmetic units, whose ridge point on an H100 is about 20 by Chapter&nbsp;7&rsquo;s division: decode attention stands some twenty times short of it. This <em>one</em> is not Chapter&nbsp;2&rsquo;s, which was the linear layer&rsquo;s (a token through the weights) and rises with the batch; attention&rsquo;s is by another count and does not.</p>
+<div class="thm defn" id="rem:ch10-gqa"><span class="thmhead">Remark 10.2 (Not a universal measured fact).</span> 
+<p>Where several query heads share one head of keys and values (grouped-query attention, a group of $g$), the same count gives about $g$ operations per byte, still beneath 20 for groups of 4 and 8, which are the ones in the sources read. The FlashInfer project&rsquo;s account of 2024 nonetheless calls the ordinary-unit kernel &ldquo;compute-bound&rdquo; for that case on the cards it names, and moves it to the tensor cores. The roofline is a bound and this volume&rsquo;s figure is a count, not a measurement.</p>
+</div>
+<div class="tblwrap"><table class="wide"><thead><tr><th>A batch of 64 decoding, the paper&rsquo;s 13B model</th><th>Bytes of keys and values read</th><th>Operations per byte, whole step</th></tr></thead><tbody><tr><td>No stored context counted</td><td>0</td><td>64.0</td></tr><tr><td>A context of 100 tokens each</td><td>5.24 GB</td><td>53.4</td></tr><tr><td>The store full, 245 tokens each</td><td>12.85 GB</td><td>43.2</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-10.2">Exhibit 10.2</span>.</strong> Chapter&nbsp;2&rsquo;s batched column with the stored context put back (lab&nbsp;10c). The model is the one Kwon and others describe: 26&nbsp;GB of weights; &ldquo;the KV cache of a single token demands 800 KB of space, calculated as 2 (key and value vectors) $\times$ 5120 (hidden state size) $\times$ 40 (number of layers) $\times$ 2 (bytes per FP16)&rdquo;; a store of 12&nbsp;GB on their card. By the plain rule a batch of 64 stands at 64 operations per byte of weights (Chapter&nbsp;2, for its own layer, said &ldquo;about sixty&rdquo;). The step&rsquo;s linear layers are the tensor cores&rsquo; work, and the whole step&rsquo;s figure is to be set against Chapter&nbsp;2&rsquo;s ridge point of about 300, not against 20. The stored context adds bytes in proportion to its length and almost no arithmetic.</p>
+<h2 id="s10.2">10.2&ensp;Part Two &mdash; The Obvious Way</h2>
+<p></p>
+<p>&ldquo;The encoded versions have different lengths&rdquo; and &ldquo;we can&rsquo;t put them together in the same tensor as-is. The first sequence needs to be padded up to the length of the second one, or the second one needs to be truncated down to the length of the first one. [&hellip;] The attention mask is a binary tensor indicating the position of the padded indices so that the model does not attend to them&rdquo; (Hugging Face Transformers, glossary). PyTorch&rsquo;s <code>pad_sequence</code> &ldquo;stacks a list of Tensors along a new dimension, and pads them to equal length&rdquo;.</p>
+<div class="box kernelbox"><div class="boxtitle">Kernel — <span id="box-10.1">Box 10.1</span>: padded, with a mask, as PyTorch writes it</div>
+<p>From the page of <code>scaled_dot_product_attention</code> (version&nbsp;2.15), which calls this the form its implementation is &ldquo;equivalent to&rdquo;; the function&rsquo;s first line, its lines for the causal mask, for grouped queries and for dropout, and its last line are omitted here.</p>
+<pre class="listing"><code>L, S = query.size(-2), key.size(-2)
+scale_factor = 1 / math.sqrt(query.size(-1)) if scale is None else scale
+attn_bias = torch.zeros(L, S, dtype=query.dtype, device=query.device)
+if attn_mask is not None:
+    if attn_mask.dtype == torch.bool:
+        attn_bias.masked_fill_(attn_mask.logical_not(), float("-inf"))
+    else:
+        attn_bias = attn_mask + attn_bias
+attn_weight = query @ key.transpose(-2, -1) * scale_factor
+attn_weight += attn_bias
+attn_weight = torch.softmax(attn_weight, dim=-1)</code></pre>
+<p>What is handed: a rectangle of queries, a rectangle of keys and values, and a mask. No lengths. Every score of the $L \times S$ rectangle is computed, padding included; minus infinity is then added where the mask forbids. What a fused kernel does with a mask the page does not say.</p>
+</div>
+<p><strong class="parahead">What padding costs, in the makers&rsquo; words.</strong>&ensp; PyTorch: &ldquo;Traditionally, such data has been handled by padding sequences to that of the max length within a batch, performing computation on the padded form, and subsequently masking to remove padding. This is inefficient and error-prone, and nested tensors exist to address these problems&rdquo;; though the same page opens &ldquo;Nested tensors are not currently under active development&rdquo; and &ldquo;Use at your own risk&rdquo;. Another page, that of <code>nn.MultiheadAttention</code>, describes a fast path that uses them, from which &ldquo;an additional speedup proportional to the fraction of the input that is padding can be expected&rdquo;; its conditions confine it to inference. Kwon and others: &ldquo;A straightforward batching technique would pad the inputs and outputs of the requests to equalize their lengths, wasting GPU computation and memory.&rdquo; NVIDIA, of TensorRT-LLM: padding &ldquo;may result in excessive memory consumption as well as unneeded computations on padding tokens (in the various matrix multiplications that surround the MHA block)&rdquo;; &ldquo;As the packed mode is always more memory-efficient and faster than the padded mode, support for padded mode may be removed in the future&rdquo;; and, of a step that mixes prompts with decoding: &ldquo;Padding sequences in the generation phase, that contain a single token, to the length of the maximum input sequence is inefficient use of resources.&rdquo;</p>
+<p><strong class="parahead">Training&rsquo;s remedy.</strong>&ensp; Where the padding is computed on, have less of it. Hugging Face&rsquo;s trainer has a sampling strategy <code>"group_by_length"</code>, which &ldquo;group[s] samples of roughly the same length together (to minimize padding and be more efficient)&rdquo;; its collator pads &ldquo;to the longest sequence in the batch&rdquo; and not to the model&rsquo;s limit; and it offers to pad <em>more</em>, to a multiple, which &ldquo;is especially useful to enable the use of Tensor Cores&rdquo;. No figure is given for what grouping saves. FlashAttention&rsquo;s <code>flash_attn_varlen_func</code> (Box&nbsp;<a class="xref" href="#box-10.2">10.2</a>) has a backward pass: it can serve a training batch without padding.</p>
+<div class="thm plain" id="prop:ch10-waste"><span class="thmhead">Proposition 10.3 (What a rectangle wastes).</span> 
+<p>Let $n$ contexts have lengths $k, 2k, \dots, nk$. Padded to the longest they occupy $n^2 k$ tokens, of which $n(n+1)k/2$ are real: a share of $(n+1)/(2n)$, a little over one half.</p>
+</div>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Batch</th><th>Real tokens</th><th>As a rectangle</th><th>Share real</th></tr></thead><tbody><tr><td>FlashInfer&rsquo;s documented seven</td><td>1,982</td><td>3,703</td><td>53.5%</td></tr><tr><td>Sixty-four lengths: 16, 32, &hellip;, 1,024</td><td>33,280</td><td>65,536</td><td>50.8%</td></tr><tr><td>Sixty-four drawn uniformly from 16 to 1,024</td><td>31,228</td><td>65,344</td><td>47.8%</td></tr><tr><td>Sixty-four drawn skewed, the longest 1,536</td><td>19,279</td><td>98,304</td><td>19.6%</td></tr><tr><td>A mixed step: 63 decoding, one prompt of 2,000</td><td>2,063</td><td>128,000</td><td>1.6%</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-10.3">Exhibit 10.3</span>.</strong> What padding to the longest holds (lab&nbsp;10c; the two drawn batches are the lab&rsquo;s own draws, the skewed one with a longest five times its mean). The first row is FlashInfer&rsquo;s documented batch of seven; in pages of sixteen the same seven hold 2,048 places for their 1,982 tokens. Of the three kinds of cost, the rectangle is always <em>held</em>; it is <em>moved</em> only by a kernel that reads its padding; and it is <em>computed on</em> in every linear layer when the padded things are the tokens passing through, which is the last row&rsquo;s case.</p>
+<div class="thm defn" id="rem:ch10-nobody"><span class="thmhead">Remark 10.4 (Not nobody).</span> 
+<p>Hugging Face&rsquo;s <code>generate</code> pads a batch of prompts, on the left, for a reason of correctness: &ldquo;a LLM is not trained to continue generation from padding tokens&rdquo;. TensorRT-LLM had its padded mode still at the tag read. And the engines that do not pad their data keep several rectangles of other things: a block table as wide as the longest request&rsquo;s count of blocks (Box&nbsp;<a class="xref" href="#box-10.3">10.3</a>), shared memory sized, by the name of its variable, by the longest context, a workspace allocated &ldquo;to its maximum required capacity&rdquo;. The tables cost kilobytes; the workspace, by FlashInfer&rsquo;s own recommendation, 128&nbsp;MB.</p>
+</div>
+<h2 id="s10.3">10.3&ensp;Part Three &mdash; The Batch Laid Flat</h2>
+<p></p>
+<p>&ldquo;In the canonical batching mechanism, at each iteration, a Transformer layer takes a 3-dimensional input tensor of shape $[B, L, H]$&rdquo;. &ldquo;Interestingly, not all operations are incompatible with such irregularly shaped tensors. Operations such as non-Attention matrix multiplication and layer normalization can be made to work with irregularly shaped tensors by flattening the tensors. For instance, the aforementioned input tensors for $x_3$ and $x_4$ can compose a 2-dimensional tensor of shape $[\sum L, H] = [5, H]$ without an explicit batch dimension. This tensor can be fed into all non-Attention operations including Linear, LayerNorm, Add, and GeLU operations because they do not need to distinguish tensor elements of different requests. On the other hand, the Attention operation requires a notion of requests&rdquo; (Yu and others, 2022, &sect;3). Their example batch has two requests still reading their prompts and two decoding: a mixed step. Orca&rsquo;s own names are <em>selective batching</em> for this and <em>iteration-level scheduling</em> for admitting and releasing requests between any two steps; NVIDIA calls the latter &ldquo;in-flight batching of requests (also known as continuous batching or iteration-level batching)&rdquo;.</p>
+<div class="thm defn" id="def:ch10-ragged"><span class="thmhead">Definition 10.5 (Ragged tensor; offsets).</span> 
+<p>&ldquo;Query and output matrices are efficiently stored as ragged tensors (also known as jagged arrays) (Tensorflow Developers, 2018) without padding, which facilitates the compact packing of queries and outputs from diverse requests into a single tensor&rdquo; (Ye and others, &sect;3.1.1). In FlashInfer&rsquo;s documentation: &ldquo;Q, K, and V are stored in separate <code>data</code> tensors, with values from all requests packed without padding. We use an <code>indptr</code> array (<code>num_requests+1</code> elements, the first element is always zero) to store the information of variable sequence lengths of each request&rdquo;; the length of request <code>i</code> is the difference of entries <code>i+1</code> and <code>i</code>. PyTorch&rsquo;s jagged layout has &ldquo;the offsets component delineating batch item boundaries&rdquo;: &ldquo;[0, 2, 3, 6] indicates that a packed jagged dim of size 6 should be conceptually split into batch elements of length [2, 1, 3].&rdquo; NVIDIA&rsquo;s word for the arrangement is <em>packed</em>.</p>
+</div>
+<p>The offsets are the exclusive scan of the lengths (Chapter&nbsp;6) with the total appended: the observation is this volume&rsquo;s, the libraries&rsquo; names being <code>indptr</code>, <em>offsets</em>, <em>cumulative sequence lengths</em> and, in vLLM, <code>query_start_loc</code>.</p>
+<div class="box kernelbox"><div class="boxtitle">Kernel — <span id="box-10.2">Box 10.2</span>: laid flat, as FlashAttention&rsquo;s interface documents it</div>
+<p>From the docstring of <code>flash_attn_varlen_func</code> (tag v2.8.3); the arguments that carry the shape, the values&rsquo; line (as the keys&rsquo;) left out.</p>
+<pre class="listing"><code>q: (total_q, nheads, headdim), where total_q = total number of query tokens in the batch.
+k: (total_k, nheads_k, headdim), where total_k = total number of key tokens in the batch.
+cu_seqlens_q: (batch_size + 1,), dtype torch.int32. The cumulative sequence lengths
+   of the sequences in the batch, used to index into q.
+cu_seqlens_k: (batch_size + 1,), dtype torch.int32. The cumulative sequence lengths
+   of the sequences in the batch, used to index into kv.
+max_seqlen_q: int. Maximum query sequence length in the batch.
+max_seqlen_k: int. Maximum key sequence length in the batch.</code></pre>
+<p>One array of everything end to end, and one array of $n + 1$ offsets beginning at zero.</p>
+</div>
+<p><strong class="parahead">Why the store is not laid flat.</strong>&ensp; &ldquo;When KV-Cache is dynamic (e.g. in append or decode stage), packing all keys/values is not efficient because the sequence length per request changes over time. vLLM proposes to organize KV-Cache as a Page Table&rdquo; (FlashInfer&rsquo;s documentation). What passes through the layers is laid flat; what stays, and grows by a token a step, is paged.</p>
+<h2 id="s10.4">10.4&ensp;Part Four &mdash; The Table Handed Over</h2>
+<p></p>
+<div class="box kernelbox"><div class="boxtitle">Kernel — <span id="box-10.3">Box 10.3</span>: the first kernel&rsquo;s arguments and its launch</div>
+<p>vLLM&rsquo;s <code>csrc/attention/attention_kernels.cu</code> at tag v0.4.0, an early release at which the file still stood (the kernel was first published in 2023; the tag&rsquo;s date was not established, and the file by then carried later additions); it is gone from the present code, and the documentation page that describes it is marked as history. The shapes in the comments are the source&rsquo;s. The template line that precedes the function is left out: among its parameters, fixed when the kernel is compiled and so not handed to it, are <code>HEAD_SIZE</code>, <code>BLOCK_SIZE</code> and <code>NUM_THREADS</code>.</p>
+<pre class="listing"><code>__device__ void paged_attention_kernel(
+  float* __restrict__ exp_sums,           // [num_seqs, num_heads, max_num_partitions]
+  float* __restrict__ max_logits,         // [num_seqs, num_heads, max_num_partitions]
+  scalar_t* __restrict__ out,             // [num_seqs, num_heads, max_num_partitions, head_size]
+  const scalar_t* __restrict__ q,         // [num_seqs, num_heads, head_size]
+  const cache_t* __restrict__ k_cache,    // [num_blocks, num_kv_heads, head_size/x, block_size, x]
+  const cache_t* __restrict__ v_cache,    // [num_blocks, num_kv_heads, head_size, block_size]
+  const int num_kv_heads,                 // [num_heads]
+  const float scale,
+  const int* __restrict__ block_tables,   // [num_seqs, max_num_blocks_per_seq]
+  const int* __restrict__ context_lens,   // [num_seqs]
+  const int max_num_blocks_per_seq,
+  const float* __restrict__ alibi_slopes, // [num_heads]
+  const int q_stride,
+  const int kv_block_stride,
+  const int kv_head_stride) {</code></pre>
+<p>and, from the launcher of its first version (<code>NUM_THREADS = 128</code>; two comment lines left out):</p>
+<pre class="listing"><code>  int padded_max_context_len = DIVIDE_ROUND_UP(max_context_len, BLOCK_SIZE) * BLOCK_SIZE;
+  int logits_size = padded_max_context_len * sizeof(float);
+  int outputs_size = (NUM_WARPS / 2) * head_size * sizeof(float);
+  int shared_mem_size = std::max(logits_size, outputs_size);
+
+  dim3 grid(num_heads, num_seqs, 1);
+  dim3 block(NUM_THREADS);</code></pre>
+<p>One query for each sequence and head; the whole store of blocks of one layer, indexed by physical block number; a <em>rectangle</em> of block numbers, a row a sequence, as wide as the longest sequence&rsquo;s count of blocks; a length a sequence. The width of that rectangle is handed too; the size of a block is not. A thread block of 128 threads to each pair of head and sequence, and the same shared memory for every block, sized by <code>max_context_len</code>: by its name the longest context of the batch, though where the caller computes it was not read.</p>
+</div>
+<p>The audio chapter says <em>pages</em> for what Chapter&nbsp;5 and vLLM call <em>blocks</em>, to keep them apart from thread blocks by ear; here the sources&rsquo; words are kept, and a <em>page</em> is FlashInfer&rsquo;s.</p>
+<div class="box tracebox"><div class="boxtitle">Trace — <span id="box-10.4">Box 10.4</span>: one thread block, one head of one request</div>
+<p>Read off the source of Box&nbsp;<a class="xref" href="#box-10.3">10.3</a>; the quoted comments are the source&rsquo;s. The cast: a thread block of four warps; its sequence&rsquo;s row of the block table; a strip of shared memory, one float for each token of the context. With blocks of 16 tokens a warp divides into 16 <em>thread groups</em> of two threads.</p>
+<ol>
+<li>
+<p>Each thread reads its sequence&rsquo;s length and finds its row of the table. The query is loaded into shared memory; a barrier.</p>
+<li>
+<p><em>First pass, the keys.</em> &ldquo;Each warp fetches a block of keys for each iteration.&rdquo; Warp $w$ takes blocks $w$, $w + 4$, $w + 8$, and so on. For each it reads one integer from the table, the physical block number, and computes the block&rsquo;s address.</p>
+<li>
+<p>&ldquo;Each thread group in a warp fetches a key from the block, and computes dot product with the query.&rdquo; The score is written to the strip. For a token past the length the score is replaced, by a selection: &ldquo;It is required to zero out the masked logits.&rdquo;</p>
+<li>
+<p>The maximum is reduced across the warp by shuffles, and across the warps through shared memory. Each thread then walks the strip, replaces each score by the exponential of the score less the maximum, and sums; the sums are reduced across the block; every entry is divided by the total. &ldquo;We use FP32 for the softmax logits for better accuracy.&rdquo;</p>
+<li>
+<p><em>Second pass, the values.</em> The same blocks, the table read again for each. &ldquo;Each thread will fetch 16 bytes from the value cache at a time.&rdquo; In the last block, &ldquo;we should explicitly zero out the values since they may contain NaNs.&rdquo;</p>
+<li>
+<p>The partial outputs are reduced within each warp and then across the warps, through the same shared memory, and one warp writes the output.</p>
+</li></ol>
+<p>In this course&rsquo;s terms: Chapter&nbsp;6&rsquo;s <em>safe form</em> in two passes over a strip as long as the context, not the online normalizer; Chapter&nbsp;5&rsquo;s rule kept, the threads of a warp running along a block (&ldquo;To ensure coalesced memory access, we assign a GPU warp to read each block&rdquo;); and a sequence given to a thread <em>block</em>, so that no warp is divided against itself.</p>
+</div>
+<p><strong class="parahead">Provenance, and a second version.</strong>&ensp; The file&rsquo;s header has it &ldquo;Adapted from&rdquo; a kernel of NVIDIA&rsquo;s FasterTransformer; the paper: &ldquo;We adapt the attention kernel in FasterTransformer to read KV cache according to the block table and perform attention operations on the fly. [&hellip;] Moreover, we add support for variable sequence lengths within a request batch.&rdquo; NVIDIA says of its own decode kernel in TensorRT-LLM (which this volume takes, without having read either source, for the same family) that it uses &ldquo;a single CUDA thread-block per head&rdquo; and &ldquo;shared memory size proportional to sequence length&rdquo;. The same file&rsquo;s second version cuts a long context into partitions of 512 tokens, a thread block to each, and joins their results in a second kernel; a block whose partition lies past its sequence&rsquo;s length finds &ldquo;No work to do&rdquo; and returns. Of unequal lengths Orca had said, of its own kernel made by &ldquo;concatenating all thread blocks of the kernels for different requests&rdquo;: &ldquo;Although this fusion makes the thread blocks within a kernel have different characteristics and lifetimes (which is often discouraged by CUDA programming practice) because they process tensors of different shapes, we find this fusion to be beneficial by improving GPU utilization and reducing the kernel launch overhead.&rdquo;</p>
+<div class="box kernelbox"><div class="boxtitle">Kernel — <span id="box-10.5">Box 10.5</span>: the same table in compressed rows</div>
+<p>FlashInfer&rsquo;s documentation (version 0.7.6), from the example of its decode wrapper: seven requests, pages of sixteen tokens. The interpreter&rsquo;s prompts and the lines that make the store and collect the outputs are left out.</p>
+<pre class="listing"><code>kv_page_indices = torch.arange(max_num_pages).int().to("cuda:0")
+kv_page_indptr = torch.tensor(
+    [0, 17, 29, 44, 48, 66, 100, 128], dtype=torch.int32, device="cuda:0"
+)
+# 1 &lt;= kv_last_page_len &lt;= page_size
+kv_last_page_len = torch.tensor(
+    [1, 7, 14, 4, 3, 1, 16], dtype=torch.int32, device="cuda:0"
+)
+# create auxiliary data structures for batch decode attention
+decode_wrapper.plan(
+    kv_page_indptr,
+    kv_page_indices,
+    kv_last_page_len,
+    num_qo_heads,
+    num_kv_heads,
+    head_dim,
+    page_size,
+    pos_encoding_mode="NONE",
+    data_type=torch.float16
+)
+for i in range(num_layers):
+    q = torch.randn(batch_size, num_qo_heads, head_dim).half().to("cuda:0")
+    kv_cache = kv_cache_at_layer[i]
+    # compute batch decode attention, reuse auxiliary data structures for all layers
+    o = decode_wrapper.run(q, kv_cache)</code></pre>
+<p>&ldquo;In FlashInfer, we treat the page table as a block-sparse matrix (each used page can be viewed as a non-zero block in a block-sparse matrix) and use the CSR format to index the pages in KV-Cache.&rdquo; &ldquo;The KV sequence length of request <code>i</code> is <code>page_size * (len(page_indices[i]) - 1) + last_page_len[i]</code>.&rdquo; The page numbers lie end to end, with offsets: Definition&nbsp;<a class="xref" href="#def:ch10-ragged">10.5</a>&rsquo;s device applied to the table itself.</p>
+</div>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Form</th><th>What is handed, for the batch of Box&nbsp;<a class="xref" href="#box-10.5">10.5</a></th><th>Entries</th><th>Bytes</th></tr></thead><tbody><tr><td>Padded, with a mask</td><td>keys and values $[7 \times 529]$; a mask $[7 \times 529]$</td><td>3,703</td><td>3,703</td></tr><tr><td>Padded, with lengths</td><td>keys and values $[7 \times 529]$; 7 lengths</td><td>7</td><td>28</td></tr><tr><td>Paged, a rectangle table</td><td>pages $[128 \times 16]$; a block table $[7 \times 34]$; 7 lengths</td><td>245</td><td>980</td></tr><tr><td>Paged, compressed rows</td><td>pages $[128 \times 16]$; 8 offsets; 128 page numbers; 7 last-page lengths</td><td>143</td><td>572</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-10.4">Exhibit 10.4</span>.</strong> Four forms of one batch of seven (lab&nbsp;10c), each decoded by the lab to the same seven lengths. The entries and bytes are of what says where each context is and where it ends (a mask at a byte an entry, the rest at four), not of the keys and values themselves: of those the padded forms hold 3,703 places, 53.5 parts in a hundred filled, and the paged forms 2,048, 96.8 filled. Of the rectangle table&rsquo;s 238 page numbers, 128 name a page.</p>
+<div class="tblwrap"><table class="wide"><thead><tr><th></th><th>Padded, with a mask</th><th>Padded, with lengths</th><th>Paged</th></tr></thead><tbody><tr><td>Stored context held</td><td>$B \times L_{\max}$</td><td>$B \times L_{\mathrm{cap}}$</td><td>$\sum_i \lceil L_i / P \rceil$ pages</td></tr><tr><td>Where a context is</td><td>its row</td><td>its row</td><td>a table of block numbers</td></tr><tr><td>Where it ends</td><td>a mask, $B \times L_{\max}$</td><td>$B$ lengths</td><td>$B$ lengths, or last-page lengths</td></tr><tr><td>Read by attention</td><td>$B \times L_{\max}$</td><td>not stated by any source read</td><td>whole pages, $\sum_i \lceil L_i / P \rceil P$; the tail read and masked</td></tr><tr><td>Source</td><td>PyTorch; Hugging Face</td><td>FlashAttention; TensorRT-LLM</td><td>vLLM; FlashAttention; FlashInfer</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-10.5">Exhibit 10.5</span>.</strong> What three kernels are handed, for $B$ requests of contexts $L_i$, longest $L_{\max}$, longest allowed $L_{\mathrm{cap}}$, blocks of $P$ tokens. The middle column is the older decoding form: FlashAttention&rsquo;s <code>flash_attn_with_kvcache</code> without a table, where &ldquo;the KV cache could be pre-allocated with the max sequence length, and you can use cache_seqlens to keep track of the current sequence lengths&rdquo;, and TensorRT-LLM&rsquo;s contiguous store, which &ldquo;uses a lot more memory than needed when the sequences are shorter than the maximum sequence length&rdquo;. The queries, at a pure decode step, are one a request in every column; it is in a mixed step that they are laid flat.</p>
+<p><strong class="parahead">The gather&rsquo;s price, measured twice.</strong>&ensp; Kwon and others: &ldquo;Compared to the existing systems, our GPU kernels involve extra overheads of accessing the block table, executing extra branches, and handling variable sequence lengths. As shown in Fig.&nbsp;18a, this leads to 20&ndash;26% higher attention kernel latency, compared to the highly-optimized FasterTransformer implementation.&rdquo; Ye and others, of FlashInfer on an H100 with one token to a page: &ldquo;For decode kernels, the performance gap between sparse and dense KV-Cache is negligible (within 1%). For prefill kernels, there is approximately a 10% performance gap&rdquo;, the dense kernel on that card using &ldquo;TMA instructions [&hellip;] for key/value loading, which is unavailable for sparse gathering because Hopper Architecture&rsquo;s TMA only supports fixed-stride accesses&rdquo;. By that paper&rsquo;s own bar labels the gap at prefill is 4 to 6 parts in a hundred in the panel where neither store has the accelerator, and about 15 where the unbroken one has it; no panel shows ten. With pages of 128 tokens or more, the authors add, the accelerator could serve a paged store: &ldquo;We leave this optimization for future work.&rdquo;</p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Kwon and others, Fig.&nbsp;18a: paged over contiguous</th><th>Context 64</th><th>Context 128</th><th>Context 256</th></tr></thead><tbody><tr><td>Batch of 8</td><td>$+44\%$</td><td>$+25\%$</td><td>$+35\%$</td></tr><tr><td>Batch of 32</td><td>$+26\%$</td><td>$+19\%$</td><td>$+21\%$</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-10.6">Exhibit 10.6</span>.</strong> The first measurement, <em>from the drawing</em>: the paper prints no values, and these are taken from the figure&rsquo;s geometry in the PDF and are graded partly verified. The text&rsquo;s &ldquo;20&ndash;26%&rdquo; fits the larger batch. The section names no model and no card (the paper&rsquo;s experiments were on A100s). The second measurement, by the printed labels of Ye and others&rsquo; Figure&nbsp;12, in the authors&rsquo; &ldquo;bandwidth utilization&rdquo;: 84, 85, 83, 83, 83, 83 for a store of one token to a page against 85, 84, 85, 84, 84, 84 for an unbroken one, at batches and lengths from $(32, 1024)$ to $(1, 32768)$, 32 heads of 128, every sequence of a batch of equal length. Different kernels, cards and years; neither measures the other&rsquo;s arrangement.</p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>One four-byte entry of the table finds</th><th>Bytes of one head&rsquo;s keys and values</th><th>The entry, as a share</th></tr></thead><tbody><tr><td>A page of 1 token, a head of 128</td><td>512</td><td>0.781%</td></tr><tr><td>A page of 16 tokens, a head of 128</td><td>8,192</td><td>0.049%</td></tr><tr><td>A page of 16 tokens, a head of 256</td><td>16,384</td><td>0.024%</td></tr><tr><td>A page of 256 tokens, a head of 128</td><td>131,072</td><td>0.003%</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-10.7">Exhibit 10.7</span>.</strong> The table&rsquo;s own bytes (lab&nbsp;10c; half precision). A kernel that reads the table in each of two passes, as that of Box&nbsp;<a class="xref" href="#box-10.4">10.4</a> does, pays twice the share. <em>A correction to Chapter&nbsp;5</em>, which said that the scattered step came &ldquo;once in thirteen megabytes&rdquo;: that is a block of sixteen tokens across all forty layers of the paper&rsquo;s model. One launch serves one layer and one thread block one head: between two looks at the table a warp runs along 4,096 bytes of keys (sixteen tokens of a head of 128, the documentation&rsquo;s example; the paper does not give its model&rsquo;s head), which is still 128 of Chapter&nbsp;5&rsquo;s segments.</p>
+<h2 id="s10.5">10.5&ensp;Part Five &mdash; Unequal Lengths</h2>
+<p></p>
+<div class="thm plain" id="prop:ch10-grouping"><span class="thmhead">Proposition 10.6 (Grouping by length saves no bytes).</span> 
+<p>Let a decode step over a set $S$ of requests read $W$ bytes of weights, once, and $c\,L_i$ bytes of keys and values for each request $i$ of context $L_i$, where the kernel is handed the lengths and reads no padding. Then however a collection of requests is dealt into $m$ steps, the bytes read are $mW + c \sum_i L_i$: they depend on the number of steps and not on which requests share a step.</p>
+</div>
+<div class="proof"><em class="proofhead">Proof.</em> 
+<p>The bytes of a step are $W + c \sum_{i \in S} L_i$, and the second term has no part that joins two requests. Summed over the steps of any partition it is the sum over all requests.</p>
+<span class="qed">&#9633;</span></div>
+<p>No source read states this; it rests on Orca&rsquo;s sentence and on FlashInfer&rsquo;s, quoted in Part One. Orca gives a second reason, of time: &ldquo;Batching is only applicable when the two selected requests are in the same phase, with the same number of input tokens [&hellip;] or with the same token index [&hellip;]. This restriction significantly reduces the likelihood of batching in real-world workloads, because the scheduler should make a wish for the presence of two requests eligible for batching at the same time.&rdquo;</p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>The same 64 requests, the paper&rsquo;s 13B model</th><th>Bytes read</th><th>Of which keys and values</th></tr></thead><tbody><tr><td>One step of 64</td><td>38.86 GB</td><td>12.86 GB</td></tr><tr><td>Sorted by length, two steps of 32</td><td>64.86 GB</td><td>12.86 GB</td></tr><tr><td>Four steps of 16</td><td>116.86 GB</td><td>12.86 GB</td></tr><tr><td>Eight steps of 8</td><td>220.86 GB</td><td>12.86 GB</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-10.8">Exhibit 10.8</span>.</strong> Grouping, counted (lab&nbsp;10c; sixty-four contexts of the lab&rsquo;s skewed draw, scaled to fill the paper&rsquo;s store). Cutting the batch re-reads the weights and leaves the keys and values where they were. A kernel that <em>read</em> its padding would move 131.85&nbsp;GB in the one step and 107.78 in the two: its bill depends on the spread of the lengths, and that of a kernel handed the lengths does not. Likewise 128 requests in two steps of 64 move 66.70&nbsp;GB as they came and 66.70 bucketed by length. In training, where padding is computed on, the lab&rsquo;s own illustration (256 sequences in batches of 32, its own random lengths) has grouping leave 1.64 times fewer padded tokens and 2.22 times less of attention&rsquo;s square.</p>
+<p><strong class="parahead">What unequal lengths do cost.</strong>&ensp; Balance. With a thread block to a request, a block&rsquo;s work is in proportion to its request&rsquo;s context.</p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Decode, H100, batch of 16, multi-head</th><th>Constant</th><th>Uniform</th><th>Skewed</th></tr></thead><tbody><tr><td>FlashAttention</td><td>70</td><td>58</td><td>53</td></tr><tr><td>FlashInfer</td><td>73</td><td>65</td><td>73</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-10.9">Exhibit 10.9</span>.</strong> Ye and others, Figure&nbsp;8, as its bars are labelled: &ldquo;Achieved bandwidth [&hellip;] utilizations (the higher the better)&rdquo;, in parts in a hundred of a bandwidth the paper does not state; lengths &ldquo;constant (1024), uniform (512 to 1024) and skewed (Zipf distribution with average length 1024)&rdquo;; the heads and the page size not stated. This is the row most favourable to the authors&rsquo; case: with grouped queries the same figure has both kernels lower and closer (on the H100, groups of 4: 43, 43, 52 against 43, 36, 35). The authors put the difference at unequal lengths down to &ldquo;our load-balanced dynamic scheduler&rdquo;, and add that &ldquo;FlashAttention use suboptimal tile size for decoding&rdquo;; FlashAttention&rsquo;s own decode path was not read. In a whole engine (their Table&nbsp;6; one model on one H100; which column is which is graded partly verified, the table&rsquo;s text being scattered in the PDF) the time between tokens with and without the scheduler was 8.96 against 9.16&nbsp;ms and 8.21 against 8.42 on two ordinary workloads, and 8.63 against 13.89 where contexts were of 4,096 to 16,384 tokens.</p>
+<div class="box modelbox"><div class="boxtitle">Model — <span id="box-10.6">Box 10.6</span>: the work dealt out, after the paper&rsquo;s Algorithm 1</div>
+<p>Ye and others, Algorithm&nbsp;1, &ldquo;FlashInfer&rsquo;s balanced scheduling algorithm&rdquo; (the head dimension omitted, as there; subscripts flattened; its lines 6 to 13, a priority queue and a loop, put into one sentence as the last item here).</p>
+<ol>
+<li>
+<p>Input: the lengths $l_{qo}(i)$, $l_{kv}(i)$ of each request, and the query tile size $T_q$.</p>
+<li>
+<p>The cost of a tile is $\alpha\, l_q + \beta\, l_{kv}$, with $\alpha$ and $\beta$ chosen.</p>
+<li>
+<p>The maximum chunk: $L_{kv} \leftarrow \sum_i \lceil l_{qo}(i) / T_q \rceil \, l_{kv}(i) \,/\, \#\mathrm{CTA}$.</p>
+<li>
+<p>Split each query tile&rsquo;s keys and values into chunks no longer than $L_{kv}$.</p>
+<li>
+<p>Sort the chunks in descending order of length.</p>
+<li>
+<p>While chunks remain: take the thread block with the least cost so far; assign it the next chunk; add the chunk&rsquo;s cost to it.</p>
+</li></ol>
+<p>The paper&rsquo;s name for the whole is <em>load-balanced scheduling</em>. &ldquo;Our approach is inspired by Stream-K; however, because LLM serving requires deterministic outputs, we did not incorporate atomic aggregation in Stream-K implementation to avoid non-deterministic behavior.&rdquo; The third line&rsquo;s fraction is read from the page image.</p>
+</div>
+<div class="box tracebox"><div class="boxtitle">Trace — <span id="box-10.7">Box 10.7</span>: seven contexts dealt to four thread blocks</div>
+<p>FlashInfer&rsquo;s documented batch (Box&nbsp;<a class="xref" href="#box-10.5">10.5</a>), contexts of 257, 183, 238, 52, 275, 529 and 448 tokens, 1,982 in all, by the rule of Box&nbsp;<a class="xref" href="#box-10.6">10.6</a> with one query to a request and, by the lab&rsquo;s choice of the two hyperparameters ($\alpha = 0$, $\beta = 1$), the cost of a chunk its length (lab&nbsp;10d).</p>
+<ol>
+<li>
+<p><em>The fair share.</em> $\lceil 1982 / 4 \rceil = 496$: no piece of work may be longer.</p>
+<li>
+<p><em>The cut.</em> Only the context of 529 exceeds it: it becomes a chunk of 496 and a chunk of 33. Eight pieces of work in all.</p>
+<li>
+<p><em>The deal, longest first, to the least loaded.</em> 496 to block&nbsp;0; 448 to block&nbsp;1; 275 to block&nbsp;2; 257 to block&nbsp;3; 238 to block&nbsp;3 again, which then has 495; 183 to block&nbsp;2, 458; 52 to block&nbsp;1, 500; and the 33 to block&nbsp;2, 491.</p>
+<li>
+<p><em>What each block has.</em> Block&nbsp;0: 496. Block&nbsp;1: 500. Block&nbsp;2: 491. Block&nbsp;3: 495. The busiest stands at 1.009 of the mean; a search of every way of dealing these eight pieces finds none better than 500.</p>
+<li>
+<p><em>The reduction map.</em> Six requests have one state each; the request of 529 has two, made by blocks&nbsp;0 and&nbsp;2, to be joined. (In the paper a request that was not cut writes its output directly; in lab&nbsp;10b every state passes through the join, a single state joined with nothing.)</p>
+</li></ol>
+<p>With a thread block to a request the busiest block has 529 against a mean of 283: 1.87 of the mean. What the lab settles that the algorithm as printed leaves open: the hyperparameters; the largest chunk rounded up; a context cut into chunks of exactly that size with the remainder last; a tie given to the lower index; and &ldquo;sort in descending order&rdquo; read as longest first. Over 2,000 random batches the lab&rsquo;s busiest block was at worst 1.35 of the mean, and the greedy deal was the best possible in 363 of the 384 small enough to search: observed, not proved.</p>
+</div>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Sixty-four contexts, 14,341 tokens, from 15 to 1,536</th><th>Busiest</th><th>Idlest</th><th>Busiest over mean</th></tr></thead><tbody><tr><td>One thread block to a request</td><td>1,536</td><td>15</td><td>6.85</td></tr><tr><td>The plan, 16 thread blocks</td><td>915</td><td>888</td><td>1.02</td></tr><tr><td>The plan, 64 thread blocks</td><td>235</td><td>209</td><td>1.05</td></tr><tr><td>The plan, 256 thread blocks</td><td>57</td><td>46</td><td>1.02</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-10.10">Exhibit 10.10</span>.</strong> The imbalance a plan removes, in tokens of context a thread block (lab&nbsp;10b&rsquo;s first section, which needs no device; the lengths are the lab&rsquo;s skewed draw). With sixty-four equal contexts both arrangements stand at 1.00 or 1.01. This is the work as dealt, on paper; what a device makes of it awaits Exhibit&nbsp;<a class="xref" href="#exh-10.12">10.12</a>.</p>
+<div class="thm defn" id="def:ch10-state"><span class="thmhead">Definition 10.7 (Attention state; its join).</span> 
+<p>For a set $I$ of keys, with scores $s_i = q \cdot k_i$: $\mathrm{LSE}(I) = \log \sum_{i \in I} e^{s_i}$ and $O(I) = \sum_{i \in I} e^{s_i - \mathrm{LSE}(I)}\, v_i$. &ldquo;We define the Attention State for $I$ as the tuple of attention output and attention scale [&hellip;]. Crucially, the Attention State of $I \cup J$ can be derived by composing the states of $I$ and $J$.&rdquo; &ldquo;Since $\oplus$ is associative and commutative, multiple sets of attention states can be composed in any order&rdquo; (Ye and others, &sect;2.2).</p>
+</div>
+<div class="thm plain" id="prop:ch10-join"><span class="thmhead">Proposition 10.8 (The join).</span> 
+<p>For disjoint $I$ and $J$, $\mathrm{LSE}(I \cup J) = \log\bigl(e^{\mathrm{LSE}(I)} + e^{\mathrm{LSE}(J)}\bigr)$ and $O(I \cup J) = \bigl(e^{\mathrm{LSE}(I)} O(I) + e^{\mathrm{LSE}(J)} O(J)\bigr) / \bigl(e^{\mathrm{LSE}(I)} + e^{\mathrm{LSE}(J)}\bigr)$; and the join is associative and commutative.</p>
+</div>
+<div class="proof"><em class="proofhead">Proof.</em> 
+<p>Put $Z(I) = \sum_{i \in I} e^{s_i}$ and $U(I) = \sum_{i \in I} e^{s_i} v_i$. Then $\mathrm{LSE}(I) = \log Z(I)$ and $O(I) = U(I)/Z(I)$, and both $Z$ and $U$ are sums over the set: $Z(I \cup J) = Z(I) + Z(J)$ and $U(I \cup J) = U(I) + U(J)$. The state is the pair $(Z, U)$ in other clothes, and the join is addition of pairs, which is associative and commutative.</p>
+<span class="qed">&#9633;</span></div>
+<p>A kernel carries the pair in the clothes of Chapters&nbsp;6 and&nbsp;8: a maximum and a sum relative to it, with a partial output; vLLM&rsquo;s second version joins its partitions so. Lab&nbsp;10d checks the join numerically, at any cuts and in any order.</p>
+<p><strong class="parahead">Plan and run.</strong>&ensp; &ldquo;Once plan information is computed on CPU, FlashInfer asynchronously copy the plan information to a specific region of the workspace buffer on GPU [&hellip;]. The scheduler runs per generation step to produce plan information as the sequence length changes for each generation step on CPU, and overhead can be amortized over multiple layers because the same plan information can be reused for all layers.&rdquo; (The <em>contraction</em> is the join of Proposition&nbsp;<a class="xref" href="#prop:ch10-join">10.8</a>; a CTA is a thread block.) &ldquo;Both attention and contraction stage use persistent kernel and the grid size is fixed once compiled, which means the kernel is launched with the same grid size for each generation step. We set the fixed offset for each section of the workspace buffer [&hellip;] to make sure the pointers passed to the kernel are the same for each generation step, meeting the requirement of CUDAGraphs.&rdquo; &ldquo;However, plan function is not captured by CUDAGraph because it&rsquo;s on CPU&rdquo; (Ye and others, &sect;3.3.1, &sect;3.4). A <em>persistent kernel</em>, in their usage, is one launched with a grid fixed by the card and not by the work: &ldquo;the total number of CTAs is set to $k \times \#\mathrm{SM}$ [&hellip;] it is often 1 on Hopper (one CTA per SM, also referred to as a persistent kernel)&rdquo;. The lengths are not arguments of the launch (Chapter&nbsp;4); they are data in a buffer at a fixed address. The number of requests is another matter: &ldquo;The <code>batch_size</code> cannot change during the lifecycle of this wrapper when CUDAGraph is enabled&rdquo; (FlashInfer&rsquo;s documentation), and the paper&rsquo;s own listing captures several graphs and selects one. The authors name the host&rsquo;s share as a cost: &ldquo;heavy Python overhead in vLLM integration (e.g. array operations) at host side causes minor regressions with bf16&rdquo;.</p>
+<div class="box kernelbox"><div class="boxtitle">Kernel — <span id="box-10.8">Box 10.8</span>: both devices in one call</div>
+<p>What vLLM&rsquo;s first-choice backend on these cards hands its kernel today, on its ordinary path (<code>flash_attn.py</code> at tag v0.25.1; the arguments that carry the shape, the call&rsquo;s other arguments left out).</p>
+<pre class="listing"><code>flash_attn_varlen_func(
+    q=query[:num_actual_tokens],
+    k=key_cache,
+    v=value_cache,
+    out=output[:num_actual_tokens],
+    cu_seqlens_q=cu_seqlens_q,
+    max_seqlen_q=max_seqlen_q,
+    seqused_k=seqused_k,
+    max_seqlen_k=max_seqlen_k,
+    block_table=block_table,
+)</code></pre>
+<p>with, in the same file, <code>cu_seqlens_q = attn_metadata.query_start_loc</code> and <code>seqused_k = attn_metadata.seq_lens</code>, the query documented as <code>[num_tokens, num_heads, head_size]</code> and the store as <code>[num_blocks, 2, block_size, num_kv_heads, head_size]</code>. The queries laid flat with their offsets; the store paged, with its table and its lengths. The file&rsquo;s own comment on <code>num_actual_tokens</code> is &ldquo;Number of tokens excluding padding&rdquo;: the flat array may itself be padded at its end, and is sliced. What that kernel does with the table was not read.</p>
+</div>
+<p><strong class="parahead">Prompts and decoding in one step.</strong>&ensp; To the call of Box&nbsp;<a class="xref" href="#box-10.8">10.8</a> a decoding request is a stretch of queries one token long and a prompt a longer one. vLLM&rsquo;s documentation: &ldquo;Chunked prefill allows vLLM to process large prefills in smaller chunks and batch them together with decode requests. This feature helps improve both throughput and latency by better balancing compute-bound (prefill) and memory-bound (decode) operations.&rdquo; NVIDIA: &ldquo;This feature splits the context into several chunks. In this way, the context chunks can be batched with more tokens during the generation phase&rdquo;. Neither page claims the technique, and the papers they point to were not read.</p>
+<p class="excap"><strong><span id="exh-10.11">Exhibit 10.11</span>.</strong> <em>Awaiting the device run.</em> Lab&nbsp;10a runs one decode step for sixty-four requests of unequal contexts with three kernels of one design, a thread block to each head of each request and the safe form in two passes: one handed a rectangle and a mask, which reads every place; one handed the rectangle and the lengths; one handed pages, a block table and the lengths. They are teaching kernels after the arrangement of Box&nbsp;<a class="xref" href="#box-10.3">10.3</a>, not its code. It asserts each within a derived bound of the host&rsquo;s double precision, and that a key changed on the device moves its own request and no other. It derives each kernel&rsquo;s bill by request from its source. It expects the kernel that reads its padding to be the slower, and reports the ratio of times beside the ratio of bytes. Of paged against unbroken it expects nothing, the two published measurements differing, and reports the ratio with the pages scattered and in order, and with the table read for every token and once a page. Its rehearsal on the host already shows Problem&nbsp;<a class="xref" href="#prob:ch10-sabotage">10.4</a>&rsquo;s failure: with a NaN in the padding the mask <em>added</em> gives NaN in every padded request, and the form that selects, and multiplies no value by a weight of nothing, is right to the bit.</p>
+<p class="excap"><strong><span id="exh-10.12">Exhibit 10.12</span>.</strong> <em>Awaiting the device run.</em> Lab&nbsp;10b makes the plan of Box&nbsp;<a class="xref" href="#box-10.6">10.6</a> on the host and runs it: a kernel launched with a fixed grid, each thread block reading its list of chunks from a buffer at a fixed place and writing an attention state for each; a second kernel joining the states. It asserts the output within the bound whatever the number of thread blocks, and right again at a second step of other lengths with the launch&rsquo;s arguments unchanged and only the buffer rewritten. With the skewed lengths it expects the planned kernel not slower than a block to a request, on the bound of Exhibit&nbsp;<a class="xref" href="#exh-10.10">10.10</a> and no more; with equal lengths it expects nothing. It reports the host&rsquo;s time to make the plan beside the kernel&rsquo;s.</p>
+<h2 id="s10.6">10.6&ensp;The Bill</h2>
+<p></p>
+<div class="box billbox"><div class="boxtitle">The Bill — <span id="box-10.9">Box 10.9</span>: a decode step of attention</div>
+<p><em>Moves.</em> For each request, its whole stored context: $b\,(2dL + 2d)$ bytes a head, at about $2/b$ operations per byte, against a ridge point of about 20; a batch does not raise it. <em>Handed.</em> For what passes through the layers, one array end to end and $n + 1$ offsets; for what stays, pages, a block table and the lengths. <em>The table.</em> Four bytes for each page and head and pass. <em>Padding.</em> Held always; moved where a kernel reads it; computed on in every linear layer where the tokens are padded. <em>Unequal lengths.</em> No bytes; balance, mended by dealing chunks of context to the thread blocks from a plan made on the host.</p>
+</div>
+<p>Do not make the data fit the kernel; tell the kernel the shape of the data. A decode step reads, for every request, all that the request has stored, at one operation for every byte; no batch lifts that, because attention has nothing to share. What passes through the layers is laid flat, with offsets. What stays is paged, and the kernel is handed the table and the lengths. Sorting the requests by length saves nothing that is not padded; what unequal lengths cost is balance, and the work is dealt out to mend it, by a plan the host writes into memory so that the launch never changes.</p>
+<p><strong>The register.</strong> <em>Debts paid</em>: the stored context put back into the decode step (Chapter&nbsp;2); sequences of unequal length, a block and not a thread to each (Chapter&nbsp;3); the gather&rsquo;s price at every token (Chapter&nbsp;5, with a correction to its figure of thirteen megabytes); attention at decode, one query (Chapter&nbsp;8); the K&nbsp;V cache as what inference keeps (Chapter&nbsp;9, and its closing question). <em>Debts issued</em>: a weight stored in eight bits, and what a kernel does with a format its hardware has no arithmetic for (Chapter&nbsp;11&rsquo;s question). <em>The audio chapter</em>: 4,600 spoken words. <em>The Bench</em>: labs&nbsp;10a (padded against paged) and 10b (the work dealt out) are device labs, authored and unverified &mdash; Exhibits&nbsp;<a class="xref" href="#exh-10.11">10.11</a> and <a class="xref" href="#exh-10.12">10.12</a> await them; labs&nbsp;10c (three things handed) and 10d (the plan on paper) are pencil labs, run.</p>
+<h2 id="s10.7">10.7&ensp;Problems</h2>
+<p></p>
+<h3>Tier I</h3>
+<div class="thm defn prob" id="prob:ch10-offsets"><span class="thmhead">Problem 10.1 (Offsets).</span> 
+<p>Five requests bring 3, 1, 1, 7 and 2 tokens to a step. (a)&nbsp;Write the array of offsets that is handed over with the tokens laid flat. (b)&nbsp;How many rows has the flat array, and how many would a rectangle have? (c)&nbsp;Which requests are decoding?</p>
+</div>
+<div class="thm defn prob" id="prob:ch10-forms"><span class="thmhead">Problem 10.2 (Two forms of one table).</span> 
+<p>Four requests have contexts of 40, 16, 17 and 100 tokens, in pages of 16. (a)&nbsp;How many pages has each, and how full is its last? (b)&nbsp;Write the two arrays <code>indptr</code> and <code>last_page_len</code>. (c)&nbsp;How many entries has the table as a rectangle, and how many of them are used? (d)&nbsp;How many integers in all does the compressed form hand over?</p>
+</div>
+<div class="thm defn prob" id="prob:ch10-step"><span class="thmhead">Problem 10.3 (The bill).</span> 
+<p>A head of 128 numbers in half precision; a context of 2,048 tokens. (a)&nbsp;How many bytes of keys and values does one head read in one decode step? (b)&nbsp;How many operations, by Proposition&nbsp;<a class="xref" href="#prop:ch10-bill">10.1</a>? (c)&nbsp;With 32 heads and 32 layers, how many bytes does the request read at each token it generates?</p>
+</div>
+<h3>Tier II</h3>
+<div class="thm defn prob" id="prob:ch10-sabotage"><span class="thmhead">Problem 10.4 (Sabotage: the mask added).</span> 
+<p>A padded store&rsquo;s unused tail holds whatever was last written there. Take the form of Box&nbsp;<a class="xref" href="#box-10.1">10.1</a>, which <em>adds</em> minus infinity to a masked score. (a)&nbsp;The tail holds finite numbers. Is the output right? (b)&nbsp;The tail of the keys holds a NaN. What does the masked score become, and what becomes of the row&rsquo;s maximum and sum? (c)&nbsp;Give a form of the mask that is right in both cases. (d)&nbsp;The kernel of Box&nbsp;<a class="xref" href="#box-10.4">10.4</a> masks twice, once for the scores and once for the values. Why is the second needed, when the masked weights are already zero?</p>
+</div>
+<div class="thm defn prob" id="prob:ch10-warps"><span class="thmhead">Problem 10.5 (Warps and blocks).</span> 
+<p>In the kernel of Box&nbsp;<a class="xref" href="#box-10.4">10.4</a> a context has 6 blocks of 16 tokens. (a)&nbsp;Which blocks does each of the four warps take? (b)&nbsp;How many integers are read from the table in the whole of this thread block&rsquo;s work? (c)&nbsp;How many bytes is the strip of shared memory, and what does that imply for a context of 100,000 tokens?</p>
+</div>
+<div class="thm defn prob" id="prob:ch10-buckets"><span class="thmhead">Problem 10.6 (Grouping, where padding is read).</span> 
+<p>Eight sequences of lengths 10, 10, 20, 20, 90, 90, 100, 100 are trained on in two batches of four, each padded to its longest. (a)&nbsp;How many padded tokens pass through the linear layers if the batches are $\{10, 20, 90, 100\}$ twice? (b)&nbsp;If they are grouped by length? (c)&nbsp;Attention&rsquo;s work goes as the square of the padded length times the batch: what is the ratio there? (d)&nbsp;Why does the same grouping save nothing in a decode step handed the lengths?</p>
+</div>
+<h3>Tier III</h3>
+<div class="thm defn prob" id="prob:ch10-share"><span class="thmhead">Problem 10.7 (A fair share ($\ast$)).</span> 
+<p>Three requests have contexts of 90, 20 and 10 tokens, and there are four thread blocks. (a)&nbsp;With a block to a request, what is the busiest block&rsquo;s work, and how many blocks stand idle? (b)&nbsp;By Box&nbsp;<a class="xref" href="#box-10.6">10.6</a>, with the cost of a chunk its length: what is the maximum chunk, what are the chunks, and what does each block receive? (c)&nbsp;What is the busiest block&rsquo;s work now, and what is the least it could possibly be? (d)&nbsp;Which requests need a join, of how many states?</p>
+</div>
+<div class="thm defn prob" id="prob:ch10-clothes"><span class="thmhead">Problem 10.8 (The state in the kernel&rsquo;s clothes ($\ast$)).</span> 
+<p>A kernel carries, for a set $I$, the triple $(m, \ell, u)$: $m = \max_{i \in I} s_i$, $\ell = \sum_{i \in I} e^{s_i - m}$ and $u = \sum_{i \in I} e^{s_i - m} v_i$. (a)&nbsp;Express $\mathrm{LSE}(I)$ and $O(I)$ in these. (b)&nbsp;Write the join of $(m_1, \ell_1, u_1)$ and $(m_2, \ell_2, u_2)$. (c)&nbsp;Why carry $m$ at all, when Proposition&nbsp;<a class="xref" href="#prop:ch10-join">10.8</a>&rsquo;s proof needs only two sums?</p>
+</div>
+<h2 id="s10.8">10.8&ensp;Hints</h2>
+<p></p>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch10-offsets">10.1</a>).</span> 
+<p>The exclusive scan of the lengths, with the total appended.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch10-forms">10.2</a>).</span> 
+<p>Box&nbsp;<a class="xref" href="#box-10.5">10.5</a>: a last page holds between 1 and 16.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch10-step">10.3</a>).</span> 
+<p>Keys and values: $2 \times L \times d$ numbers a head.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch10-sabotage">10.4</a>).</span> 
+<p>Addition and multiplication with a NaN give a NaN; a selection does no arithmetic on what it rejects. And zero times a NaN is a NaN.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch10-warps">10.5</a>).</span> 
+<p>Warp $w$ takes blocks $w$, $w + 4$, and so on; the table is read once a block in each of two passes; the strip is four bytes a token.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch10-buckets">10.6</a>).</span> 
+<p>Count batch size times longest. For (d), Proposition&nbsp;<a class="xref" href="#prop:ch10-grouping">10.6</a>.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch10-share">10.7</a>).</span> 
+<p>The maximum chunk is the total over the number of blocks; longest first, to the least loaded.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch10-clothes">10.8</a>).</span> 
+<p>$Z = e^{m} \ell$. Single precision holds nothing above about $3.4 \times 10^{38}$.</p>
+</div>
+<h2 id="s10.9">10.9&ensp;Solutions</h2>
+<p></p>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch10-offsets">10.1</a>).</span> 
+<p>(a)&nbsp;$[0, 3, 4, 5, 12, 14]$. (b)&nbsp;14 rows; a rectangle would have $5 \times 7 = 35$. (c)&nbsp;The second and third, which bring one token each.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch10-forms">10.2</a>).</span> 
+<p>(a)&nbsp;3, 1, 2 and 7 pages; last pages of 8, 16, 1 and 4 tokens. (b)&nbsp;<code>indptr</code> $= [0, 3, 4, 6, 13]$; <code>last_page_len</code> $= [8, 16, 1, 4]$. (c)&nbsp;$4 \times 7 = 28$ entries, of which 13 are used. (d)&nbsp;$5 + 13 + 4 = 22$.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch10-step">10.3</a>).</span> 
+<p>(a)&nbsp;$2 \times 2048 \times 128 \times 2 = 1{,}048{,}576$ bytes. (b)&nbsp;$4dL + 3L = 1{,}048{,}576 + 6{,}144 = 1{,}054{,}720$ operations: one for every byte, very nearly. (c)&nbsp;$32 \times 32 \times 1{,}048{,}576 = 1{,}073{,}741{,}824$ bytes: a gibibyte a token.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch10-sabotage">10.4</a>).</span> 
+<p>(a)&nbsp;Yes: a finite score plus minus infinity is minus infinity, whose exponential is zero. (b)&nbsp;A score computed from a NaN key is a NaN; a NaN plus minus infinity is a NaN; the sum of a row containing a NaN is a NaN, and so is every weight of the row, real tokens included (the maximum may or may not be, according to the function that takes it). (c)&nbsp;Select and do not add: where the mask is zero put minus the largest number in place of the score, whatever the score was. (d)&nbsp;A masked weight of zero multiplied by a value that is a NaN is a NaN, and the sum takes it. So the values past the length are replaced by zero before they are used: the source&rsquo;s &ldquo;we should explicitly zero out the values since they may contain NaNs&rdquo;. Lab&nbsp;10a&rsquo;s rehearsal shows the added form wrong and the selecting form right with a NaN in the padding.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch10-warps">10.5</a>).</span> 
+<p>(a)&nbsp;Warp&nbsp;0: blocks 0 and 4. Warp&nbsp;1: blocks 1 and 5. Warp&nbsp;2: block 2. Warp&nbsp;3: block 3. This is the documentation&rsquo;s own example. (b)&nbsp;Six in the pass over the keys and six in the pass over the values: 12. (c)&nbsp;$96 \times 4 = 384$ bytes. For 100,000 tokens the strip would be 400,000 bytes, more than a thread block&rsquo;s shared memory holds: the limit NVIDIA names (&ldquo;shared memory size proportional to sequence length&rdquo;), and one reason for cutting a long context among several blocks.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch10-buckets">10.6</a>).</span> 
+<p>(a)&nbsp;Each batch is padded to 100: $2 \times 4 \times 100 = 800$ tokens, of which 440 are real. (b)&nbsp;$\{10, 10, 20, 20\}$ padded to 20 and $\{90, 90, 100, 100\}$ to 100: $80 + 400 = 480$. (c)&nbsp;$2 \times 4 \times 100^2 = 80{,}000$ against $4 \times 20^2 + 4 \times 100^2 = 41{,}600$: nearly half. (d)&nbsp;There the bytes are the weights once a step and the sum of the contexts, and the sum is the same however it is dealt (Proposition&nbsp;<a class="xref" href="#prop:ch10-grouping">10.6</a>): nothing was padded, so there was nothing for the grouping to remove.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch10-share">10.7</a>).</span> 
+<p>(a)&nbsp;90; one block of the four has no request. The mean share is 30. (b)&nbsp;The total is 120, the maximum chunk 30. The request of 90 is cut into three chunks of 30; the others are one chunk each, 20 and 10. Longest first to the least loaded: the three chunks of 30 go to three blocks, the chunk of 20 to the fourth, and the chunk of 10 to the fourth again, which then has 30. (c)&nbsp;30 for every block, which is the mean and so the least possible. (d)&nbsp;Only the first request: three states. The other two were not cut; in the paper they write their outputs directly.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch10-clothes">10.8</a>).</span> 
+<p>(a)&nbsp;$\mathrm{LSE}(I) = m + \log \ell$ and $O(I) = u / \ell$. (b)&nbsp;Let $m = \max(m_1, m_2)$. Then $\ell = e^{m_1 - m} \ell_1 + e^{m_2 - m} \ell_2$ and $u = e^{m_1 - m} u_1 + e^{m_2 - m} u_2$: each side rescaled to the larger maximum, as Chapter&nbsp;6&rsquo;s pair and Chapter&nbsp;8&rsquo;s carried output were. (c)&nbsp;Because $Z = \sum e^{s_i}$ itself overflows: a single score of 90 has an exponential above $10^{39}$, past what single precision holds. Relative to the maximum every term is at most one. The two sums of the proof are the mathematics; the maximum is what lets a machine hold them.</p>
+</div>
+<h2 id="s10.10">10.10&ensp;The Reading</h2>
+<p></p>
+<p>Each entry was read at the page; the entry says in what.</p>
+<ul>
+<li>
+<p>W.&nbsp;Kwon and eight others, <a href="https://arxiv.org/abs/2309.06180">&ldquo;Efficient Memory Management for Large Language Model Serving with PagedAttention&rdquo;</a>, 2023 (arXiv 2309.06180, version&nbsp;1). Pages 1 to 14, in the PDF; the values of its Figure&nbsp;18a from the drawing.</p>
+<li>
+<p>vLLM: the documentation page <a href="https://docs.vllm.ai/en/latest/design/paged_attention.html">&ldquo;Paged Attention&rdquo;</a>, marked by its authors as history; the kernel&rsquo;s source at tag v0.4.0; the pages on attention backends and on chunked prefill; and, at tag v0.25.1, excerpts of <code>flash_attn.py</code> and of <code>flashinfer.py</code>. Through the relay, code whole.</p>
+<li>
+<p>Z.&nbsp;Ye and ten others, <a href="https://arxiv.org/abs/2501.01005">&ldquo;FlashInfer: Efficient and Customizable Attention Engine for LLM Inference Serving&rdquo;</a>, 2025 (arXiv 2501.01005, version&nbsp;2). Pages 1 to 11 and 18 to 21, in the PDF. FlashInfer&rsquo;s documentation (version 0.7.6) on the layout of the store and on its decode wrapper, and the project&rsquo;s account of February 2024, through the relay.</p>
+<li>
+<p>G.-I.&nbsp;Yu, J.&nbsp;S.&nbsp;Jeong, G.-W.&nbsp;Kim, S.&nbsp;Kim and B.-G.&nbsp;Chun, <a href="https://www.usenix.org/conference/osdi22/presentation/yu">&ldquo;Orca: A Distributed Serving System for Transformer-Based Generative Models&rdquo;</a>, OSDI 2022. Pages 521 to 526, 529, 530, 532 and 533, in the PDF.</p>
+<li>
+<p>FlashAttention, <code>flash_attn_interface.py</code> at tag v2.8.3: two docstrings, whole.</p>
+<li>
+<p>PyTorch, version 2.15: the pages of its function for scaled dot-product attention, of padding a list of sequences (<code>pad_sequence</code>), of <code>torch.nested</code> and of <code>nn.MultiheadAttention</code>. Hugging Face Transformers, version 5.24.1: the glossary, &ldquo;Text generation&rdquo;, and the docstrings of the trainer&rsquo;s sampling strategy and of the padding collator.</p>
+<li>
+<p>NVIDIA, TensorRT-LLM at tag v0.21.0, <code>gpt-attention.md</code>: the sections on padded and packed tensors, the generation phase, in-flight batching, chunked context and the two stores.</p>
+</li></ul>
+<nav class="bar bottom"><div class="brow"><a class="turn prev" href="ch09.html"><span class="ang">&lsaquo;</span><span class="t">Chapter 9</span></a><span class="grow"></span></div></nav>
+<script>
+(function(){
+ var b=document.querySelector('.navbtn'),d=document.querySelector('.drawer'),
+     s=document.querySelector('.navscrim');
+ if(!b||!d)return;
+ function set(open){document.body.classList.toggle('navopen',open);
+  b.setAttribute('aria-expanded',open?'true':'false');
+  if(open){var c=d.querySelector('li.cur');if(c)c.scrollIntoView({block:'center'});}}
+ b.addEventListener('click',function(){set(!document.body.classList.contains('navopen'));});
+ if(s)s.addEventListener('click',function(){set(false);});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false);});
+ // A jump within this page leaves the drawer standing over what you asked for.
+ d.addEventListener('click',function(e){
+  for(var t=e.target;t&&t!==d;t=t.parentNode){
+   if(t.tagName==='A'){if((t.getAttribute('href')||'').charAt(0)==='#')set(false);return;}}});
+ // Mark the part you are actually in, so the drawer says where you are.
+ var subs=d.querySelector('ol.subs');
+ if(subs){
+  var links=[].slice.call(subs.querySelectorAll('a')),
+      tgts=links.map(function(a){return document.getElementById(a.getAttribute('href').slice(1));}),
+      tick=false;
+  function mark(){
+   tick=false;
+   var at=-1;
+   for(var k=0;k<tgts.length;k++)
+    if(tgts[k]&&tgts[k].getBoundingClientRect().top<=90)at=k;
+   for(var j=0;j<links.length;j++)links[j].classList.toggle('here',j===at);}
+  addEventListener('scroll',function(){
+   if(!tick){tick=true;requestAnimationFrame(mark);}},{passive:true});
+  mark();}
+})();
+</script>
+<script>
+(function(){
+ var K='jeeves-theme',root=document.documentElement;
+ function cur(){try{var v=localStorage.getItem(K);
+  return (v==='light'||v==='dark')?v:'system';}catch(e){return 'system';}}
+ function paint(v){
+  if(v==='system')root.removeAttribute('data-theme');
+  else root.setAttribute('data-theme',v);
+  var b=document.querySelectorAll('[data-theme-set]');
+  for(var i=0;i<b.length;i++)
+   b[i].setAttribute('aria-pressed',b[i].getAttribute('data-theme-set')===v?'true':'false');}
+ document.addEventListener('click',function(e){
+  for(var t=e.target;t&&t!==document;t=t.parentNode){
+   var v=t.getAttribute&&t.getAttribute('data-theme-set');
+   if(v){e.preventDefault();
+    try{v==='system'?localStorage.removeItem(K):localStorage.setItem(K,v);}catch(err){}
+    paint(v);return;}}});
+ // A second tab, or the volume you left open next door, follows suit.
+ addEventListener('storage',function(e){if(e.key===K||e.key===null)paint(cur());});
+ paint(cur());
+})();
+</script>
+</body></html>

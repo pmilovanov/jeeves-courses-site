@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Query, Many Contexts · Warp and Weft</title>
+<script>
+(function(){try{var t=localStorage.getItem('jeeves-theme');
+if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}
+catch(e){}})();
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-9RVGRR66XM"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-9RVGRR66XM');
+</script>
+<meta name="description" content="One Query, Many Contexts — an episode of Warp and Weft, narrated by Jeeves.">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../../assets/jeeves-mark.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../../assets/site.css">
+<style>
+nav.bar{font-size:.9em;color:var(--accent);margin:0 0 1.4rem;
+ padding-bottom:.45em;border-bottom:1px solid var(--rule);}
+/* The bar is at most two lines: what this page is, and where one may go
+   from it. Items are set apart by the gap alone — a wrapped separator
+   character is left stranded at the end of a line, which is how the bar
+   used to look on a telephone. */
+nav.bar .brow{display:flex;gap:.35em .8em;flex-wrap:wrap;align-items:baseline;
+ min-height:1.6em;}
+nav.bar .brow + .brow{margin-top:.15em;}
+/* Room for the handle where the column runs to the edge of the screen; on a
+   wide one it sits out in the margin and the bar starts flush. */
+nav.bar.top{padding-left:2.9rem;}
+@media(min-width:49rem){nav.bar.top{padding-left:0;}}
+nav.bar .mark{flex:none;align-self:center;line-height:0;margin:0 .2em 0 0;}
+nav.bar .mark img{display:block;width:1.6em;height:1.6em;
+ border:1px solid var(--rule);border-radius:2px;}
+nav.bar .mark:hover img{border-color:var(--link);}
+nav.bar.bottom{border-bottom:none;border-top:1px solid var(--rule);
+ margin:3rem 0 0;padding-top:.55em;}
+nav.bar a{text-decoration:none;}
+nav.bar a:hover{text-decoration:underline;}
+nav.bar .grow{flex:1;}
+/* The crossing to the other register. It names the register and nothing
+   else — the chapter's own title is a click away, and was taking two lines
+   to say what the destination says for itself — and it wears the mark the
+   Desk Volume puts on its links, so that it reads as one. */
+a.xlink{color:var(--link);text-decoration:underline;
+ text-decoration-thickness:.5px;text-underline-offset:2px;}
+a.xlink::before{content:"";display:inline-block;
+ width:.72em;height:.72em;margin-right:.28em;vertical-align:-.04em;
+ background-color:currentColor;
+ -webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Cpath%20d='M432%20320h-32c-8.8%200-16%207.2-16%2016v112H64V128h144c8.8%200%2016-7.2%2016-16V80c0-8.8-7.2-16-16-16H48C21.5%2064%200%2085.5%200%20112v352c0%2026.5%2021.5%2048%2048%2048h352c26.5%200%2048-21.5%2048-48V336c0-8.8-7.2-16-16-16zM488%200H360c-21.4%200-32.1%2025.9-17%2041l35.7%2035.7L135%20320.4c-4.7%204.7-4.7%2012.3%200%2017l22.6%2022.6c4.7%204.7%2012.3%204.7%2017%200L418.3%20133.3%20454%20169c15.1%2015.1%2041%204.4%2041-17V24c0-13.3-10.7-24-23-24z'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Cpath%20d='M432%20320h-32c-8.8%200-16%207.2-16%2016v112H64V128h144c8.8%200%2016-7.2%2016-16V80c0-8.8-7.2-16-16-16H48C21.5%2064%200%2085.5%200%20112v352c0%2026.5%2021.5%2048%2048%2048h352c26.5%200%2048-21.5%2048-48V336c0-8.8-7.2-16-16-16zM488%200H360c-21.4%200-32.1%2025.9-17%2041l35.7%2035.7L135%20320.4c-4.7%204.7-4.7%2012.3%200%2017l22.6%2022.6c4.7%204.7%2012.3%204.7%2017%200L418.3%20133.3%20454%20169c15.1%2015.1%2041%204.4%2041-17V24c0-13.3-10.7-24-23-24z'/%3E%3C/svg%3E") center/contain no-repeat;}
+/* Three voices in the bar, and they should not sound alike: what one is
+   reading is stated in the page's own ink, the crossing to the other
+   register is a link and coloured as one, and the neighbours murmur. */
+nav.bar .crs{color:var(--fg);font-weight:600;}
+/* The neighbours, hard left and hard right of a line of their own. Their
+   titles are a courtesy of the wide screen; on a narrow one the direction
+   is all there is room for, and all that is wanted. */
+nav.bar .turn{display:flex;align-items:baseline;gap:.45em;max-width:47%;
+ font-size:.94em;}
+nav.bar .turn .ang{opacity:.65;}
+nav.bar .turn .t{min-width:0;overflow:hidden;text-overflow:ellipsis;
+ white-space:nowrap;}
+nav.bar .turn .ang{flex:none;}
+nav.bar .turn .l{display:none;}
+@media(min-width:38rem){nav.bar .turn .s{display:none;}
+ nav.bar .turn .l{display:inline;}}
+/* The course's name: on a telephone it is furniture, and the drawer names
+   the course at its head in any case. */
+@media(max-width:37.99rem){nav.bar .crs{display:none;}}
+/* The drawer's handle: the bare hamburger, so that it takes only the margin
+   the top bar already yields it. */
+.navbtn{position:fixed;top:.5rem;left:.5rem;z-index:60;cursor:pointer;
+ font-family:inherit;font-size:1rem;line-height:1;padding:.42em .55em;
+ color:var(--accent);background:var(--bg);border:1.5px solid var(--rule);
+ border-radius:3px;}
+.navbtn:hover{color:var(--link);border-color:var(--link);}
+.navscrim{position:fixed;inset:0;z-index:65;background:rgba(0,0,0,.45);
+ opacity:0;pointer-events:none;transition:opacity .18s;}
+.drawer{position:fixed;top:0;left:0;bottom:0;z-index:70;width:21rem;
+ max-width:86vw;overflow-y:auto;background:var(--bg);
+ border-right:1.5px solid var(--rule);padding:1rem 1.15rem .25rem;
+ transform:translateX(-102%);transition:transform .2s ease;
+ font-size:.93em;line-height:1.4;}
+body.navopen .drawer{transform:none;}
+body.navopen .navscrim{opacity:1;pointer-events:auto;}
+.drawer .dhead{font-weight:700;font-size:1.05em;margin-bottom:.1em;}
+.drawer .dhead a{text-decoration:none;}
+.drawer .dsub{color:var(--accent);font-size:.85em;margin-bottom:1.1em;}
+.drawer .dsec{font-size:.75em;letter-spacing:.14em;text-transform:uppercase;
+ color:var(--accent);font-weight:700;margin:1.4em 0 .4em;
+ padding-bottom:.25em;border-bottom:1px solid var(--rule);}
+.drawer .dsec:first-of-type{margin-top:.6em;}
+.drawer .dgrp{font-style:italic;color:var(--accent);font-size:.9em;
+ margin:.7em 0 .25em;}
+.drawer ol{list-style:none;padding:0;margin:0;}
+.drawer li{display:flex;align-items:baseline;gap:.3em;margin:.15em 0;
+ border-left:2px solid transparent;}
+.drawer li:hover{background:var(--boxbg);}
+.drawer li.cur{border-left-color:var(--link);background:var(--boxbg);flex-wrap:wrap;}
+.drawer li.cur .u{font-weight:700;}
+/* the parts of whatever you are reading, opened out beneath its row */
+.drawer ol.subs{flex-basis:100%;width:100%;margin:.1em 0 .4em .55em;
+ padding-left:.5em;border-left:1px solid var(--rule);}
+.drawer ol.subs li{display:block;border-left:none;margin:0;}
+.drawer ol.subs li:hover{background:none;}
+.drawer ol.subs a{display:block;text-decoration:none;font-weight:400;
+ color:var(--accent);font-size:.92em;line-height:1.3;padding:.18em .1em .18em .4em;}
+.drawer ol.subs a:hover{color:var(--link);}
+.drawer ol.subs a.here{color:var(--fg);font-weight:700;}
+.drawer .u{flex:1;text-decoration:none;padding:.2em .1em .2em .5em;}
+.drawer .n{color:var(--accent);font-size:.85em;margin-right:.4em;}
+/* All that remains of the old per-row crossings: the note on a unit that
+   exists in one register only. */
+.drawer .alt.off{flex:none;color:var(--accent);padding:.2em .5em;
+ white-space:nowrap;opacity:.55;font-style:italic;font-size:.78em;}
+.drawer .dfront{margin:.4em 0 0 .5em;font-size:.85em;font-style:italic;}
+.drawer .dl a{display:inline-block;margin:.15em .9em .15em 0;}
+/* The drawer's own foot, pinned to the bottom of it: whatever the contents
+   list has been scrolled to, the reader's own settings stay to hand. */
+.drawer .dfoot{position:sticky;bottom:0;display:flex;align-items:center;
+ gap:.4em .7em;flex-wrap:wrap;margin:1.3em -1.15rem 0;
+ padding:.5em 1.15rem .55em;background:var(--bg);
+ border-top:1px solid var(--rule);}
+.drawer .dfoot .lbl{font-size:.75em;letter-spacing:.14em;text-transform:uppercase;
+ color:var(--accent);font-weight:700;}
+@media print{.navbtn,.navscrim,.drawer,nav.bar{display:none;}}
+</style>
+</head><body>
+<button class="navbtn" aria-label="Contents" title="Contents" aria-expanded="false">&#9776;</button>
+<div class="navscrim"></div>
+<nav class="drawer" aria-label="Course contents">
+<div class="dhead"><a href="../index.html">Warp and Weft</a></div>
+<div class="dsub">An Audio Course in GPU Programming</div>
+<div class="dnow"><span class="now"><span class="reg listen" role="img" aria-label="Episode script" title="Episode script"></span><span>Episode script</span></span><a class="xlink" href="../desk-volume/ch10.html">Desk chapter</a></div>
+<div class="dsec">The course, evening by evening</div>
+<ol><li><a class="u" href="../episodes/chapter-01-two-kinds-of-machine.html"><span class="n">1</span>Two Kinds of Machine</a></li><li><a class="u" href="../episodes/chapter-02-the-roof.html"><span class="n">2</span>The Roof</a></li><li><a class="u" href="../episodes/chapter-03-threads-blocks-and-warps.html"><span class="n">3</span>Threads, Blocks and Warps</a></li><li><a class="u" href="../episodes/chapter-04-the-launch.html"><span class="n">4</span>The Launch</a></li><li><a class="u" href="../episodes/chapter-05-where-the-bytes-live.html"><span class="n">5</span>Where the Bytes Live</a></li><li><a class="u" href="../episodes/chapter-06-things-that-are-not-multiplication.html"><span class="n">6</span>Things That Are Not Multiplication</a></li><li><a class="u" href="../episodes/chapter-07-the-solved-problem.html"><span class="n">7</span>The Solved Problem</a></li><li><a class="u" href="../episodes/chapter-08a-attention-as-a-kernel.html"><span class="n">8</span>Attention as a Kernel, the first part</a></li><li><a class="u" href="../episodes/chapter-08b-attention-as-a-kernel.html"><span class="n">8</span>Attention as a Kernel, the second part</a></li><li><a class="u" href="../episodes/chapter-09-the-step-run-backwards.html"><span class="n">9</span>The Step Run Backwards</a></li><li class="cur"><a class="u" href="../episodes/chapter-10-one-query-many-contexts.html"><span class="n">10</span>One Query, Many Contexts</a><ol class="subs"><li><a href="#sixty-four-lengths">Sixty-Four Lengths</a></li><li><a href="#part-one-one-query">Part One — One Query</a></li><li><a href="#part-two-the-obvious-way">Part Two — The Obvious Way</a></li><li><a href="#part-three-the-batch-laid-flat">Part Three — The Batch Laid Flat</a></li><li><a href="#part-four-the-table-handed-over">Part Four — The Table Handed Over</a></li><li><a href="#part-five-unequal-lengths">Part Five — Unequal Lengths</a></li><li><a href="#the-bill">The Bill</a></li></ol></li></ol>
+<div class="dfront"><a href="../desk-volume/index.html">Desk Volume: contents &amp; front matter &rsaquo;</a></div>
+<div class="dsec">Take it away</div><div class="dl">
+<a href="../dl/warp-and-weft-v0.11.0.epub">EPUB (listen)</a>
+<a href="../dl/warp-and-weft-desk-volume-v0.11.0.pdf">Desk PDF</a>
+<a href="../dl/warp-and-weft-context-for-ai-v0.11.0.md">Context for AI</a>
+<a href="../index.html">All resources &rsaquo;</a>
+</div>
+<div class="dfoot"><span class="lbl">Appearance</span><div class="themeset" role="group" aria-label="Colour scheme"><button type="button" data-theme-set="light" aria-pressed="false">Light</button><button type="button" data-theme-set="dark" aria-pressed="false">Dark</button><button type="button" data-theme-set="system" aria-pressed="true">System</button></div></div>
+</nav><nav class="bar top"><div class="brow"><a class="mark" href="../../index.html" title="The Jeeves Courses"><img src="../../assets/jeeves-mark.png" width="144" height="144" alt="The Jeeves Courses"></a><a class="crs" href="../index.html">Warp and Weft</a><span class="reg listen" role="img" aria-label="Episode script" title="Episode script"></span><span class="grow"></span><a class="xlink" href="../desk-volume/ch10.html" title="Chapter 10: One Query, Many Contexts">To the desk chapter</a></div><div class="brow"><a class="turn prev" href="chapter-09-the-step-run-backwards.html" title="The Step Run Backwards"><span class="ang">&lsaquo;</span><span class="t"><span class="s">Previous</span><span class="l">The Step Run Backwards</span></span></a><span class="grow"></span></div></nav>
+<article class="script">
+<h1>Chapter Ten — One Query, Many Contexts</h1>
+<p><em>Warp and Weft — An Audio Course in GPU Programming</em></p>
+<h2 id="sixty-four-lengths">Sixty-Four Lengths</h2>
+<p>Good day, sir.</p>
+<p>I left you with a question. Sixty-four requests are being decoded together. Each brings one new token. Each has a context of its own length, kept in pages that may lie anywhere. One kernel must serve them all. What is that kernel handed, so that nobody's context need be padded to the longest?</p>
+<p>It is a short chapter, because the answer is short. But five debts fall due in it, from five earlier chapters, and I shall name each as it is paid. And since the last chapter belonged to training, this one belongs to inference; training will come in as the contrast, for the two workloads answer this question differently, and the difference is instructive.</p>
+<h2 id="part-one-one-query">Part One — One Query</h2>
+<p>Begin with the shape of the work, which our eighth chapter gave in a sentence and left for now.</p>
+<p>In decoding, each request has exactly one new token at each step. That token is one query. It must be scored against every key the request has stored, the scores passed through a softmax, and the stored values averaged by the result. One row of the square of our eighth chapter, where prefill and training computed the whole square. The documentation of vLLM's own kernel puts it plainly: "Since this kernel is a single query attention kernel, each sequence only has one query token."</p>
+<p>Now bill it, as this course bills everything. One query: for each head, a row of numbers. A context of some length. For every token of that context, the kernel reads a key and a value. Each number of the key is multiplied and added once, for the score. Each number of the value is multiplied and added once, for the output. Two operations on a number; and in half precision a number is two bytes. So, by my count, about one operation for every byte. And notice what that figure does not depend on. Not on the length of the context: twice the context is twice the bytes and twice the operations. Not on the size of a head. And not on the batch.</p>
+<p>That last is the point. In our second chapter a batch lifted the linear layers up the slope of the roof, because sixty-four requests share one reading of the weights. Attention has no weights to share. Every request reads its own stored context, and nobody else's. The makers of FlashInfer, the attention library that several engines now use, say it in a clause: "the operational intensity of attention kernels is irrelevant to batch size". And the reason is given by the authors of the engine called Orca. Their paper proposed scheduling requests a step at a time, so that a request may join or leave between any two tokens; <strong>iteration-level scheduling</strong> is their name for it, and others say <strong>continuous batching</strong>. Their sentence: "Since the Attention operation is not associated with any model parameters, applying batching to Attention has no benefit of reducing the amount of GPU memory reads by reusing the loaded parameters across multiple requests."</p>
+<p>So, to set it under the roof: one operation per byte. And mark that this is not the <em>one</em> of our second chapter. That was the linear layer's: one token through the weights, which sixty-four requests make sixty. Attention's one is counted otherwise, and sixty-four requests leave it at one.</p>
+<p>Against which ridge point? Not the tensor cores'. A single query is a vector, not a matrix, and FlashInfer's paper says that for a query of one it uses the ordinary arithmetic units, the tensor cores, it says, wanting sixteen rows at the least. The ordinary units' ridge point on the H one hundred is twenty, as our seventh chapter found. One against twenty. Decode attention, in this plain case, is memory bound, twenty times over, and no batch will lift it.</p>
+<p>One qualification, and a name you will meet. Most models now let several query heads share one head of keys and values: <strong>grouped-query attention</strong>. By the same count a group of eight stands at about eight, still short of twenty; yet the FlashInfer authors found the ordinary units too slow for that case, and send it to the tensor cores. My figure is the roofline for the plain case. It is not a measurement.</p>
+<p>There is the second chapter's debt, and I can now pay it in a figure. I said there that the stored context is traffic which a batch does not share, so that a batched decode step stands further to the left than I had drawn it. Take the model the vLLM authors describe: twenty-six gigabytes of weights, on a card with room for about twelve gigabytes of keys and values. A batch of sixty-four, counting the weights alone, stands by the plain rule at sixty-four operations per byte; I said about sixty. With the cache full and read at every step it stands, by my count, at about forty-three. A third further left. That is the whole step's figure, and the step is mostly linear layers, the tensor cores' work: set it against their three hundred, not against twenty. The context adds bytes in proportion to its length, and almost no arithmetic.</p>
+<p>And it is the ninth chapter's debt too. Inference keeps nothing for a backward pass. What it keeps, the K V cache, it holds not through one step but across all of them; it grows by a token at every step; and all of it is moved at every token.</p>
+<h2 id="part-two-the-obvious-way">Part Two — The Obvious Way</h2>
+<p>Now the difficulty in the question. The contexts are of sixty-four different lengths, and an array on this machine is a rectangle.</p>
+<p>The obvious remedy is <strong>padding</strong>. Find the longest. Make every other as long, by filling its tail with tokens that mean nothing. Now there is a rectangle, and with it goes a second array, the <strong>attention mask</strong>, of ones and zeros, to say which positions are real.</p>
+<p>Two things can be padded so, and they are billed differently. Pad the stored context, and the padding is memory <em>held</em>: our fifth chapter counted that. Pad the tokens passing through the layers, and the padding is <em>computed on</em>. Training pads the second kind, and training is where the cost is plainest.</p>
+<p>Look at how PyTorch's documentation writes attention out. Every score of the rectangle is computed, real or padding. Then, where the mask forbids, an infinitely negative number is added, so that the softmax gives that position nothing. In the form the documentation writes out, the mask does not shorten the work. It cancels work already done. And the linear layers before and after know nothing of masks at all: every padded token goes through every multiplication.</p>
+<p>So in training the padding is computed on, and the remedy there is to have less of it. The Hugging Face library has a setting that groups examples of nearly the same length into the same batch, and its documentation says what for: "to minimize padding and be more efficient". The reasoning, in my words: group by length, and the longest of each batch is close to the rest. In training that pays. Hold on to that, for I shall claim presently that at decode it does not.</p>
+<p>Now serving. The vLLM authors state the case against padding in one sentence: "A straightforward batching technique would pad the inputs and outputs of the requests to equalize their lengths, wasting GPU computation and memory." And NVIDIA, of its own engine for language models, TensorRT-LLM, which offers both a padded mode and what it calls a packed one: "As the packed mode is always more memory-efficient and faster than the padded mode, support for padded mode may be removed in the future."</p>
+<p>How much is wasted? Take our sixty-four lengths, and suppose them spread in even steps from very short up to the longest. Then by my count the real tokens fill a shade over half the rectangle. A kernel that read its padding would ask memory for nearly twice the bytes it needed; and this is a kernel that does nothing but wait for bytes.</p>
+<p>And there is a worse case, which NVIDIA's page gives in a footnote. The modern engines put requests that are decoding in the same step as requests whose prompts are still being read. A decoding request brings one token. A prompt may bring two thousand. NVIDIA: "Padding sequences in the generation phase, that contain a single token, to the length of the maximum input sequence is inefficient use of resources." By my count, sixty-three single tokens and one prompt of two thousand are two thousand and sixty-three tokens of real work. As a rectangle they are a hundred and twenty-eight thousand. Sixty-two times.</p>
+<p>I must not overstate it. It is said that nobody pads, and that is not so. Hugging Face's own routine for generation pads a batch of prompts, on the left, and for a reason of correctness: a language model, its documentation says, "is not trained to continue generation from padding tokens". NVIDIA's padded mode was still there in the release I read. What is true is narrower. The serving engines I have read do not pad the <em>data</em>: neither the tokens passing through the layers, nor the stored context. How they avoid it is two arrangements, one for each.</p>
+<h2 id="part-three-the-batch-laid-flat">Part Three — The Batch Laid Flat</h2>
+<p>The first is for what passes through.</p>
+<p>The authors of Orca noticed that almost nothing in a transformer cares which request a token belongs to. A linear layer multiplies each token by the weights. A normalization treats each token alone. Only attention needs to know whose token is whose. So for everything else, drop the rectangle. Lay every token of every request end to end, in one array as long as the sum of the lengths, which their paper describes as being "without an explicit batch dimension". Their name for the arrangement is <strong>selective batching</strong>: batch token by token wherever the operation allows, and let attention alone know of requests. Our sixty-three single tokens and one prompt become one array of two thousand and sixty-three rows, and every row is real work.</p>
+<p>FlashInfer's name for an array so arranged, which it takes from an older library, is a <strong>ragged tensor</strong>; PyTorch says jagged, and NVIDIA says packed. And attention, which does need to know where each request begins, is handed one small array more: the <strong>offsets</strong>. Take three requests. The first brings two tokens, the second one, the third four. The offsets are zero, two, three and seven. Request by request, where it starts; and at the end, the total. You have met that array, sir. It is the exclusive scan of the lengths, from our sixth chapter, with the sum appended. The observation is mine; the libraries call it offsets, or cumulative lengths, or an index pointer, and none that I read calls it a scan.</p>
+<p>So the tokens that pass through are laid flat, and an array of offsets is handed over. <em>Do not make the data fit the kernel. Tell the kernel the shape of the data.</em></p>
+<p>But the stored context is not laid flat, and the reason is in how it changes. A flat array of every request's keys, end to end, would have to be moved along every time a request in the middle grew by a token; and every request grows by a token at every step. FlashInfer's documentation gives the reason in a clause: packing is not efficient there, because the length of each request changes over time. What changes at every step wants a different arrangement. You know it already.</p>
+<h2 id="part-four-the-table-handed-over">Part Four — The Table Handed Over</h2>
+<p>It is the block table of our fifth chapter. The stored context is kept a fixed number of tokens at a time, wherever there is room, and a table says which are whose. Our fifth chapter called those portions blocks, as vLLM does. FlashInfer calls them pages; and since this chapter is about to fill with thread blocks, I shall say <em>pages</em>, and mean the same thing. The table keeps its name.</p>
+<p>Our fifth chapter left the kernel that reads through that table for later. Here it is: vLLM's own kernel, first published in two thousand and twenty-three, read in its source as it stood at a later release. I shall say what it is handed, and then walk it.</p>
+<p>Of what it is handed, four things matter. The queries: one for each request and head. The cache: every page of keys and of values that this layer has. The block table: one row for each request, and in that row the numbers of its pages, in order. A small rectangle, I own, as wide as the longest request's count of pages; but a rectangle of page numbers, not of keys. And the lengths: one number for each request. The size of a page it is not handed at all: that is fixed when the kernel is compiled.</p>
+<p>That is the answer to the question I left you with. The contexts are never copied, never moved, never made equal. The kernel is given a table and a list of lengths, and finds its own way.</p>
+<p>Now the walk. The cast: one thread block, a hundred and twenty-eight threads in four warps. It serves one head of one request; the grid has a block for every head of every request. The row of the table that belongs to its request. And a strip of shared memory with room for one number for each token of the context.</p>
+<p>First, each warp takes a page. The first warp the first page, the second the second, and so round again. To take a page, the warp reads one number from the table, the page's number, and from it works out where the page lies. That is the gather: one look at the table for each page.</p>
+<p>Second, the warp's threads spread along the page, side by side, each group of threads taking one token's key. Each computes that token's score against the query and writes it to the strip.</p>
+<p>Third, when every score is in the strip, the block finds the largest, by a reduction. Then every thread goes back along the strip and replaces each score by e to the power of that score less the maximum; and the block sums them, and divides.</p>
+<p>Fourth, the warps go through the pages a second time, by the table again, and this time read the values, weight them, and add.</p>
+<p>Fifth, the partial sums are reduced across the block, and one warp writes the output.</p>
+<p>Four things to notice.</p>
+<p>The threads of a warp run <em>along</em> a page, and never one thread to a page. That is the fifth chapter's rule, kept; the paper says that it assigns a warp to read each block, their block being our page, to ensure coalesced access.</p>
+<p>The softmax is the <em>safe form</em> of our sixth chapter, in two passes over a strip: the maximum first, then the exponentials. It is not the online normalizer of our sixth chapter, which our eighth set to work. This kernel was adapted, its source says, from an NVIDIA kernel, and it inherits that kernel's limit: shared memory in proportion to the context.</p>
+<p>The end of the last page, which is not yet filled, is dealt with inside the kernel, by the length. A token beyond the length is kept out of the maximum by a selection, not a branch, and left out of the sum.</p>
+<p>And the third chapter's debt. I worried there about a batch of unequal sequences with one thread to a sequence: thirty-one short ones waiting for one long one. No kernel I have read does that. A request is given a thread <em>block</em>, not a thread. Every thread of every warp is at work on the same request, so no warp is at odds with itself. What unequal lengths produce instead is blocks that finish at different times. The Orca authors say so of their own kernel: its thread blocks have "different characteristics and lifetimes (which is often discouraged by CUDA programming practice)"; and they add that they found it worth doing all the same, for the launches it saved. We shall come to what it costs.</p>
+<p>Now the gather's price, which our fifth chapter said would be paid here at every token. First a correction of my own. I said there that the scattered step came once in thirteen megabytes. Thirteen megabytes is a page across all forty layers of that model. A kernel serves one layer, and a thread block one head. At sixteen tokens to a page and a head of a hundred and twenty-eight numbers, what a warp runs along between two looks at the table is, by my count, about four thousand bytes. The conclusion stands, for four thousand bytes is still a great deal beside thirty-two. But the figure was the wrong one.</p>
+<p>And the price has been measured twice, with different answers.</p>
+<p>The vLLM authors, against the kernel theirs was adapted from, found theirs slower by between twenty and twenty-six percent, by their own account. Their chart prints no figures; measured from its drawing, it shows more than that at the smaller of its two batches. And they list three causes together: reading the table, extra branches, and handling unequal lengths.</p>
+<p>The FlashInfer authors, two years later, measured a newer kernel on an H one hundred, and took the hardest case: one token to a page. At decode they found a paged cache within a point or two in eighty-five of an unbroken one.</p>
+<p>Different kernels and different years. What I conclude is modest: at decode, a careful kernel has made the table a small cost. At prefill, on the H one hundred, it is not small: about a tenth, by the authors' text, and most where the unbroken cache has help that the paged one cannot have. Our eighth chapter supplies the reason: the Tensor Memory Accelerator fetches a tile that lies in one piece, and as these kernels stand it does not follow a table.</p>
+<h2 id="part-five-unequal-lengths">Part Five — Unequal Lengths</h2>
+<p>Two things remain: why sorting the requests does not help, and what does.</p>
+<p>Why not group the requests by length, as training does? Count the bytes of a step. The weights, once, however many requests share the step. And the stored contexts: the sum of all their lengths. That second term is a plain sum, with nothing in it that joins one request to another. Deal the same requests into steps any way you please, by length or as they came, and the sum is the same sum. Grouping saved bytes in training because there the padding was read. Here nothing is padded, so there is nothing for grouping to save. And if grouping means smaller batches of like lengths, it costs. By my count, on the model I spoke of: sixty-four requests that fill the cache between them move about thirty-nine gigabytes in one step. Sort them into two steps of thirty-two, and the two steps move sixty-five gigabytes, because the weights are read twice. The Orca authors add the cost in time: an engine that will only batch like with like must wait for like requests to arrive.</p>
+<p>No maker's page among those I read says this in so many words. I give it as mine, resting on the two sentences I quoted in Part One.</p>
+<p>But it needs a qualification, and an honest one. Unequal lengths do cost something: not bytes, but balance. One thread block to each head of a request means a block's work is as long as its request's context. The short ones finish; their multiprocessors stand idle; the long ones run on. The FlashInfer authors measured something of the kind, on an H one hundred, with sixteen requests, for plain multi-head attention, which is their strongest case. Their measure is the share of the card's bandwidth that a kernel achieves. The FlashAttention kernel of our eighth chapter reached seventy parts in a hundred with equal lengths, fifty-eight with lengths spread evenly, and fifty-three with a few long contexts among many short. A smaller share of the bandwidth achieved; and the authors put it down chiefly to work unevenly dealt.</p>
+<p>The remedy they use is not to sort the requests. It is to deal the <em>work</em>; their paper calls it <strong>load-balanced scheduling</strong>, and credits the idea to an earlier scheme for matrix multiplication.</p>
+<p>Walk it. Three requests, with contexts of ninety tokens, twenty and ten. Four thread blocks. A hundred and twenty tokens among four blocks: a fair share is thirty. So cut the ninety into three chunks of thirty. Now deal the chunks out, longest first, each to whichever block has the least so far. The three thirties go to three blocks. The twenty goes to the fourth. The ten goes to whichever has least, which is the fourth again. Thirty apiece.</p>
+<p>And see what has changed. The blocks are no longer one to a request. Their number is fixed by the card, and each is handed a list of chunks.</p>
+<p>The long request is now served by three blocks, each producing a partial result, and partial results can be joined. What each carries the paper calls an <strong>attention state</strong>: a partial output, and the log-sum-exp of our eighth chapter, which is our sixth chapter's pair, a maximum and a sum, folded into one number. The joining is associative and commutative, so the pieces may be joined in any grouping and in any order. Cutting a long context among several blocks is the split K of our seventh chapter, applied to attention. With it, their kernel held seventy-three, sixty-five and seventy-three, where the other fell to fifty-three.</p>
+<p>And where is this dealing done? On the host, once a step. And here our fourth chapter returns. A CUDA graph, you recall, wants the same launch every time: the same grid, the same pointers. But the lengths change at every step. So the lengths are not made arguments of the launch at all. The host works out the deal, which the library calls the <em>plan</em>, and writes it into a buffer whose address never changes. The kernel, launched with the same grid at every step, reads its orders from the buffer; the library calls that the <em>run</em>. One plan serves every layer of the step. The lengths are data. Tell the kernel the shape of the data: and tell it in memory, so that the launch need not change; so long, that is, as the number of requests is the same. For another number, another graph, as our fourth chapter found.</p>
+<p>One last thing. Today vLLM's first choice of kernel on these cards is a build of the FlashAttention of our eighth chapter, and the call its ordinary path makes hands over both arrangements at once: the queries laid flat with their offsets, and the cache in pages with its table. To that call a decoding request is a stretch of queries one token long. A prompt is a longer stretch.</p>
+<p>And a prompt may be too long for one step. Then it is cut, and fed a chunk at a step, in the same batch as the requests that are decoding. The name is <strong>chunked prefill</strong>. vLLM's documentation gives its purpose as balancing, in its words, "compute-bound (prefill) and memory-bound (decode) operations". To the kernel, as I understand it, a chunk is only a longer stretch of queries, attending to what the earlier chunks stored. One call, both phases, no data padded.</p>
+<h2 id="the-bill">The Bill</h2>
+<p>One query a request, against that request's whole stored context, at every token.</p>
+<p>What it costs. About one operation per byte, by my count, whatever the length, the head or the batch; against the ordinary units' ridge point of twenty. Memory bound, in the plain case, and a batch does not lift it: attention has no weights to share. With the context counted, the whole of a batched decode step stands further left than our second chapter drew it: about forty-three where the plain rule gave sixty-four, on one model with its cache full, and that against the tensor cores' three hundred.</p>
+<p>What the kernel is handed. For what passes through the layers: a ragged tensor, every token end to end, and an array of offsets. For what stays, the K V cache: pages, a block table, and the lengths. Nothing is copied to make a rectangle. Padding, where it is read, is paid for in every layer; a step of sixty-three decoding tokens and one prompt, padded, is paid for some sixty times over.</p>
+<p>What the table costs. A look for each page, in each of two passes, and the threads of a warp running along the page. Measured, with the branches and the unequal lengths counted in, at a fifth to a quarter by its authors' own summary, and at more in their chart; and at next to nothing, at decode, in a later kernel.</p>
+<p>What unequal lengths cost. No bytes. Balance: blocks that finish early and wait. In training, where the padding is computed on, grouping by length pays. At decode, where nothing is padded, it mends nothing, and costs a second reading of the weights. Dealing the work does mend it: long contexts cut into fair shares, dealt to the blocks, their attention states joined; planned on the host once a step, and handed over as data, so that the launch need not change.</p>
+<p>And the debts. The second chapter's, the stored context put back into the step. The third's, unequal sequences: a block to a request, not a thread. The fifth's, the gather priced at every token. The eighth's, the shape of decode. The ninth's, what inference keeps. Paid.</p>
+<p>The reading. Kwon and others, "Efficient Memory Management for Large Language Model Serving with PagedAttention": the sections on batching and on the kernel. vLLM's page on paged attention, which is marked as history and is a patient account of that kernel, step by step. The FlashInfer paper, of Ye and others: the scheduler, and the appendix on what the gather costs. The Orca paper, for the batch laid flat. And NVIDIA's page on attention in TensorRT-LLM, the part on padded and packed tensors.</p>
+<p>At the desk you will find what four forms of the same batch hand a kernel, side by side; the paged kernel's arguments and its launch as its source prints them; the bill of a decode step; and the work dealt out, on paper. At the bench there are two labs for the device and two for the pencil. One runs a decode step padded with a mask, padded with lengths, and paged, and bills each by what it asks of memory. One deals the work of unequal contexts among the blocks and joins the pieces. The pencil labs do the sums, and deal the work by hand.</p>
+<p>That is one query and many contexts. Do not make the data fit the kernel; tell the kernel the shape of the data. Next time we turn to the numbers themselves. A decode step waits for bytes, so the plainest way to hasten it is to make every number smaller: sixteen bits, eight, four. Here is the question to take away. A weight is stored in eight bits, in a format for which the engine has no kernel of its own. What happens then?</p>
+<p>Mind where the bytes are, sir.</p>
+<p><em>— End of Chapter Ten.</em></p>
+</article>
+<p class="note">This is the script as delivered &mdash; the same text the EPUB carries. Take it away as <a href="chapter-10-one-query-many-contexts.md">Markdown</a>, or read its desk companion, <a href="../desk-volume/ch10.html">Chapter 10: One Query, Many Contexts</a>.</p>
+<nav class="bar bottom"><div class="brow"><a class="turn prev" href="chapter-09-the-step-run-backwards.html" title="The Step Run Backwards"><span class="ang">&lsaquo;</span><span class="t"><span class="s">Previous</span><span class="l">The Step Run Backwards</span></span></a><span class="grow"></span></div></nav>
+<script>
+(function(){
+ var b=document.querySelector('.navbtn'),d=document.querySelector('.drawer'),
+     s=document.querySelector('.navscrim');
+ if(!b||!d)return;
+ function set(open){document.body.classList.toggle('navopen',open);
+  b.setAttribute('aria-expanded',open?'true':'false');
+  if(open){var c=d.querySelector('li.cur');if(c)c.scrollIntoView({block:'center'});}}
+ b.addEventListener('click',function(){set(!document.body.classList.contains('navopen'));});
+ if(s)s.addEventListener('click',function(){set(false);});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false);});
+ // A jump within this page leaves the drawer standing over what you asked for.
+ d.addEventListener('click',function(e){
+  for(var t=e.target;t&&t!==d;t=t.parentNode){
+   if(t.tagName==='A'){if((t.getAttribute('href')||'').charAt(0)==='#')set(false);return;}}});
+ // Mark the part you are actually in, so the drawer says where you are.
+ var subs=d.querySelector('ol.subs');
+ if(subs){
+  var links=[].slice.call(subs.querySelectorAll('a')),
+      tgts=links.map(function(a){return document.getElementById(a.getAttribute('href').slice(1));}),
+      tick=false;
+  function mark(){
+   tick=false;
+   var at=-1;
+   for(var k=0;k<tgts.length;k++)
+    if(tgts[k]&&tgts[k].getBoundingClientRect().top<=90)at=k;
+   for(var j=0;j<links.length;j++)links[j].classList.toggle('here',j===at);}
+  addEventListener('scroll',function(){
+   if(!tick){tick=true;requestAnimationFrame(mark);}},{passive:true});
+  mark();}
+})();
+</script>
+<script>
+(function(){
+ var K='jeeves-theme',root=document.documentElement;
+ function cur(){try{var v=localStorage.getItem(K);
+  return (v==='light'||v==='dark')?v:'system';}catch(e){return 'system';}}
+ function paint(v){
+  if(v==='system')root.removeAttribute('data-theme');
+  else root.setAttribute('data-theme',v);
+  var b=document.querySelectorAll('[data-theme-set]');
+  for(var i=0;i<b.length;i++)
+   b[i].setAttribute('aria-pressed',b[i].getAttribute('data-theme-set')===v?'true':'false');}
+ document.addEventListener('click',function(e){
+  for(var t=e.target;t&&t!==document;t=t.parentNode){
+   var v=t.getAttribute&&t.getAttribute('data-theme-set');
+   if(v){e.preventDefault();
+    try{v==='system'?localStorage.removeItem(K):localStorage.setItem(K,v);}catch(err){}
+    paint(v);return;}}});
+ // A second tab, or the volume you left open next door, follows suit.
+ addEventListener('storage',function(e){if(e.key===K||e.key===null)paint(cur());});
+ paint(cur());
+})();
+</script>
+</body></html>
