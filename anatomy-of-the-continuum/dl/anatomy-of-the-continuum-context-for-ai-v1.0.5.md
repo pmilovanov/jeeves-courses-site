@@ -30,6 +30,7 @@ words as spoken and the full written apparatus.
 
 - **Mathematics** is left as raw LaTeX between `$…$` (inline) and `$$…$$`
   (display), exactly as written — read it as TeX, not as prose.
+- **The course's own macros** appear in the mathematics: `\N` for `\mathbb{N}`; `\Z` for `\mathbb{Z}`; `\Q` for `\mathbb{Q}`; `\R` for `\mathbb{R}`.
 - **Diagrams** are given as their **TikZ source** inside ```latex fenced blocks,
   each with a one-line note before it and its caption ("Exhibit N.M …") after.
   The source *is* the figure: its nodes, arrows, and labels state precisely what
@@ -4847,7 +4848,13 @@ $$\lambda_m Q(v_m) + (1 - \lambda_m) Q(u_m) = \frac{f(v_m) - f(x)}{v_m - u_m} + 
 
 Since $0 \le x - u_m \le v_m - u_m \to 0$ and likewise for $v_m - x$, both $u_m \to x$ and $v_m \to x$, so $Q(u_m) \to f'(x)$ and $Q(v_m) \to f'(x)$ (Definition 7.3 via Remark 7.2). Then
 
-$$\Bigl| \tfrac{f(v_m) - f(u_m)}{v_m - u_m} - f'(x) \Bigr| \le \lambda_m |Q(v_m) - f'(x)| + (1 - \lambda_m)|Q(u_m) - f'(x)| \le \max\bigl(|Q(v_m) - f'(x)|,\ |Q(u_m) - f'(x)|\bigr) \to 0.$$
+$$
+\begin{align*}
+\Bigl| \tfrac{f(v_m) - f(u_m)}{v_m - u_m} - f'(x) \Bigr|
+&\le \lambda_m |Q(v_m) - f'(x)| + (1 - \lambda_m)|Q(u_m) - f'(x)| \\
+&\le \max\bigl(|Q(v_m) - f'(x)|,\ |Q(u_m) - f'(x)|\bigr) \to 0.
+\end{align*}
+$$
 
 *(d) The heartbeat.* Fix $x$ and $m$; put $k_m = \lfloor 2^m x \rfloor$, $u_m = k_m 2^{-m}$, $v_m = (k_m + 1) 2^{-m}$, so $u_m \le x < v_m$ and $v_m - u_m = 2^{-m} \to 0$; the straddles are nested, since $k_{m+1} \in \{2k_m,\ 2k_m + 1\}$. Let $D_m = 2^{m}\bigl(B(v_m) - B(u_m)\bigr)$ and audit stage by stage. *Stages $n \ge m$:* $2^n u_m = k_m 2^{\,n-m}$ and $2^n v_m = (k_m + 1)2^{\,n-m}$ are integers, where $s$ vanishes: contribution $0$. *Stages $n < m$:* the image interval $[2^n u_m,\ 2^n v_m]$ has length $2^{\,n-m} \le \tfrac12$ and its endpoints are consecutive multiples of $2^{\,n-m}$. Every half-integer is a multiple of $2^{\,n-m}$ (since $\tfrac12 = 2^{\,m-n-1} \cdot 2^{\,n-m}$ with $m - n - 1 \ge 0$), and no multiple of $2^{\,n-m}$ lies strictly between two consecutive ones; so the image interval contains no half-integer in its interior and lies within a single affine piece of $s$ (Definition 7.26), of slope $\varepsilon_n = \pm 1$ in the $s$-variable. Its contribution to $D_m$ is $2^{-n} \cdot \varepsilon_n 2^{n} (v_m - u_m) \cdot 2^{m} = \varepsilon_n$. Hence $D_m = \sum_{n < m} \varepsilon_n$, an integer — and since the straddles are nested and each stage $n < m$ is affine on the *larger* interval, the signs $\varepsilon_n$ do not change when $m$ increments: $D_{m+1} = D_m + \varepsilon_m = D_m \pm 1$.
 
