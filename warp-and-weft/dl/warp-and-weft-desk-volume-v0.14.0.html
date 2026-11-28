@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Warp and Weft &mdash; The Desk Volume · v0.13.0</title>
+<title>Warp and Weft &mdash; The Desk Volume · v0.14.0</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&display=swap');
 :root{--fg:#1c1a17;--bg:#faf8f4;--rule:#8a8378;--boxbg:#f0ece4;--protbg:#e8edf2;--accent:#4a4640;--link:#1f6b73;}
@@ -104,10 +104,10 @@ gtag('config', 'G-9RVGRR66XM');
  <div class="t1">Warp and Weft</div>
  <div class="t2">The Desk Volume</div>
  <div class="t3">An Audio Course in GPU Programming &mdash; kernels, bills, traces, derivations, and problems<br>Narrated by Jeeves &middot; Written for and with P.&nbsp;Milovanov, Esq.</div>
- <div class="t3">Edition v0.13.0</div>
+ <div class="t3">Edition v0.14.0</div>
 </div>
 <h1>How to Use This Volume</h1><p>Each chapter of this volume is the desk companion to one chapter of the audio course, and each is written to stand on its own. A chapter walks its ground in the order the course walks it, in one narrated pass &mdash; the same story, told for the page, with less conversation and more derivation &mdash; and the apparatus is set where the story reaches it: a definition where a term is first needed, a derivation immediately after the claim it supports, a kernel at the point where its procedure is described, and its bill directly beneath it. The chapters are of very unequal length, by design: each is as long as its matter, and no chapter has been stretched to match a neighbour.</p><p>The division of labour between the two registers is strict in one respect. <em>Code is never read aloud.</em> The audio gives a kernel as a procedure &mdash; who holds what, what moves, in what order &mdash; and this volume gives the kernel itself. The teaching dialect is NVIDIA&rsquo;s CUDA, because the maker&rsquo;s manuals and the kernels in production use speak it; a kernel is written in CUDA&nbsp;C++ and, at the Bench, launched from Python.</p><p>Four kinds of box recur. A <em>kernel box</em> holds a kernel in full, with the line that launches it. A <em>bill box</em> states what a kernel costs: the bytes it moves to and from memory, the arithmetic operations it performs, and the ratio of the second to the first, its <em>operational intensity</em> &mdash; the number that says which part of the roofline the kernel sits under. A <em>trace box</em> follows a warp, a tile or a launch step by step. And a <em>model box</em> declares a cost model: every bill is relative to a decision about what is counted and what is ignored, and each model stands immediately before the first claim it governs. Boxes and exhibits are numbered by hand in the order of the text, and a citation of one is a link to it.</p><p>The course&rsquo;s two images &mdash; the <em>loom</em>, for threads that move together and what is passed between them, and the <em>roof</em>, for the bound a kernel climbs toward &mdash; are standing vocabulary here, always beside the terms of the field and never in their place. The loom is the field&rsquo;s own image: a warp of threads is named for weaving.</p><p>The course treats training and inference as two workloads on one device, and neither as the default. A mechanism is shown on whichever workload shows it best, and the instrument of Chapter&nbsp;2 is applied to both from the start.</p><p><em>The Bench</em> has labs of two kinds. A <em>pencil lab</em> needs no graphics card: it is arithmetic done by a script, it runs on any ordinary computer in seconds, and every number it feeds to an exhibit is copied from its output. A <em>device lab</em> needs a graphics card, and says which is the least that will do. Each device lab checks itself &mdash; it asserts what must hold on any device and prints what it measures beside the range or the ordering expected &mdash; and each carries a status: <em>authored, unverified</em> until it has been run on a device, and thereafter <em>verified</em>, with the device and the date. No measured figure appears in this volume before the lab that produces it has been verified; until then the text states an ordering or a bound derived on the page, and an exhibit that depends on a measurement is marked <em>awaiting the device run</em>. Figures that describe a particular card are quoted from its maker&rsquo;s own page, and say so.</p><p>Each narrated body closes with <em>The Bill</em>: what the chapter&rsquo;s mechanisms cost, in bytes moved and operations done. Then come the problems, in three tiers. Tier&nbsp;I is calisthenics; Tier&nbsp;II is the real thing, including, from the first chapter that has a kernel to break, a <em>sabotage</em> problem, in which a kernel is supplied with a seeded fault &mdash; a race, an access that defeats coalescing, a silent fallback &mdash; or, where a chapter has no kernel to break, an analysis with one, and the task is to find it and to price it; Tier&nbsp;III is starred and optional. Hints are segregated and spoiler-safe. Solutions are complete for Tier&nbsp;I, complete for the Tier&nbsp;II problems that finish arguments a chapter sketches and for every sabotage problem, and withheld &mdash; hints only &mdash; for Tier&nbsp;III. <em>The Reading</em> closes each chapter: every entry was read at the page before it was cited.</p><p>Nothing here appears unmotivated by the audio, and nothing in the audio pretends to a derivation that is not here.</p><p>% The contents are links like any other, but they announce themselves by % being a contents: colouring every line teal would speckle the page to % no purpose. Black here, teal in the body.</p>
-<nav class="toc"><div class="l1">Contents</div><div class="l1"><a href="#ch1">Chapter 1. Two Kinds of Machine</a></div><div class="l2"><a href="#s1.1">1.1&ensp;Part One &mdash; A Machine for Latency, a Machine for Throughput</a></div><div class="l2"><a href="#s1.2">1.2&ensp;Part Two &mdash; Triangles, a Brook, and a Kernel</a></div><div class="l2"><a href="#s1.3">1.3&ensp;Part Three &mdash; Where the Bytes Are</a></div><div class="l2"><a href="#s1.4">1.4&ensp;The Bill</a></div><div class="l2"><a href="#s1.5">1.5&ensp;Problems</a></div><div class="l2"><a href="#s1.6">1.6&ensp;Hints</a></div><div class="l2"><a href="#s1.7">1.7&ensp;Solutions</a></div><div class="l2"><a href="#s1.8">1.8&ensp;The Reading</a></div><div class="l1"><a href="#ch2">Chapter 2. The Roof</a></div><div class="l2"><a href="#s2.1">2.1&ensp;Part One &mdash; Two Numbers Describe a Machine</a></div><div class="l2"><a href="#s2.2">2.2&ensp;Part Two &mdash; One Number Describes a Kernel</a></div><div class="l2"><a href="#s2.3">2.3&ensp;Part Three &mdash; The Drawing</a></div><div class="l2"><a href="#s2.4">2.4&ensp;Part Four &mdash; Work Beneath the Roof</a></div><div class="l2"><a href="#s2.5">2.5&ensp;The Bill</a></div><div class="l2"><a href="#s2.6">2.6&ensp;Problems</a></div><div class="l2"><a href="#s2.7">2.7&ensp;Hints</a></div><div class="l2"><a href="#s2.8">2.8&ensp;Solutions</a></div><div class="l2"><a href="#s2.9">2.9&ensp;The Reading</a></div><div class="l1"><a href="#ch3">Chapter 3. Threads, Blocks and Warps</a></div><div class="l2"><a href="#s3.1">3.1&ensp;Part One &mdash; The Grid and the Block</a></div><div class="l2"><a href="#s3.2">3.2&ensp;Part Two &mdash; The Streaming Multiprocessor</a></div><div class="l2"><a href="#s3.3">3.3&ensp;Part Three &mdash; The Warp</a></div><div class="l2"><a href="#s3.4">3.4&ensp;Part Four &mdash; When Threads Disagree</a></div><div class="l2"><a href="#s3.5">3.5&ensp;Part Five &mdash; Occupancy</a></div><div class="l2"><a href="#s3.6">3.6&ensp;The Bill</a></div><div class="l2"><a href="#s3.7">3.7&ensp;Problems</a></div><div class="l2"><a href="#s3.8">3.8&ensp;Hints</a></div><div class="l2"><a href="#s3.9">3.9&ensp;Solutions</a></div><div class="l2"><a href="#s3.10">3.10&ensp;The Reading</a></div><div class="l1"><a href="#ch4">Chapter 4. The Launch</a></div><div class="l2"><a href="#s4.1">4.1&ensp;Part One &mdash; The Host Does Not Wait</a></div><div class="l2"><a href="#s4.2">4.2&ensp;Part Two &mdash; Where the Host Must Wait</a></div><div class="l2"><a href="#s4.3">4.3&ensp;Part Three &mdash; What a Launch Costs</a></div><div class="l2"><a href="#s4.4">4.4&ensp;Part Four &mdash; The Captured Graph</a></div><div class="l2"><a href="#s4.5">4.5&ensp;Part Five &mdash; Feeding the Loop</a></div><div class="l2"><a href="#s4.6">4.6&ensp;The Bill</a></div><div class="l2"><a href="#s4.7">4.7&ensp;Problems</a></div><div class="l2"><a href="#s4.8">4.8&ensp;Hints</a></div><div class="l2"><a href="#s4.9">4.9&ensp;Solutions</a></div><div class="l2"><a href="#s4.10">4.10&ensp;The Reading</a></div><div class="l1"><a href="#ch5">Chapter 5. Where the Bytes Live</a></div><div class="l2"><a href="#s5.1">5.1&ensp;Part One &mdash; The Shelves</a></div><div class="l2"><a href="#s5.2">5.2&ensp;Part Two &mdash; Thirty-Two Bytes at a Time</a></div><div class="l2"><a href="#s5.3">5.3&ensp;Part Three &mdash; A Cache You Run Yourself</a></div><div class="l2"><a href="#s5.4">5.4&ensp;Part Four &mdash; Memory Apparently Free</a></div><div class="l2"><a href="#s5.5">5.5&ensp;Part Five &mdash; Pages</a></div><div class="l2"><a href="#s5.6">5.6&ensp;Part Six &mdash; Across the Bus</a></div><div class="l2"><a href="#s5.7">5.7&ensp;The Bill</a></div><div class="l2"><a href="#s5.8">5.8&ensp;Problems</a></div><div class="l2"><a href="#s5.9">5.9&ensp;Hints</a></div><div class="l2"><a href="#s5.10">5.10&ensp;Solutions</a></div><div class="l2"><a href="#s5.11">5.11&ensp;The Reading</a></div><div class="l1"><a href="#ch6">Chapter 6. Things That Are Not Multiplication</a></div><div class="l2"><a href="#s6.1">6.1&ensp;Part One &mdash; The Tree</a></div><div class="l2"><a href="#s6.2">6.2&ensp;Part Two &mdash; The Order of the Sum</a></div><div class="l2"><a href="#s6.3">6.3&ensp;Part Three &mdash; Many Hands, One Address</a></div><div class="l2"><a href="#s6.4">6.4&ensp;Part Four &mdash; The Running Total</a></div><div class="l2"><a href="#s6.5">6.5&ensp;Part Five &mdash; Softmax in One Pass</a></div><div class="l2"><a href="#s6.6">6.6&ensp;Part Six &mdash; The Few Largest</a></div><div class="l2"><a href="#s6.7">6.7&ensp;The Bill</a></div><div class="l2"><a href="#s6.8">6.8&ensp;Problems</a></div><div class="l2"><a href="#s6.9">6.9&ensp;Hints</a></div><div class="l2"><a href="#s6.10">6.10&ensp;Solutions</a></div><div class="l2"><a href="#s6.11">6.11&ensp;The Reading</a></div><div class="l1"><a href="#ch7">Chapter 7. The Solved Problem</a></div><div class="l2"><a href="#s7.1">7.1&ensp;Part One &mdash; The Careless Kernel</a></div><div class="l2"><a href="#s7.2">7.2&ensp;Part Two &mdash; The Tile</a></div><div class="l2"><a href="#s7.3">7.3&ensp;Part Three &mdash; How Wide a Tile</a></div><div class="l2"><a href="#s7.4">7.4&ensp;Part Four &mdash; What the Library Does</a></div><div class="l2"><a href="#s7.5">7.5&ensp;Part Five &mdash; Tensor Cores</a></div><div class="l2"><a href="#s7.6">7.6&ensp;Part Six &mdash; What Is Left to the Caller</a></div><div class="l2"><a href="#s7.7">7.7&ensp;The Bill</a></div><div class="l2"><a href="#s7.8">7.8&ensp;Problems</a></div><div class="l2"><a href="#s7.9">7.9&ensp;Hints</a></div><div class="l2"><a href="#s7.10">7.10&ensp;Solutions</a></div><div class="l2"><a href="#s7.11">7.11&ensp;The Reading</a></div><div class="l1"><a href="#ch8">Chapter 8. Attention as a Kernel</a></div><div class="l2"><a href="#s8.1">8.1&ensp;Part One &mdash; Attention, Billed</a></div><div class="l2"><a href="#s8.2">8.2&ensp;Part Two &mdash; The Softmax a Tile at a Time</a></div><div class="l2"><a href="#s8.3">8.3&ensp;Part Three &mdash; The First Kernel</a></div><div class="l2"><a href="#s8.4">8.4&ensp;Part Four &mdash; The Step Backwards</a></div><div class="l2"><a href="#s8.5">8.5&ensp;Part Five &mdash; The Second Kernel</a></div><div class="l2"><a href="#s8.6">8.6&ensp;Part Six &mdash; A Device with Specialists</a></div><div class="l2"><a href="#s8.7">8.7&ensp;Part Seven &mdash; Warp Specialization</a></div><div class="l2"><a href="#s8.8">8.8&ensp;Part Eight &mdash; The Exponential</a></div><div class="l2"><a href="#s8.9">8.9&ensp;Part Nine &mdash; Asymmetric Scaling</a></div><div class="l2"><a href="#s8.10">8.10&ensp;Part Ten &mdash; Four Generations, One Lesson</a></div><div class="l2"><a href="#s8.11">8.11&ensp;The Bill</a></div><div class="l2"><a href="#s8.12">8.12&ensp;Problems</a></div><div class="l2"><a href="#s8.13">8.13&ensp;Hints</a></div><div class="l2"><a href="#s8.14">8.14&ensp;Solutions</a></div><div class="l2"><a href="#s8.15">8.15&ensp;The Reading</a></div><div class="l1"><a href="#ch9">Chapter 9. The Step Run Backwards</a></div><div class="l2"><a href="#s9.1">9.1&ensp;Part One &mdash; What Must Be Kept</a></div><div class="l2"><a href="#s9.2">9.2&ensp;Part Two &mdash; What Inference Does Not Keep</a></div><div class="l2"><a href="#s9.3">9.3&ensp;Part Three &mdash; Compute It Twice</a></div><div class="l2"><a href="#s9.4">9.4&ensp;Part Four &mdash; Gradients, Kept and Added</a></div><div class="l2"><a href="#s9.5">9.5&ensp;Part Five &mdash; The Cheapest-Looking Line</a></div><div class="l2"><a href="#s9.6">9.6&ensp;The Bill</a></div><div class="l2"><a href="#s9.7">9.7&ensp;Problems</a></div><div class="l2"><a href="#s9.8">9.8&ensp;Hints</a></div><div class="l2"><a href="#s9.9">9.9&ensp;Solutions</a></div><div class="l2"><a href="#s9.10">9.10&ensp;The Reading</a></div><div class="l1"><a href="#ch10">Chapter 10. One Query, Many Contexts</a></div><div class="l2"><a href="#s10.1">10.1&ensp;Part One &mdash; One Query</a></div><div class="l2"><a href="#s10.2">10.2&ensp;Part Two &mdash; The Obvious Way</a></div><div class="l2"><a href="#s10.3">10.3&ensp;Part Three &mdash; The Batch Laid Flat</a></div><div class="l2"><a href="#s10.4">10.4&ensp;Part Four &mdash; The Table Handed Over</a></div><div class="l2"><a href="#s10.5">10.5&ensp;Part Five &mdash; Unequal Lengths</a></div><div class="l2"><a href="#s10.6">10.6&ensp;The Bill</a></div><div class="l2"><a href="#s10.7">10.7&ensp;Problems</a></div><div class="l2"><a href="#s10.8">10.8&ensp;Hints</a></div><div class="l2"><a href="#s10.9">10.9&ensp;Solutions</a></div><div class="l2"><a href="#s10.10">10.10&ensp;The Reading</a></div><div class="l1"><a href="#ch11">Chapter 11. Sixteen, Eight, Four</a></div><div class="l2"><a href="#s11.1">11.1&ensp;Part One &mdash; What a Format Gives Up</a></div><div class="l2"><a href="#s11.2">11.2&ensp;Part Two &mdash; Half Precision in Training</a></div><div class="l2"><a href="#s11.3">11.3&ensp;Part Three &mdash; The Scale That Finds Itself</a></div><div class="l2"><a href="#s11.4">11.4&ensp;Part Four &mdash; Eight Bits</a></div><div class="l2"><a href="#s11.5">11.5&ensp;Part Five &mdash; Stored In, Multiplied In</a></div><div class="l2"><a href="#s11.6">11.6&ensp;Part Six &mdash; Four</a></div><div class="l2"><a href="#s11.7">11.7&ensp;The Bill</a></div><div class="l2"><a href="#s11.8">11.8&ensp;Problems</a></div><div class="l2"><a href="#s11.9">11.9&ensp;Hints</a></div><div class="l2"><a href="#s11.10">11.10&ensp;Solutions</a></div><div class="l2"><a href="#s11.11">11.11&ensp;The Reading</a></div><div class="l1"><a href="#ch12">Chapter 12. Who Writes Kernels Now</a></div><div class="l2"><a href="#s12.1">12.1&ensp;Part One &mdash; The Compiler That Fuses</a></div><div class="l2"><a href="#s12.2">12.2&ensp;Part Two &mdash; A Language Without Threads</a></div><div class="l2"><a href="#s12.3">12.3&ensp;Part Three &mdash; A Language That Keeps Them</a></div><div class="l2"><a href="#s12.4">12.4&ensp;Part Four &mdash; Who Wrote Which</a></div><div class="l2"><a href="#s12.5">12.5&ensp;Part Five &mdash; Where the Time Went</a></div><div class="l2"><a href="#s12.6">12.6&ensp;The Bill</a></div><div class="l2"><a href="#s12.7">12.7&ensp;Problems</a></div><div class="l2"><a href="#s12.8">12.8&ensp;Hints</a></div><div class="l2"><a href="#s12.9">12.9&ensp;Solutions</a></div><div class="l2"><a href="#s12.10">12.10&ensp;The Reading</a></div></nav>
+<nav class="toc"><div class="l1">Contents</div><div class="l1"><a href="#ch1">Chapter 1. Two Kinds of Machine</a></div><div class="l2"><a href="#s1.1">1.1&ensp;Part One &mdash; A Machine for Latency, a Machine for Throughput</a></div><div class="l2"><a href="#s1.2">1.2&ensp;Part Two &mdash; Triangles, a Brook, and a Kernel</a></div><div class="l2"><a href="#s1.3">1.3&ensp;Part Three &mdash; Where the Bytes Are</a></div><div class="l2"><a href="#s1.4">1.4&ensp;The Bill</a></div><div class="l2"><a href="#s1.5">1.5&ensp;Problems</a></div><div class="l2"><a href="#s1.6">1.6&ensp;Hints</a></div><div class="l2"><a href="#s1.7">1.7&ensp;Solutions</a></div><div class="l2"><a href="#s1.8">1.8&ensp;The Reading</a></div><div class="l1"><a href="#ch2">Chapter 2. The Roof</a></div><div class="l2"><a href="#s2.1">2.1&ensp;Part One &mdash; Two Numbers Describe a Machine</a></div><div class="l2"><a href="#s2.2">2.2&ensp;Part Two &mdash; One Number Describes a Kernel</a></div><div class="l2"><a href="#s2.3">2.3&ensp;Part Three &mdash; The Drawing</a></div><div class="l2"><a href="#s2.4">2.4&ensp;Part Four &mdash; Work Beneath the Roof</a></div><div class="l2"><a href="#s2.5">2.5&ensp;The Bill</a></div><div class="l2"><a href="#s2.6">2.6&ensp;Problems</a></div><div class="l2"><a href="#s2.7">2.7&ensp;Hints</a></div><div class="l2"><a href="#s2.8">2.8&ensp;Solutions</a></div><div class="l2"><a href="#s2.9">2.9&ensp;The Reading</a></div><div class="l1"><a href="#ch3">Chapter 3. Threads, Blocks and Warps</a></div><div class="l2"><a href="#s3.1">3.1&ensp;Part One &mdash; The Grid and the Block</a></div><div class="l2"><a href="#s3.2">3.2&ensp;Part Two &mdash; The Streaming Multiprocessor</a></div><div class="l2"><a href="#s3.3">3.3&ensp;Part Three &mdash; The Warp</a></div><div class="l2"><a href="#s3.4">3.4&ensp;Part Four &mdash; When Threads Disagree</a></div><div class="l2"><a href="#s3.5">3.5&ensp;Part Five &mdash; Occupancy</a></div><div class="l2"><a href="#s3.6">3.6&ensp;The Bill</a></div><div class="l2"><a href="#s3.7">3.7&ensp;Problems</a></div><div class="l2"><a href="#s3.8">3.8&ensp;Hints</a></div><div class="l2"><a href="#s3.9">3.9&ensp;Solutions</a></div><div class="l2"><a href="#s3.10">3.10&ensp;The Reading</a></div><div class="l1"><a href="#ch4">Chapter 4. The Launch</a></div><div class="l2"><a href="#s4.1">4.1&ensp;Part One &mdash; The Host Does Not Wait</a></div><div class="l2"><a href="#s4.2">4.2&ensp;Part Two &mdash; Where the Host Must Wait</a></div><div class="l2"><a href="#s4.3">4.3&ensp;Part Three &mdash; What a Launch Costs</a></div><div class="l2"><a href="#s4.4">4.4&ensp;Part Four &mdash; The Captured Graph</a></div><div class="l2"><a href="#s4.5">4.5&ensp;Part Five &mdash; Feeding the Loop</a></div><div class="l2"><a href="#s4.6">4.6&ensp;The Bill</a></div><div class="l2"><a href="#s4.7">4.7&ensp;Problems</a></div><div class="l2"><a href="#s4.8">4.8&ensp;Hints</a></div><div class="l2"><a href="#s4.9">4.9&ensp;Solutions</a></div><div class="l2"><a href="#s4.10">4.10&ensp;The Reading</a></div><div class="l1"><a href="#ch5">Chapter 5. Where the Bytes Live</a></div><div class="l2"><a href="#s5.1">5.1&ensp;Part One &mdash; The Shelves</a></div><div class="l2"><a href="#s5.2">5.2&ensp;Part Two &mdash; Thirty-Two Bytes at a Time</a></div><div class="l2"><a href="#s5.3">5.3&ensp;Part Three &mdash; A Cache You Run Yourself</a></div><div class="l2"><a href="#s5.4">5.4&ensp;Part Four &mdash; Memory Apparently Free</a></div><div class="l2"><a href="#s5.5">5.5&ensp;Part Five &mdash; Pages</a></div><div class="l2"><a href="#s5.6">5.6&ensp;Part Six &mdash; Across the Bus</a></div><div class="l2"><a href="#s5.7">5.7&ensp;The Bill</a></div><div class="l2"><a href="#s5.8">5.8&ensp;Problems</a></div><div class="l2"><a href="#s5.9">5.9&ensp;Hints</a></div><div class="l2"><a href="#s5.10">5.10&ensp;Solutions</a></div><div class="l2"><a href="#s5.11">5.11&ensp;The Reading</a></div><div class="l1"><a href="#ch6">Chapter 6. Things That Are Not Multiplication</a></div><div class="l2"><a href="#s6.1">6.1&ensp;Part One &mdash; The Tree</a></div><div class="l2"><a href="#s6.2">6.2&ensp;Part Two &mdash; The Order of the Sum</a></div><div class="l2"><a href="#s6.3">6.3&ensp;Part Three &mdash; Many Hands, One Address</a></div><div class="l2"><a href="#s6.4">6.4&ensp;Part Four &mdash; The Running Total</a></div><div class="l2"><a href="#s6.5">6.5&ensp;Part Five &mdash; Softmax in One Pass</a></div><div class="l2"><a href="#s6.6">6.6&ensp;Part Six &mdash; The Few Largest</a></div><div class="l2"><a href="#s6.7">6.7&ensp;The Bill</a></div><div class="l2"><a href="#s6.8">6.8&ensp;Problems</a></div><div class="l2"><a href="#s6.9">6.9&ensp;Hints</a></div><div class="l2"><a href="#s6.10">6.10&ensp;Solutions</a></div><div class="l2"><a href="#s6.11">6.11&ensp;The Reading</a></div><div class="l1"><a href="#ch7">Chapter 7. The Solved Problem</a></div><div class="l2"><a href="#s7.1">7.1&ensp;Part One &mdash; The Careless Kernel</a></div><div class="l2"><a href="#s7.2">7.2&ensp;Part Two &mdash; The Tile</a></div><div class="l2"><a href="#s7.3">7.3&ensp;Part Three &mdash; How Wide a Tile</a></div><div class="l2"><a href="#s7.4">7.4&ensp;Part Four &mdash; What the Library Does</a></div><div class="l2"><a href="#s7.5">7.5&ensp;Part Five &mdash; Tensor Cores</a></div><div class="l2"><a href="#s7.6">7.6&ensp;Part Six &mdash; What Is Left to the Caller</a></div><div class="l2"><a href="#s7.7">7.7&ensp;The Bill</a></div><div class="l2"><a href="#s7.8">7.8&ensp;Problems</a></div><div class="l2"><a href="#s7.9">7.9&ensp;Hints</a></div><div class="l2"><a href="#s7.10">7.10&ensp;Solutions</a></div><div class="l2"><a href="#s7.11">7.11&ensp;The Reading</a></div><div class="l1"><a href="#ch8">Chapter 8. Attention as a Kernel</a></div><div class="l2"><a href="#s8.1">8.1&ensp;Part One &mdash; Attention, Billed</a></div><div class="l2"><a href="#s8.2">8.2&ensp;Part Two &mdash; The Softmax a Tile at a Time</a></div><div class="l2"><a href="#s8.3">8.3&ensp;Part Three &mdash; The First Kernel</a></div><div class="l2"><a href="#s8.4">8.4&ensp;Part Four &mdash; The Step Backwards</a></div><div class="l2"><a href="#s8.5">8.5&ensp;Part Five &mdash; The Second Kernel</a></div><div class="l2"><a href="#s8.6">8.6&ensp;Part Six &mdash; A Device with Specialists</a></div><div class="l2"><a href="#s8.7">8.7&ensp;Part Seven &mdash; Warp Specialization</a></div><div class="l2"><a href="#s8.8">8.8&ensp;Part Eight &mdash; The Exponential</a></div><div class="l2"><a href="#s8.9">8.9&ensp;Part Nine &mdash; Asymmetric Scaling</a></div><div class="l2"><a href="#s8.10">8.10&ensp;Part Ten &mdash; Four Generations, One Lesson</a></div><div class="l2"><a href="#s8.11">8.11&ensp;The Bill</a></div><div class="l2"><a href="#s8.12">8.12&ensp;Problems</a></div><div class="l2"><a href="#s8.13">8.13&ensp;Hints</a></div><div class="l2"><a href="#s8.14">8.14&ensp;Solutions</a></div><div class="l2"><a href="#s8.15">8.15&ensp;The Reading</a></div><div class="l1"><a href="#ch9">Chapter 9. The Step Run Backwards</a></div><div class="l2"><a href="#s9.1">9.1&ensp;Part One &mdash; What Must Be Kept</a></div><div class="l2"><a href="#s9.2">9.2&ensp;Part Two &mdash; What Inference Does Not Keep</a></div><div class="l2"><a href="#s9.3">9.3&ensp;Part Three &mdash; Compute It Twice</a></div><div class="l2"><a href="#s9.4">9.4&ensp;Part Four &mdash; Gradients, Kept and Added</a></div><div class="l2"><a href="#s9.5">9.5&ensp;Part Five &mdash; The Cheapest-Looking Line</a></div><div class="l2"><a href="#s9.6">9.6&ensp;The Bill</a></div><div class="l2"><a href="#s9.7">9.7&ensp;Problems</a></div><div class="l2"><a href="#s9.8">9.8&ensp;Hints</a></div><div class="l2"><a href="#s9.9">9.9&ensp;Solutions</a></div><div class="l2"><a href="#s9.10">9.10&ensp;The Reading</a></div><div class="l1"><a href="#ch10">Chapter 10. One Query, Many Contexts</a></div><div class="l2"><a href="#s10.1">10.1&ensp;Part One &mdash; One Query</a></div><div class="l2"><a href="#s10.2">10.2&ensp;Part Two &mdash; The Obvious Way</a></div><div class="l2"><a href="#s10.3">10.3&ensp;Part Three &mdash; The Batch Laid Flat</a></div><div class="l2"><a href="#s10.4">10.4&ensp;Part Four &mdash; The Table Handed Over</a></div><div class="l2"><a href="#s10.5">10.5&ensp;Part Five &mdash; Unequal Lengths</a></div><div class="l2"><a href="#s10.6">10.6&ensp;The Bill</a></div><div class="l2"><a href="#s10.7">10.7&ensp;Problems</a></div><div class="l2"><a href="#s10.8">10.8&ensp;Hints</a></div><div class="l2"><a href="#s10.9">10.9&ensp;Solutions</a></div><div class="l2"><a href="#s10.10">10.10&ensp;The Reading</a></div><div class="l1"><a href="#ch11">Chapter 11. Sixteen, Eight, Four</a></div><div class="l2"><a href="#s11.1">11.1&ensp;Part One &mdash; What a Format Gives Up</a></div><div class="l2"><a href="#s11.2">11.2&ensp;Part Two &mdash; Half Precision in Training</a></div><div class="l2"><a href="#s11.3">11.3&ensp;Part Three &mdash; The Scale That Finds Itself</a></div><div class="l2"><a href="#s11.4">11.4&ensp;Part Four &mdash; Eight Bits</a></div><div class="l2"><a href="#s11.5">11.5&ensp;Part Five &mdash; Stored In, Multiplied In</a></div><div class="l2"><a href="#s11.6">11.6&ensp;Part Six &mdash; Four</a></div><div class="l2"><a href="#s11.7">11.7&ensp;The Bill</a></div><div class="l2"><a href="#s11.8">11.8&ensp;Problems</a></div><div class="l2"><a href="#s11.9">11.9&ensp;Hints</a></div><div class="l2"><a href="#s11.10">11.10&ensp;Solutions</a></div><div class="l2"><a href="#s11.11">11.11&ensp;The Reading</a></div><div class="l1"><a href="#ch12">Chapter 12. Who Writes Kernels Now</a></div><div class="l2"><a href="#s12.1">12.1&ensp;Part One &mdash; The Compiler That Fuses</a></div><div class="l2"><a href="#s12.2">12.2&ensp;Part Two &mdash; A Language Without Threads</a></div><div class="l2"><a href="#s12.3">12.3&ensp;Part Three &mdash; A Language That Keeps Them</a></div><div class="l2"><a href="#s12.4">12.4&ensp;Part Four &mdash; Who Wrote Which</a></div><div class="l2"><a href="#s12.5">12.5&ensp;Part Five &mdash; Where the Time Went</a></div><div class="l2"><a href="#s12.6">12.6&ensp;The Bill</a></div><div class="l2"><a href="#s12.7">12.7&ensp;Problems</a></div><div class="l2"><a href="#s12.8">12.8&ensp;Hints</a></div><div class="l2"><a href="#s12.9">12.9&ensp;Solutions</a></div><div class="l2"><a href="#s12.10">12.10&ensp;The Reading</a></div><div class="l1"><a href="#ch13">Chapter 13. Many Looms</a></div><div class="l2"><a href="#s13.1">13.1&ensp;Part One &mdash; The Links</a></div><div class="l2"><a href="#s13.2">13.2&ensp;Part Two &mdash; The Collective</a></div><div class="l2"><a href="#s13.3">13.3&ensp;Part Three &mdash; The Ring, Walked</a></div><div class="l2"><a href="#s13.4">13.4&ensp;Part Four &mdash; Gradients in Buckets</a></div><div class="l2"><a href="#s13.5">13.5&ensp;Part Five &mdash; Inference on Many Devices</a></div><div class="l2"><a href="#s13.6">13.6&ensp;Part Six &mdash; The Write Nobody Receives</a></div><div class="l2"><a href="#s13.7">13.7&ensp;The Bill</a></div><div class="l2"><a href="#s13.8">13.8&ensp;Problems</a></div><div class="l2"><a href="#s13.9">13.9&ensp;Hints</a></div><div class="l2"><a href="#s13.10">13.10&ensp;Solutions</a></div><div class="l2"><a href="#s13.11">13.11&ensp;The Reading</a></div></nav>
 <h1 id="ch1"><span class="chnum">Chapter 1</span>Two Kinds of Machine</h1>
 <p><em>Companion to Chapter One. The two machines of the course &mdash; the host, built for latency, and the device, built for throughput &mdash; and why the second is not a faster version of the first; a cost model in which the two change places exactly once; how graphics processors came to be programmed without disguise, from textures and triangles through Brook to CUDA; the kernel, a function written for one thread and executed by many, with the first of them written out, launched, traced and billed; and the thesis of the course, stated and shown once on each of its two workloads.</em></p>
 <h2 id="s1.1">1.1&ensp;Part One &mdash; A Machine for Latency, a Machine for Throughput</h2>
@@ -8359,7 +8359,955 @@ Self CUDA time total: 11.666ms</code></pre>
 <li>
 <p>XLA&rsquo;s own page, its introduction; vLLM&rsquo;s page on profiling. Through the relay.</p>
 </li></ul>
-<div class="colophon">Edition v0.13.0. Reflowable edition, generated from the LaTeX source
+<h1 id="ch13"><span class="chnum">Chapter 13</span>Many Looms</h1>
+<p><em>Companion to Chapter Thirteen. What joins one device to another, by each maker&rsquo;s own figure; the collective operations and the library that performs them; an all-reduce walked move by move round a ring, and its bill; the collective&rsquo;s home use, the gradients of data-parallel training, sent in buckets while the backward pass still runs; what tensor parallelism and expert parallelism put on the wire at inference; and what a one-sided write asks of the receiver beforehand.</em></p>
+<p>In quotations from papers their citations are omitted without mark. Documentation pages were read through a tool that relays a page in exact fragments. No figure for a card or a link is this volume&rsquo;s: each is quoted from its maker, for the system its maker names.</p>
+<h2 id="s13.1">13.1&ensp;Part One &mdash; The Links</h2>
+<p></p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Link</th><th>Joins</th><th>Its maker&rsquo;s words</th><th>For</th></tr></thead><tbody><tr><td>PCI Express, &ldquo;Gen 5 x16&rdquo;</td><td>the card and the host</td><td>&ldquo;128 GB/sec total bandwidth (64 GB/sec in each direction)&rdquo;</td><td>H100</td></tr><tr><td>NVLink, fourth generation</td><td>card and card, directly or through a switch</td><td>&ldquo;H100 includes 18 fourth-generation NVLink links to provide 900 GB/sec total bandwidth&rdquo;; one link, &ldquo;25 GB/sec effective bandwidth in each direction&rdquo;</td><td>H100</td></tr><tr><td>The same, in a server&rsquo;s manual</td><td>the eight cards of one server</td><td>&ldquo;4 x 4th generation NVLinks that provide 900 GB/s GPU-to-GPU bandwidth&rdquo;</td><td>DGX H100/H200</td></tr><tr><td>InfiniBand, as fitted</td><td>one server and the next</td><td>&ldquo;8 x NVIDIA ConnectX-7 Single Port InfiniBand Cards&rdquo;; &ldquo;Up to 400Gbps&rdquo;</td><td>DGX H100/H200</td></tr><tr><td>The card&rsquo;s own memory</td><td>its memory and its arithmetic</td><td>&ldquo;GPU Memory Bandwidth 3.35TB/s&rdquo;</td><td>H100 SXM</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-13.1">Exhibit 13.1</span>.</strong> The links, each as NVIDIA prints it (its article on the Hopper architecture of March 2022, which calls its figures preliminary; its product pages; the DGX H100/H200 user guide). The 900 is one card&rsquo;s eighteen links, both directions; the 25 for one link was found in the article of 2022 alone. No page read divides it by direction except by the link, says how a card&rsquo;s eighteen links are shared among its seven neighbours, or gives a rate between one pair of cards. By this volume&rsquo;s division: 900 over 128 is 7.03, where the article says &ldquo;7x&rdquo;; the card&rsquo;s memory bandwidth is 7.4 times $18 \times 25$&nbsp;GB/s, a product that no page prints and that is no limit (Remark&nbsp;<a class="xref" href="#rem:ch13-busbw">13.1</a>); a network card of 400 gigabits is 50 gigabytes a second (lab&nbsp;13b).</p>
+<div class="thm defn" id="rem:ch13-busbw"><span class="thmhead">Remark 13.1 (A benchmark&rsquo;s figure is not a link&rsquo;s).</span> 
+<p>NCCL&rsquo;s repository prints, for an all-reduce of an 8&nbsp;GB message on eight H100s in one node, a &ldquo;Bus BW&rdquo; of 483&nbsp;GB/s. That figure is the size over the measured time multiplied by $2(n-1)/n$ (Box&nbsp;<a class="xref" href="#box-13.2">13.2</a>); it is no link&rsquo;s rate, and it is larger than $18 \times 25$. No source read says why; NCCL names a method, NVLS, that this volume takes to reduce in the switch. This volume therefore gives no floor on the time of an all-reduce from the links&rsquo; printed rates.</p>
+</div>
+<h2 id="s13.2">13.2&ensp;Part Two &mdash; The Collective</h2>
+<p></p>
+<div class="thm defn" id="def:ch13-allreduce"><span class="thmhead">Definition 13.2 (Rank; collective; all-reduce).</span> 
+<p>A <em>rank</em> is one participant in a group that communicates: here a device with the process that drives it, numbered from zero. A <em>collective operation</em> is one in which all the ranks of a group take part. NCCL&rsquo;s definition of the chief one: &ldquo;In a sum allreduce operation between k ranks, each rank will provide an array in of N values, and receive identical results in array out of N values, where out[i] = in0[i]+in1[i]+...+in(k-1)[i].&rdquo; MPI&rsquo;s: &ldquo;a variant of the reduce operations where the result is returned to all MPI processes in a group&rdquo;. PyTorch&rsquo;s: &ldquo;Reduces the tensor data across all machines in a way that all get the final result.&rdquo;</p>
+</div>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Collective</th><th>Each rank gives</th><th>Each rank ends with</th></tr></thead><tbody><tr><td>Reduce</td><td>an array</td><td>the root alone: the sum</td></tr><tr><td>Broadcast</td><td>the root alone: an array</td><td>a copy</td></tr><tr><td>All-reduce</td><td>an array</td><td>the sum</td></tr><tr><td>All-gather</td><td>a piece</td><td>all the pieces, end to end</td></tr><tr><td>Reduce-scatter</td><td>an array</td><td>one piece of the sum, a different piece to each</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-13.2">Exhibit 13.2</span>.</strong> The five collectives of NCCL&rsquo;s documentation (version 2.32.3). <em>Gather</em> and <em>scatter</em> here are not Chapter&nbsp;5&rsquo;s and Chapter&nbsp;6&rsquo;s, which were of one kernel and an array of indices. Two equivalences, in the documentation&rsquo;s words: &ldquo;A Reduce, followed by a Broadcast, is equivalent to the AllReduce operation&rdquo;; &ldquo;Executing ReduceScatter, followed by AllGather, is equivalent to the AllReduce operation.&rdquo;</p>
+<p><strong class="parahead">A collective is a kernel.</strong>&ensp; NCCL &ldquo;implements each collective in a single kernel handling both communication and computation operations&rdquo;; the call &ldquo;returns when the operation has been effectively enqueued to the given stream&rdquo;; and &ldquo;a NCCL kernel will wait (and potentially block the CUDA device) until all ranks in the communicator launch their NCCL kernel&rdquo;. Its home use, in NVIDIA&rsquo;s sentence: &ldquo;the AllReduce collective is heavily used for neural network training&rdquo;. It names its methods (Ring, Tree, CollnetChain, CollnetDirect, NVLS, NVLSTree, PAT) and describes none; it chooses &ldquo;based on the node topology and architecture&rdquo;. Which it uses on a given machine is stated by no source read. Of two of the seven it says &ldquo;NVLS and NVLSTree enable NVLink SHARP offload&rdquo;, which this volume takes to be what NVIDIA&rsquo;s article on the card calls &ldquo;NVIDIA SHARP in-network reductions&rdquo;: the switch does part of the adding, which is not point to point. Beside the five of Exhibit&nbsp;<a class="xref" href="#exh-13.2">13.2</a> the same page defines a sixth that Part Five needs, the <em>all-to-all</em>: &ldquo;each rank provides an input buffer of size k*N values, where the j-th chunk of N values is sent to destination rank j.&rdquo;</p>
+<h2 id="s13.3">13.3&ensp;Part Three &mdash; The Ring, Walked</h2>
+<p></p>
+<div class="box tracebox"><div class="boxtitle">Trace — <span id="box-13.1">Box 13.1</span>: an all-reduce round a ring of four</div>
+<p>Devices 0 to 3 stand in a ring, each sending only to the next; each array is cut in four pieces, 0 to 3 (the paper&rsquo;s <em>segments</em>, NCCL&rsquo;s <em>chunks</em>; both words are spoken for in this volume). The first half, the reduce-scatter, is Patarasuk and Yuan&rsquo;s rule (&ldquo;process $p_{F(i)}$ sends segment $\mathrm{SEG}_{(i-1) \bmod N}$ to $p_{F((i+1) \bmod N)}$&rdquo;, then the piece just computed); the second half, the all-gather, is this volume&rsquo;s, the plainest that will do: each device passes on the finished piece it most lately received. The table is lab&nbsp;13a&rsquo;s walk.</p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Move</th><th>0 sends to 1</th><th>1 sends to 2</th><th>2 sends to 3</th><th>3 sends to 0</th></tr></thead><tbody><tr><td>Reduce-scatter, 1</td><td>piece 3</td><td>piece 0</td><td>piece 1</td><td>piece 2</td></tr><tr><td>Reduce-scatter, 2</td><td>piece 2</td><td>piece 3</td><td>piece 0</td><td>piece 1</td></tr><tr><td>Reduce-scatter, 3</td><td>piece 1</td><td>piece 2</td><td>piece 3</td><td>piece 0</td></tr><tr><td>All-gather, 1</td><td>piece 0</td><td>piece 1</td><td>piece 2</td><td>piece 3</td></tr><tr><td>All-gather, 2</td><td>piece 3</td><td>piece 0</td><td>piece 1</td><td>piece 2</td></tr><tr><td>All-gather, 3</td><td>piece 2</td><td>piece 3</td><td>piece 0</td><td>piece 1</td></tr></tbody></table></div>
+<p>In the first half the receiver adds what arrives into its own piece of that number: a sum of two, then of three, then of four. After three moves device $i$ holds piece $i$ finished and no other. In the second half nothing is added; the receiver writes the finished piece over its own. After three more every device holds all four.</p>
+</div>
+<figure class="exhibit"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="430.154" height="110.974" viewBox="0 0 430.154 110.974">
+<defs>
+<g>
+<g id="e13-glyph-0-0">
+<path d="M 2.78125 -5.140625 L 2.78125 -3.25 C 2.53125 -3.5 2.234375 -3.6875 1.8125 -3.6875 C 0.921875 -3.6875 0.390625 -2.890625 0.390625 -1.78125 C 0.390625 -0.65625 0.875 0.078125 1.75 0.078125 C 2.203125 0.078125 2.5625 -0.140625 2.796875 -0.5 L 2.859375 0 L 3.40625 0 L 3.40625 -5.0625 Z M 1.890625 -0.421875 C 1.375 -0.421875 1.0625 -0.84375 1.0625 -1.796875 C 1.0625 -2.734375 1.40625 -3.1875 1.9375 -3.1875 C 2.296875 -3.1875 2.546875 -3 2.78125 -2.71875 L 2.78125 -0.953125 C 2.53125 -0.609375 2.296875 -0.421875 1.890625 -0.421875 Z M 1.890625 -0.421875 "/>
+</g>
+<g id="e13-glyph-0-1">
+<path d="M 3.375 -1.90625 C 3.375 -3.015625 2.859375 -3.6875 1.890625 -3.6875 C 0.953125 -3.6875 0.390625 -2.890625 0.390625 -1.765625 C 0.390625 -0.625 0.984375 0.078125 1.984375 0.078125 C 2.484375 0.078125 2.890625 -0.09375 3.25 -0.375 L 2.96875 -0.75 C 2.65625 -0.53125 2.390625 -0.4375 2.03125 -0.4375 C 1.515625 -0.4375 1.125 -0.75 1.0625 -1.59375 L 3.359375 -1.59375 C 3.359375 -1.671875 3.375 -1.78125 3.375 -1.90625 Z M 2.75 -2.046875 L 1.0625 -2.046875 C 1.109375 -2.859375 1.421875 -3.1875 1.90625 -3.1875 C 2.46875 -3.1875 2.75 -2.796875 2.75 -2.09375 Z M 2.75 -2.046875 "/>
+</g>
+<g id="e13-glyph-0-2">
+<path d="M 3.296875 -3.609375 L 2.640625 -3.609375 L 1.703125 -0.5625 L 0.75 -3.609375 L 0.0625 -3.609375 L 1.3125 0 L 2.078125 0 Z M 3.296875 -3.609375 "/>
+</g>
+<g id="e13-glyph-0-3">
+<path d="M 0.9375 -5.34375 C 0.671875 -5.34375 0.5 -5.15625 0.5 -4.90625 C 0.5 -4.671875 0.671875 -4.484375 0.9375 -4.484375 C 1.203125 -4.484375 1.375 -4.671875 1.375 -4.90625 C 1.375 -5.15625 1.203125 -5.34375 0.9375 -5.34375 Z M 1.265625 -3.609375 L 0.625 -3.609375 L 0.625 0 L 1.265625 0 Z M 1.265625 -3.609375 "/>
+</g>
+<g id="e13-glyph-0-4">
+<path d="M 1.96875 -3.6875 C 0.984375 -3.6875 0.390625 -2.921875 0.390625 -1.765625 C 0.390625 -0.609375 1 0.078125 1.96875 0.078125 C 2.375 0.078125 2.75 -0.0625 3.0625 -0.3125 L 2.78125 -0.71875 C 2.5 -0.546875 2.296875 -0.453125 1.984375 -0.453125 C 1.421875 -0.453125 1.0625 -0.84375 1.0625 -1.78125 C 1.0625 -2.71875 1.421875 -3.171875 1.984375 -3.171875 C 2.296875 -3.171875 2.515625 -3.078125 2.765625 -2.90625 L 3.0625 -3.296875 C 2.734375 -3.578125 2.390625 -3.6875 1.96875 -3.6875 Z M 1.96875 -3.6875 "/>
+</g>
+<g id="e13-glyph-0-5">
+<path d="M 1.921875 -4.796875 C 0.890625 -4.796875 0.390625 -3.953125 0.390625 -2.359375 C 0.390625 -0.765625 0.890625 0.078125 1.921875 0.078125 C 2.9375 0.078125 3.453125 -0.765625 3.453125 -2.359375 C 3.453125 -3.953125 2.9375 -4.796875 1.921875 -4.796875 Z M 1.921875 -4.296875 C 2.484375 -4.296875 2.796875 -3.78125 2.796875 -2.359375 C 2.796875 -0.9375 2.484375 -0.421875 1.921875 -0.421875 C 1.34375 -0.421875 1.046875 -0.9375 1.046875 -2.359375 C 1.046875 -3.78125 1.34375 -4.296875 1.921875 -4.296875 Z M 1.921875 -4.296875 "/>
+</g>
+<g id="e13-glyph-0-6">
+<path d="M 2.515625 -0.5 L 2.515625 -4.71875 L 1.96875 -4.71875 L 0.546875 -3.84375 L 0.828125 -3.390625 L 1.890625 -4.046875 L 1.890625 -0.5 L 0.734375 -0.5 L 0.734375 0 L 3.484375 0 L 3.484375 -0.5 Z M 2.515625 -0.5 "/>
+</g>
+<g id="e13-glyph-0-7">
+<path d="M 1.765625 -4.796875 C 1.109375 -4.796875 0.671875 -4.5625 0.3125 -4.109375 L 0.734375 -3.78125 C 1.03125 -4.125 1.28125 -4.28125 1.734375 -4.28125 C 2.25 -4.28125 2.546875 -3.96875 2.546875 -3.453125 C 2.546875 -2.703125 2.15625 -2.1875 0.40625 -0.5 L 0.40625 0 L 3.25 0 L 3.3125 -0.53125 L 1.125 -0.53125 C 2.65625 -1.9375 3.203125 -2.625 3.203125 -3.484375 C 3.203125 -4.21875 2.671875 -4.796875 1.765625 -4.796875 Z M 1.765625 -4.796875 "/>
+</g>
+<g id="e13-glyph-0-8">
+<path d="M 1.71875 -4.796875 C 1.21875 -4.796875 0.75 -4.625 0.34375 -4.25 L 0.6875 -3.859375 C 1 -4.15625 1.28125 -4.296875 1.6875 -4.296875 C 2.171875 -4.296875 2.546875 -4.03125 2.546875 -3.53125 C 2.546875 -2.984375 2.125 -2.71875 1.671875 -2.71875 L 1.390625 -2.71875 L 1.328125 -2.234375 L 1.71875 -2.234375 C 2.265625 -2.234375 2.671875 -2.015625 2.671875 -1.359375 C 2.671875 -0.78125 2.296875 -0.4375 1.65625 -0.4375 C 1.265625 -0.4375 0.890625 -0.578125 0.609375 -0.890625 L 0.203125 -0.546875 C 0.5625 -0.109375 1.125 0.078125 1.671875 0.078125 C 2.671875 0.078125 3.328125 -0.546875 3.328125 -1.359375 C 3.328125 -2.078125 2.8125 -2.484375 2.25 -2.515625 C 2.765625 -2.640625 3.1875 -3.03125 3.1875 -3.609375 C 3.1875 -4.25 2.625 -4.796875 1.71875 -4.796875 Z M 1.71875 -4.796875 "/>
+</g>
+<g id="e13-glyph-0-9">
+<path d="M 2.234375 -0.578125 C 2.046875 -0.484375 1.90625 -0.4375 1.75 -0.4375 C 1.4375 -0.4375 1.328125 -0.609375 1.328125 -0.96875 L 1.328125 -3.125 L 2.109375 -3.125 L 2.171875 -3.609375 L 1.328125 -3.609375 L 1.328125 -4.5 L 0.6875 -4.421875 L 0.6875 -3.609375 L 0.0625 -3.609375 L 0.0625 -3.125 L 0.6875 -3.125 L 0.6875 -0.9375 C 0.6875 -0.28125 1.046875 0.078125 1.65625 0.078125 C 1.96875 0.078125 2.234375 0 2.46875 -0.171875 Z M 2.234375 -0.578125 "/>
+</g>
+<g id="e13-glyph-0-10">
+<path d="M 2.328125 -3.6875 C 1.875 -3.6875 1.515625 -3.46875 1.265625 -3.109375 L 1.265625 -5.125 L 0.625 -5.046875 L 0.625 0 L 1.265625 0 L 1.265625 -2.5625 C 1.5 -2.9375 1.78125 -3.203125 2.171875 -3.203125 C 2.515625 -3.203125 2.75 -3.03125 2.75 -2.5 L 2.75 0 L 3.375 0 L 3.375 -2.59375 C 3.375 -3.265625 2.984375 -3.6875 2.328125 -3.6875 Z M 2.328125 -3.6875 "/>
+</g>
+<g id="e13-glyph-0-11">
+<path d="M 1.625 -3.6875 C 0.890625 -3.6875 0.328125 -3.265625 0.328125 -2.703125 C 0.328125 -2.1875 0.640625 -1.859375 1.421875 -1.65625 C 2.109375 -1.46875 2.296875 -1.328125 2.296875 -0.96875 C 2.296875 -0.625 1.984375 -0.421875 1.515625 -0.421875 C 1.125 -0.421875 0.796875 -0.546875 0.5 -0.765625 L 0.171875 -0.390625 C 0.484375 -0.109375 0.921875 0.078125 1.53125 0.078125 C 2.265625 0.078125 2.953125 -0.265625 2.953125 -1.015625 C 2.953125 -1.640625 2.515625 -1.9375 1.765625 -2.140625 C 1.171875 -2.28125 0.984375 -2.421875 0.984375 -2.71875 C 0.984375 -3 1.234375 -3.1875 1.65625 -3.1875 C 1.984375 -3.1875 2.265625 -3.09375 2.59375 -2.875 L 2.859375 -3.28125 C 2.515625 -3.53125 2.140625 -3.6875 1.625 -3.6875 Z M 1.625 -3.6875 "/>
+</g>
+<g id="e13-glyph-0-12">
+<path d="M 3.046875 -0.84375 L 3.046875 -2.484375 C 3.046875 -3.25 2.65625 -3.6875 1.78125 -3.6875 C 1.375 -3.6875 0.984375 -3.609375 0.53125 -3.4375 L 0.6875 -2.984375 C 1.0625 -3.109375 1.390625 -3.171875 1.65625 -3.171875 C 2.15625 -3.171875 2.421875 -2.984375 2.421875 -2.46875 L 2.421875 -2.203125 L 1.859375 -2.203125 C 0.859375 -2.203125 0.28125 -1.78125 0.28125 -1 C 0.28125 -0.359375 0.703125 0.078125 1.421875 0.078125 C 1.859375 0.078125 2.25 -0.078125 2.5 -0.453125 C 2.609375 -0.109375 2.84375 0.046875 3.203125 0.078125 L 3.34375 -0.359375 C 3.15625 -0.421875 3.046875 -0.53125 3.046875 -0.84375 Z M 1.5625 -0.390625 C 1.15625 -0.390625 0.9375 -0.609375 0.9375 -1.046875 C 0.9375 -1.53125 1.28125 -1.78125 1.9375 -1.78125 L 2.421875 -1.78125 L 2.421875 -0.953125 C 2.203125 -0.578125 1.9375 -0.390625 1.5625 -0.390625 Z M 1.5625 -0.390625 "/>
+</g>
+<g id="e13-glyph-0-13">
+<path d="M 2.203125 -3.6875 C 1.765625 -3.6875 1.421875 -3.421875 1.234375 -2.875 L 1.171875 -3.609375 L 0.625 -3.609375 L 0.625 0 L 1.265625 0 L 1.265625 -2.0625 C 1.40625 -2.75 1.671875 -3.078125 2.125 -3.078125 C 2.25 -3.078125 2.328125 -3.0625 2.4375 -3.03125 L 2.546875 -3.640625 C 2.4375 -3.671875 2.3125 -3.6875 2.203125 -3.6875 Z M 2.203125 -3.6875 "/>
+</g>
+<g id="e13-glyph-0-14">
+<path d="M 4.25 -3.6875 C 3.765625 -3.6875 3.4375 -3.421875 3.171875 -3.03125 C 3.03125 -3.453125 2.703125 -3.6875 2.265625 -3.6875 C 1.796875 -3.6875 1.46875 -3.4375 1.21875 -3.078125 L 1.171875 -3.609375 L 0.625 -3.609375 L 0.625 0 L 1.265625 0 L 1.265625 -2.5625 C 1.5 -2.9375 1.71875 -3.203125 2.109375 -3.203125 C 2.375 -3.203125 2.609375 -3.03125 2.609375 -2.5 L 2.609375 0 L 3.25 0 L 3.25 -2.5625 C 3.484375 -2.9375 3.703125 -3.203125 4.09375 -3.203125 C 4.359375 -3.203125 4.59375 -3.03125 4.59375 -2.5 L 4.59375 0 L 5.234375 0 L 5.234375 -2.59375 C 5.234375 -3.265625 4.84375 -3.6875 4.25 -3.6875 Z M 4.25 -3.6875 "/>
+</g>
+<g id="e13-glyph-0-15">
+<path d="M 2 -3.6875 C 0.984375 -3.6875 0.390625 -2.921875 0.390625 -1.796875 C 0.390625 -0.65625 0.96875 0.078125 2 0.078125 C 3.015625 0.078125 3.609375 -0.6875 3.609375 -1.8125 C 3.609375 -2.953125 3.03125 -3.6875 2 -3.6875 Z M 2 -3.1875 C 2.59375 -3.1875 2.921875 -2.75 2.921875 -1.8125 C 2.921875 -0.859375 2.59375 -0.421875 2 -0.421875 C 1.390625 -0.421875 1.0625 -0.859375 1.0625 -1.796875 C 1.0625 -2.75 1.40625 -3.1875 2 -3.1875 Z M 2 -3.1875 "/>
+</g>
+<g id="e13-glyph-0-16">
+<path d="M 3.5 -1.625 L 2.90625 -1.625 L 2.90625 -2.9375 L 2.359375 -2.9375 L 2.296875 -1.625 L 1 -1.625 L 2.234375 -4.578125 L 1.71875 -4.796875 L 0.328125 -1.578125 L 0.328125 -1.125 L 2.296875 -1.125 L 2.296875 0 L 2.90625 0 L 2.90625 -1.125 L 3.5 -1.125 Z M 3.5 -1.625 "/>
+</g>
+<g id="e13-glyph-0-17">
+<path d="M 3.203125 -4.71875 L 0.65625 -4.71875 L 0.65625 -2.34375 L 1.15625 -2.34375 C 1.421875 -2.4375 1.59375 -2.5 1.875 -2.5 C 2.328125 -2.5 2.703125 -2.25 2.703125 -1.515625 C 2.703125 -0.8125 2.328125 -0.4375 1.71875 -0.4375 C 1.328125 -0.4375 1 -0.578125 0.71875 -0.859375 L 0.34375 -0.5 C 0.703125 -0.140625 1.15625 0.078125 1.734375 0.078125 C 2.71875 0.078125 3.359375 -0.546875 3.359375 -1.5 C 3.359375 -2.4375 2.828125 -2.984375 2.0625 -2.984375 C 1.78125 -2.984375 1.546875 -2.9375 1.265625 -2.78125 L 1.265625 -4.21875 L 3.109375 -4.21875 Z M 3.203125 -4.71875 "/>
+</g>
+<g id="e13-glyph-0-18">
+<path d="M 2.171875 -3.078125 C 1.734375 -3.078125 1.375 -2.890625 1.0625 -2.46875 C 1.09375 -3.59375 1.5 -4.296875 2.1875 -4.296875 C 2.4375 -4.296875 2.6875 -4.234375 2.890625 -4.09375 L 3.140625 -4.515625 C 2.875 -4.6875 2.5625 -4.796875 2.203125 -4.796875 C 1.09375 -4.796875 0.4375 -3.78125 0.4375 -2.21875 C 0.4375 -0.828125 0.859375 0.078125 2 0.078125 C 2.8125 0.078125 3.484375 -0.546875 3.484375 -1.59375 C 3.484375 -2.59375 2.875 -3.078125 2.171875 -3.078125 Z M 2 -0.421875 C 1.375 -0.421875 1.09375 -0.890625 1.078125 -1.9375 C 1.3125 -2.328125 1.65625 -2.578125 2.0625 -2.578125 C 2.515625 -2.578125 2.84375 -2.328125 2.84375 -1.5625 C 2.84375 -0.859375 2.546875 -0.421875 2 -0.421875 Z M 2 -0.421875 "/>
+</g>
+<g id="e13-glyph-0-19">
+<path d="M 3.3125 -3.609375 L 2.671875 -3.609375 L 2.671875 -1.03125 C 2.453125 -0.671875 2.15625 -0.40625 1.765625 -0.40625 C 1.375 -0.40625 1.21875 -0.59375 1.21875 -1.09375 L 1.21875 -3.609375 L 0.59375 -3.609375 L 0.59375 -1.015625 C 0.59375 -0.3125 0.96875 0.078125 1.59375 0.078125 C 2.109375 0.078125 2.4375 -0.125 2.71875 -0.5625 L 2.765625 0 L 3.3125 0 Z M 3.3125 -3.609375 "/>
+</g>
+<g id="e13-glyph-0-20">
+<path d="M 0.40625 -1.875 L 2.34375 -1.875 L 2.34375 -2.40625 L 0.40625 -2.40625 Z M 0.40625 -1.875 "/>
+</g>
+<g id="e13-glyph-0-21">
+<path d="M 1.34375 0.078125 C 1.53125 0.078125 1.703125 0.03125 1.84375 -0.046875 L 1.671875 -0.484375 C 1.609375 -0.453125 1.53125 -0.4375 1.4375 -0.4375 C 1.28125 -0.4375 1.21875 -0.53125 1.21875 -0.71875 L 1.21875 -5.140625 L 0.59375 -5.0625 L 0.59375 -0.71875 C 0.59375 -0.203125 0.890625 0.078125 1.34375 0.078125 Z M 1.34375 0.078125 "/>
+</g>
+<g id="e13-glyph-0-22">
+<path d="M 3.375 -4.015625 C 2.953125 -3.8125 2.625 -3.671875 1.71875 -3.6875 C 0.9375 -3.6875 0.328125 -3.171875 0.328125 -2.421875 C 0.328125 -1.96875 0.53125 -1.65625 0.9375 -1.4375 C 0.6875 -1.265625 0.546875 -1.03125 0.546875 -0.796875 C 0.546875 -0.4375 0.828125 -0.109375 1.484375 -0.109375 L 2.046875 -0.109375 C 2.5 -0.109375 2.765625 0.0625 2.765625 0.40625 C 2.765625 0.765625 2.5 0.96875 1.71875 0.96875 C 0.921875 0.96875 0.734375 0.765625 0.734375 0.359375 L 0.171875 0.359375 C 0.171875 1.09375 0.546875 1.453125 1.71875 1.453125 C 2.828125 1.453125 3.40625 1.0625 3.40625 0.359375 C 3.40625 -0.21875 2.921875 -0.640625 2.171875 -0.640625 L 1.59375 -0.640625 C 1.234375 -0.640625 1.125 -0.765625 1.125 -0.9375 C 1.125 -1.0625 1.203125 -1.1875 1.3125 -1.265625 C 1.453125 -1.21875 1.59375 -1.203125 1.765625 -1.203125 C 2.625 -1.203125 3.140625 -1.71875 3.140625 -2.421875 C 3.140625 -2.84375 2.921875 -3.140625 2.5 -3.328125 C 2.921875 -3.328125 3.25 -3.34375 3.5625 -3.4375 Z M 1.71875 -3.234375 C 2.234375 -3.234375 2.5 -2.96875 2.5 -2.4375 C 2.5 -1.921875 2.234375 -1.609375 1.734375 -1.609375 C 1.25 -1.609375 0.984375 -1.953125 0.984375 -2.421875 C 0.984375 -2.90625 1.234375 -3.234375 1.71875 -3.234375 Z M 1.71875 -3.234375 "/>
+</g>
+<g id="e13-glyph-1-0">
+<path d="M 2.828125 -0.5625 L 2.828125 -5.3125 L 2.203125 -5.3125 L 0.609375 -4.328125 L 0.921875 -3.828125 L 2.125 -4.546875 L 2.125 -0.5625 L 0.828125 -0.5625 L 0.828125 0 L 3.921875 0 L 3.921875 -0.5625 Z M 2.828125 -0.5625 "/>
+</g>
+<g id="e13-glyph-1-1">
+<path d="M 1.984375 -5.40625 C 1.25 -5.40625 0.765625 -5.140625 0.34375 -4.625 L 0.828125 -4.25 C 1.15625 -4.640625 1.4375 -4.8125 1.953125 -4.8125 C 2.53125 -4.8125 2.875 -4.453125 2.875 -3.875 C 2.875 -3.046875 2.421875 -2.453125 0.453125 -0.5625 L 0.453125 0 L 3.65625 0 L 3.734375 -0.59375 L 1.265625 -0.59375 C 3 -2.171875 3.609375 -2.953125 3.609375 -3.90625 C 3.609375 -4.75 3.015625 -5.40625 1.984375 -5.40625 Z M 1.984375 -5.40625 "/>
+</g>
+<g id="e13-glyph-1-2">
+<path d="M 1.9375 -5.40625 C 1.375 -5.40625 0.84375 -5.203125 0.390625 -4.78125 L 0.78125 -4.359375 C 1.125 -4.671875 1.4375 -4.84375 1.890625 -4.84375 C 2.4375 -4.84375 2.875 -4.53125 2.875 -3.96875 C 2.875 -3.34375 2.390625 -3.0625 1.890625 -3.0625 L 1.578125 -3.0625 L 1.484375 -2.515625 L 1.9375 -2.515625 C 2.5625 -2.515625 3.015625 -2.265625 3.015625 -1.53125 C 3.015625 -0.890625 2.578125 -0.484375 1.859375 -0.484375 C 1.4375 -0.484375 1 -0.65625 0.671875 -1 L 0.234375 -0.625 C 0.640625 -0.125 1.265625 0.09375 1.890625 0.09375 C 3 0.09375 3.75 -0.609375 3.75 -1.53125 C 3.75 -2.328125 3.15625 -2.796875 2.53125 -2.828125 C 3.125 -2.96875 3.578125 -3.40625 3.578125 -4.0625 C 3.578125 -4.796875 2.953125 -5.40625 1.9375 -5.40625 Z M 1.9375 -5.40625 "/>
+</g>
+<g id="e13-glyph-1-3">
+<path d="M 3.9375 -1.828125 L 3.265625 -1.828125 L 3.265625 -3.3125 L 2.65625 -3.3125 L 2.59375 -1.828125 L 1.125 -1.828125 L 2.515625 -5.15625 L 1.921875 -5.40625 L 0.375 -1.78125 L 0.375 -1.265625 L 2.578125 -1.265625 L 2.578125 0 L 3.265625 0 L 3.265625 -1.265625 L 3.9375 -1.265625 Z M 3.9375 -1.828125 "/>
+</g>
+</g>
+</defs>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-0" x="6.296616" y="53.32625"/>
+<use xlink:href="#e13-glyph-0-1" x="10.332715" y="53.32625"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-2" x="14.019931" y="53.32625"/>
+<use xlink:href="#e13-glyph-0-3" x="17.385627" y="53.32625"/>
+<use xlink:href="#e13-glyph-0-4" x="19.273701" y="53.32625"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-1" x="22.441012" y="53.32625"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-5" x="27.975257" y="53.32625"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-0" x="6.296616" y="70.300865"/>
+<use xlink:href="#e13-glyph-0-1" x="10.332715" y="70.300865"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-2" x="14.019931" y="70.300865"/>
+<use xlink:href="#e13-glyph-0-3" x="17.385627" y="70.300865"/>
+<use xlink:href="#e13-glyph-0-4" x="19.273701" y="70.300865"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-1" x="22.441012" y="70.300865"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-6" x="27.975257" y="70.300865"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-0" x="6.296616" y="87.27548"/>
+<use xlink:href="#e13-glyph-0-1" x="10.332715" y="87.27548"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-2" x="14.019931" y="87.27548"/>
+<use xlink:href="#e13-glyph-0-3" x="17.385627" y="87.27548"/>
+<use xlink:href="#e13-glyph-0-4" x="19.273701" y="87.27548"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-1" x="22.441012" y="87.27548"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-7" x="27.975257" y="87.27548"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-0" x="6.296616" y="104.250096"/>
+<use xlink:href="#e13-glyph-0-1" x="10.332715" y="104.250096"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-2" x="14.019931" y="104.250096"/>
+<use xlink:href="#e13-glyph-0-3" x="17.385627" y="104.250096"/>
+<use xlink:href="#e13-glyph-0-4" x="19.273701" y="104.250096"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-1" x="22.441012" y="104.250096"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-8" x="27.975257" y="104.250096"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-9" x="50.406863" y="34.807671"/>
+<use xlink:href="#e13-glyph-0-10" x="52.876408" y="34.807671"/>
+<use xlink:href="#e13-glyph-0-1" x="56.837258" y="34.807671"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-11" x="62.371502" y="34.807671"/>
+<use xlink:href="#e13-glyph-0-9" x="65.566177" y="34.807671"/>
+<use xlink:href="#e13-glyph-0-12" x="68.035723" y="34.807671"/>
+<use xlink:href="#e13-glyph-0-13" x="71.722939" y="34.807671"/>
+<use xlink:href="#e13-glyph-0-9" x="74.342983" y="34.807671"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M -5.669847 -5.671263 L 5.668815 -5.671263 L 5.668815 5.671314 L -5.669847 5.671314 Z M -5.669847 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="44.480518" y="53.367169"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 5.668815 -5.671263 L 17.007478 -5.671263 L 17.007478 5.671314 L 5.668815 5.671314 Z M 5.668815 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="55.797261" y="53.367169"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 17.007478 -5.671263 L 28.346141 -5.671263 L 28.346141 5.671314 L 17.007478 5.671314 Z M 17.007478 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="67.113006" y="53.367169"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 28.346141 -5.671263 L 39.684803 -5.671263 L 39.684803 5.671314 L 28.346141 5.671314 Z M 28.346141 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="78.429749" y="53.367169"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M -5.669847 -22.6773 L 5.668815 -22.6773 L 5.668815 -11.338637 L -5.669847 -11.338637 Z M -5.669847 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="44.480518" y="70.341785"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 5.668815 -22.6773 L 17.007478 -22.6773 L 17.007478 -11.338637 L 5.668815 -11.338637 Z M 5.668815 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="55.797261" y="70.341785"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 17.007478 -22.6773 L 28.346141 -22.6773 L 28.346141 -11.338637 L 17.007478 -11.338637 Z M 17.007478 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="67.113006" y="70.341785"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 28.346141 -22.6773 L 39.684803 -22.6773 L 39.684803 -11.338637 L 28.346141 -11.338637 Z M 28.346141 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="78.429749" y="70.341785"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M -5.669847 -39.687251 L 5.668815 -39.687251 L 5.668815 -28.348588 L -5.669847 -28.348588 Z M -5.669847 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="44.480518" y="87.3164"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 5.668815 -39.687251 L 17.007478 -39.687251 L 17.007478 -28.348588 L 5.668815 -28.348588 Z M 5.668815 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="55.797261" y="87.3164"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 17.007478 -39.687251 L 28.346141 -39.687251 L 28.346141 -28.348588 L 17.007478 -28.348588 Z M 17.007478 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="67.113006" y="87.3164"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 28.346141 -39.687251 L 39.684803 -39.687251 L 39.684803 -28.348588 L 28.346141 -28.348588 Z M 28.346141 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="78.429749" y="87.3164"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M -5.669847 -56.693288 L 5.668815 -56.693288 L 5.668815 -45.354625 L -5.669847 -45.354625 Z M -5.669847 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="44.480518" y="104.291015"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 5.668815 -56.693288 L 17.007478 -56.693288 L 17.007478 -45.354625 L 5.668815 -45.354625 Z M 5.668815 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="55.797261" y="104.291015"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 17.007478 -56.693288 L 28.346141 -56.693288 L 28.346141 -45.354625 L 17.007478 -45.354625 Z M 17.007478 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="67.113006" y="104.291015"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 28.346141 -56.693288 L 39.684803 -56.693288 L 39.684803 -45.354625 L 28.346141 -45.354625 Z M 28.346141 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="78.429749" y="104.291015"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-14" x="108.951721" y="34.640001"/>
+<use xlink:href="#e13-glyph-0-15" x="114.76644" y="34.640001"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-2" x="118.727289" y="34.640001"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-1" x="122.065622" y="34.640001"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-6" x="127.599866" y="34.640001"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 51.023466 -5.671263 L 62.362129 -5.671263 L 62.362129 5.671314 L 51.023466 5.671314 Z M 51.023466 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="101.062237" y="53.367169"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 62.362129 -5.671263 L 73.700791 -5.671263 L 73.700791 5.671314 L 62.362129 5.671314 Z M 62.362129 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="112.377982" y="53.367169"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 73.700791 -5.671263 L 85.039454 -5.671263 L 85.039454 5.671314 L 73.700791 5.671314 Z M 73.700791 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-1" x="123.694725" y="53.367169"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 85.039454 -5.671263 L 96.378116 -5.671263 L 96.378116 5.671314 L 85.039454 5.671314 Z M 85.039454 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="135.01047" y="53.367169"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 51.023466 -22.6773 L 62.362129 -22.6773 L 62.362129 -11.338637 L 51.023466 -11.338637 Z M 51.023466 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="101.062237" y="70.341785"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 62.362129 -22.6773 L 73.700791 -22.6773 L 73.700791 -11.338637 L 62.362129 -11.338637 Z M 62.362129 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="112.377982" y="70.341785"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 73.700791 -22.6773 L 85.039454 -22.6773 L 85.039454 -11.338637 L 73.700791 -11.338637 Z M 73.700791 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="123.694725" y="70.341785"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 85.039454 -22.6773 L 96.378116 -22.6773 L 96.378116 -11.338637 L 85.039454 -11.338637 Z M 85.039454 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-1" x="135.01047" y="70.341785"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 51.023466 -39.687251 L 62.362129 -39.687251 L 62.362129 -28.348588 L 51.023466 -28.348588 Z M 51.023466 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-1" x="101.062237" y="87.3164"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 62.362129 -39.687251 L 73.700791 -39.687251 L 73.700791 -28.348588 L 62.362129 -28.348588 Z M 62.362129 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="112.377982" y="87.3164"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 73.700791 -39.687251 L 85.039454 -39.687251 L 85.039454 -28.348588 L 73.700791 -28.348588 Z M 73.700791 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="123.694725" y="87.3164"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 85.039454 -39.687251 L 96.378116 -39.687251 L 96.378116 -28.348588 L 85.039454 -28.348588 Z M 85.039454 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="135.01047" y="87.3164"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 51.023466 -56.693288 L 62.362129 -56.693288 L 62.362129 -45.354625 L 51.023466 -45.354625 Z M 51.023466 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="101.062237" y="104.291015"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 62.362129 -56.693288 L 73.700791 -56.693288 L 73.700791 -45.354625 L 62.362129 -45.354625 Z M 62.362129 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-1" x="112.377982" y="104.291015"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 73.700791 -56.693288 L 85.039454 -56.693288 L 85.039454 -45.354625 L 73.700791 -45.354625 Z M 73.700791 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="123.694725" y="104.291015"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 85.039454 -56.693288 L 96.378116 -56.693288 L 96.378116 -45.354625 L 85.039454 -45.354625 Z M 85.039454 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="135.01047" y="104.291015"/>
+</g>
+<path fill="none" stroke-width="1.19553" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 85.039454 -22.6773 L 85.039454 -11.338637 L 96.378116 -11.338637 L 96.378116 -22.6773 Z M 85.039454 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<path fill="none" stroke-width="1.19553" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 51.023466 -39.687251 L 51.023466 -28.348588 L 62.362129 -28.348588 L 62.362129 -39.687251 Z M 51.023466 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<path fill="none" stroke-width="1.19553" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 62.362129 -56.693288 L 62.362129 -45.354625 L 73.700791 -45.354625 L 73.700791 -56.693288 Z M 62.362129 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<path fill="none" stroke-width="1.19553" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 73.700791 -5.671263 L 73.700791 5.6674 L 85.039454 5.6674 L 85.039454 -5.671263 Z M 73.700791 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-14" x="165.533439" y="34.640001"/>
+<use xlink:href="#e13-glyph-0-15" x="171.348158" y="34.640001"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-2" x="175.309008" y="34.640001"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-1" x="178.647341" y="34.640001"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-7" x="184.181585" y="34.640001"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 107.716779 -5.671263 L 119.055442 -5.671263 L 119.055442 5.671314 L 107.716779 5.671314 Z M 107.716779 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="157.642958" y="53.367169"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 119.055442 -5.671263 L 130.394104 -5.671263 L 130.394104 5.671314 L 119.055442 5.671314 Z M 119.055442 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-2" x="168.959701" y="53.321259"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 130.394104 -5.671263 L 141.732767 -5.671263 L 141.732767 5.671314 L 130.394104 5.671314 Z M 130.394104 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-1" x="180.275446" y="53.367169"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 141.732767 -5.671263 L 153.07143 -5.671263 L 153.07143 5.671314 L 141.732767 5.671314 Z M 141.732767 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="191.592188" y="53.367169"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 107.716779 -22.6773 L 119.055442 -22.6773 L 119.055442 -11.338637 L 107.716779 -11.338637 Z M 107.716779 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="157.642958" y="70.341785"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 119.055442 -22.6773 L 130.394104 -22.6773 L 130.394104 -11.338637 L 119.055442 -11.338637 Z M 119.055442 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="168.959701" y="70.341785"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 130.394104 -22.6773 L 141.732767 -22.6773 L 141.732767 -11.338637 L 130.394104 -11.338637 Z M 130.394104 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-2" x="180.275446" y="70.295875"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 141.732767 -22.6773 L 153.07143 -22.6773 L 153.07143 -11.338637 L 141.732767 -11.338637 Z M 141.732767 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-1" x="191.592188" y="70.341785"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 107.716779 -39.687251 L 119.055442 -39.687251 L 119.055442 -28.348588 L 107.716779 -28.348588 Z M 107.716779 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-1" x="157.642958" y="87.3164"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 119.055442 -39.687251 L 130.394104 -39.687251 L 130.394104 -28.348588 L 119.055442 -28.348588 Z M 119.055442 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="168.959701" y="87.3164"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 130.394104 -39.687251 L 141.732767 -39.687251 L 141.732767 -28.348588 L 130.394104 -28.348588 Z M 130.394104 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="180.275446" y="87.3164"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 141.732767 -39.687251 L 153.07143 -39.687251 L 153.07143 -28.348588 L 141.732767 -28.348588 Z M 141.732767 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-2" x="191.592188" y="87.27049"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 107.716779 -56.693288 L 119.055442 -56.693288 L 119.055442 -45.354625 L 107.716779 -45.354625 Z M 107.716779 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-2" x="157.642958" y="104.245106"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 119.055442 -56.693288 L 130.394104 -56.693288 L 130.394104 -45.354625 L 119.055442 -45.354625 Z M 119.055442 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-1" x="168.959701" y="104.291015"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 130.394104 -56.693288 L 141.732767 -56.693288 L 141.732767 -45.354625 L 130.394104 -45.354625 Z M 130.394104 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="180.275446" y="104.291015"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 141.732767 -56.693288 L 153.07143 -56.693288 L 153.07143 -45.354625 L 141.732767 -45.354625 Z M 141.732767 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="191.592188" y="104.291015"/>
+</g>
+<path fill="none" stroke-width="1.19553" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 130.394104 -22.6773 L 130.394104 -11.338637 L 141.732767 -11.338637 L 141.732767 -22.6773 Z M 130.394104 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<path fill="none" stroke-width="1.19553" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 141.732767 -39.687251 L 141.732767 -28.348588 L 153.07143 -28.348588 L 153.07143 -39.687251 Z M 141.732767 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<path fill="none" stroke-width="1.19553" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 107.716779 -56.693288 L 107.716779 -45.354625 L 119.055442 -45.354625 L 119.055442 -56.693288 Z M 107.716779 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<path fill="none" stroke-width="1.19553" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 119.055442 -5.671263 L 119.055442 5.6674 L 130.394104 5.6674 L 130.394104 -5.671263 Z M 119.055442 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-14" x="222.11416" y="34.640001"/>
+<use xlink:href="#e13-glyph-0-15" x="227.928879" y="34.640001"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-2" x="231.889728" y="34.640001"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-1" x="235.228061" y="34.640001"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-8" x="240.762306" y="34.640001"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 164.410092 -5.671263 L 175.748755 -5.671263 L 175.748755 5.671314 L 164.410092 5.671314 Z M 164.410092 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="214.224676" y="53.367169"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 175.748755 -5.671263 L 187.087418 -5.671263 L 187.087418 5.671314 L 175.748755 5.671314 Z M 175.748755 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-2" x="225.540421" y="53.321259"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 187.087418 -5.671263 L 198.42608 -5.671263 L 198.42608 5.671314 L 187.087418 5.671314 Z M 187.087418 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-1" x="236.857164" y="53.367169"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 198.42608 -5.671263 L 209.764743 -5.671263 L 209.764743 5.671314 L 198.42608 5.671314 Z M 198.42608 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="248.172909" y="53.367169"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 164.410092 -22.6773 L 175.748755 -22.6773 L 175.748755 -11.338637 L 164.410092 -11.338637 Z M 164.410092 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="214.224676" y="70.341785"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 175.748755 -22.6773 L 187.087418 -22.6773 L 187.087418 -11.338637 L 175.748755 -11.338637 Z M 175.748755 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="225.540421" y="70.341785"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 187.087418 -22.6773 L 198.42608 -22.6773 L 198.42608 -11.338637 L 187.087418 -11.338637 Z M 187.087418 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-2" x="236.857164" y="70.295875"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 198.42608 -22.6773 L 209.764743 -22.6773 L 209.764743 -11.338637 L 198.42608 -11.338637 Z M 198.42608 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-1" x="248.172909" y="70.341785"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 164.410092 -39.687251 L 175.748755 -39.687251 L 175.748755 -28.348588 L 164.410092 -28.348588 Z M 164.410092 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-1" x="214.224676" y="87.3164"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 175.748755 -39.687251 L 187.087418 -39.687251 L 187.087418 -28.348588 L 175.748755 -28.348588 Z M 175.748755 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="225.540421" y="87.3164"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 187.087418 -39.687251 L 198.42608 -39.687251 L 198.42608 -28.348588 L 187.087418 -28.348588 Z M 187.087418 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="236.857164" y="87.3164"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 198.42608 -39.687251 L 209.764743 -39.687251 L 209.764743 -28.348588 L 198.42608 -28.348588 Z M 198.42608 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-2" x="248.172909" y="87.27049"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 164.410092 -56.693288 L 175.748755 -56.693288 L 175.748755 -45.354625 L 164.410092 -45.354625 Z M 164.410092 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-2" x="214.224676" y="104.245106"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 175.748755 -56.693288 L 187.087418 -56.693288 L 187.087418 -45.354625 L 175.748755 -45.354625 Z M 175.748755 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-1" x="225.540421" y="104.291015"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 187.087418 -56.693288 L 198.42608 -56.693288 L 198.42608 -45.354625 L 187.087418 -45.354625 Z M 187.087418 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-0" x="236.857164" y="104.291015"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 198.42608 -56.693288 L 209.764743 -56.693288 L 209.764743 -45.354625 L 198.42608 -45.354625 Z M 198.42608 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="248.172909" y="104.291015"/>
+</g>
+<path fill="none" stroke-width="1.19553" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 175.748755 -22.6773 L 175.748755 -11.338637 L 187.087418 -11.338637 L 187.087418 -22.6773 Z M 175.748755 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<path fill="none" stroke-width="1.19553" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 187.087418 -39.687251 L 187.087418 -28.348588 L 198.42608 -28.348588 L 198.42608 -39.687251 Z M 187.087418 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<path fill="none" stroke-width="1.19553" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 198.42608 -56.693288 L 198.42608 -45.354625 L 209.764743 -45.354625 L 209.764743 -56.693288 Z M 198.42608 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<path fill="none" stroke-width="1.19553" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 164.410092 -5.671263 L 164.410092 5.6674 L 175.748755 5.6674 L 175.748755 -5.671263 Z M 164.410092 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-14" x="278.695878" y="34.640001"/>
+<use xlink:href="#e13-glyph-0-15" x="284.510597" y="34.640001"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-2" x="288.471447" y="34.640001"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-1" x="291.80978" y="34.640001"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-16" x="297.344024" y="34.640001"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 221.103406 -5.671263 L 232.442068 -5.671263 L 232.442068 5.671314 L 221.103406 5.671314 Z M 221.103406 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="270.806395" y="53.367169"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 232.442068 -5.671263 L 243.780731 -5.671263 L 243.780731 5.671314 L 232.442068 5.671314 Z M 232.442068 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-2" x="282.12214" y="53.321259"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 243.780731 -5.671263 L 255.119394 -5.671263 L 255.119394 5.671314 L 243.780731 5.671314 Z M 243.780731 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-1" x="293.438883" y="53.367169"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 255.119394 -5.671263 L 266.458056 -5.671263 L 266.458056 5.671314 L 255.119394 5.671314 Z M 255.119394 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="304.754628" y="53.367169"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 221.103406 -22.6773 L 232.442068 -22.6773 L 232.442068 -11.338637 L 221.103406 -11.338637 Z M 221.103406 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="270.806395" y="70.341785"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 232.442068 -22.6773 L 243.780731 -22.6773 L 243.780731 -11.338637 L 232.442068 -11.338637 Z M 232.442068 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="282.12214" y="70.341785"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 243.780731 -22.6773 L 255.119394 -22.6773 L 255.119394 -11.338637 L 243.780731 -11.338637 Z M 243.780731 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-2" x="293.438883" y="70.295875"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 255.119394 -22.6773 L 266.458056 -22.6773 L 266.458056 -11.338637 L 255.119394 -11.338637 Z M 255.119394 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-1" x="304.754628" y="70.341785"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 221.103406 -39.687251 L 232.442068 -39.687251 L 232.442068 -28.348588 L 221.103406 -28.348588 Z M 221.103406 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-1" x="270.806395" y="87.3164"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 232.442068 -39.687251 L 243.780731 -39.687251 L 243.780731 -28.348588 L 232.442068 -28.348588 Z M 232.442068 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="282.12214" y="87.3164"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 243.780731 -39.687251 L 255.119394 -39.687251 L 255.119394 -28.348588 L 243.780731 -28.348588 Z M 243.780731 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="293.438883" y="87.3164"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 255.119394 -39.687251 L 266.458056 -39.687251 L 266.458056 -28.348588 L 255.119394 -28.348588 Z M 255.119394 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-2" x="304.754628" y="87.27049"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 221.103406 -56.693288 L 232.442068 -56.693288 L 232.442068 -45.354625 L 221.103406 -45.354625 Z M 221.103406 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-2" x="270.806395" y="104.245106"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 232.442068 -56.693288 L 243.780731 -56.693288 L 243.780731 -45.354625 L 232.442068 -45.354625 Z M 232.442068 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-1" x="282.12214" y="104.291015"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 243.780731 -56.693288 L 255.119394 -56.693288 L 255.119394 -45.354625 L 243.780731 -45.354625 Z M 243.780731 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="293.438883" y="104.291015"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 255.119394 -56.693288 L 266.458056 -56.693288 L 266.458056 -45.354625 L 255.119394 -45.354625 Z M 255.119394 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="304.754628" y="104.291015"/>
+</g>
+<path fill="none" stroke-width="1.19553" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 221.103406 -22.6773 L 221.103406 -11.338637 L 232.442068 -11.338637 L 232.442068 -22.6773 Z M 221.103406 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<path fill="none" stroke-width="1.19553" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 232.442068 -39.687251 L 232.442068 -28.348588 L 243.780731 -28.348588 L 243.780731 -39.687251 Z M 232.442068 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<path fill="none" stroke-width="1.19553" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 243.780731 -56.693288 L 243.780731 -45.354625 L 255.119394 -45.354625 L 255.119394 -56.693288 Z M 243.780731 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<path fill="none" stroke-width="1.19553" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 255.119394 -5.671263 L 255.119394 5.6674 L 266.458056 5.6674 L 266.458056 -5.671263 Z M 255.119394 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-14" x="335.276599" y="34.640001"/>
+<use xlink:href="#e13-glyph-0-15" x="341.091318" y="34.640001"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-2" x="345.052168" y="34.640001"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-1" x="348.3905" y="34.640001"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-17" x="353.924745" y="34.640001"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 277.796719 -5.671263 L 289.135382 -5.671263 L 289.135382 5.671314 L 277.796719 5.671314 Z M 277.796719 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="327.387115" y="53.367169"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 289.135382 -5.671263 L 300.474044 -5.671263 L 300.474044 5.671314 L 289.135382 5.671314 Z M 289.135382 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-2" x="338.703858" y="53.321259"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 300.474044 -5.671263 L 311.812707 -5.671263 L 311.812707 5.671314 L 300.474044 5.671314 Z M 300.474044 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="350.019603" y="53.367169"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 311.812707 -5.671263 L 323.15137 -5.671263 L 323.15137 5.671314 L 311.812707 5.671314 Z M 311.812707 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="361.336346" y="53.367169"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 277.796719 -22.6773 L 289.135382 -22.6773 L 289.135382 -11.338637 L 277.796719 -11.338637 Z M 277.796719 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="327.387115" y="70.341785"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 289.135382 -22.6773 L 300.474044 -22.6773 L 300.474044 -11.338637 L 289.135382 -11.338637 Z M 289.135382 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="338.703858" y="70.341785"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 300.474044 -22.6773 L 311.812707 -22.6773 L 311.812707 -11.338637 L 300.474044 -11.338637 Z M 300.474044 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-2" x="350.019603" y="70.295875"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 311.812707 -22.6773 L 323.15137 -22.6773 L 323.15137 -11.338637 L 311.812707 -11.338637 Z M 311.812707 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="361.336346" y="70.341785"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 277.796719 -39.687251 L 289.135382 -39.687251 L 289.135382 -28.348588 L 277.796719 -28.348588 Z M 277.796719 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="327.387115" y="87.3164"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 289.135382 -39.687251 L 300.474044 -39.687251 L 300.474044 -28.348588 L 289.135382 -28.348588 Z M 289.135382 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="338.703858" y="87.3164"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 300.474044 -39.687251 L 311.812707 -39.687251 L 311.812707 -28.348588 L 300.474044 -28.348588 Z M 300.474044 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="350.019603" y="87.3164"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 311.812707 -39.687251 L 323.15137 -39.687251 L 323.15137 -28.348588 L 311.812707 -28.348588 Z M 311.812707 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-2" x="361.336346" y="87.27049"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 277.796719 -56.693288 L 289.135382 -56.693288 L 289.135382 -45.354625 L 277.796719 -45.354625 Z M 277.796719 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-2" x="327.387115" y="104.245106"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 289.135382 -56.693288 L 300.474044 -56.693288 L 300.474044 -45.354625 L 289.135382 -45.354625 Z M 289.135382 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="338.703858" y="104.291015"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 300.474044 -56.693288 L 311.812707 -56.693288 L 311.812707 -45.354625 L 300.474044 -45.354625 Z M 300.474044 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="350.019603" y="104.291015"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 311.812707 -56.693288 L 323.15137 -56.693288 L 323.15137 -45.354625 L 311.812707 -45.354625 Z M 311.812707 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="361.336346" y="104.291015"/>
+</g>
+<path fill="none" stroke-width="1.19553" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 311.812707 -22.6773 L 311.812707 -11.338637 L 323.15137 -11.338637 L 323.15137 -22.6773 Z M 311.812707 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<path fill="none" stroke-width="1.19553" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 277.796719 -39.687251 L 277.796719 -28.348588 L 289.135382 -28.348588 L 289.135382 -39.687251 Z M 277.796719 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<path fill="none" stroke-width="1.19553" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 289.135382 -56.693288 L 289.135382 -45.354625 L 300.474044 -45.354625 L 300.474044 -56.693288 Z M 289.135382 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<path fill="none" stroke-width="1.19553" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 300.474044 -5.671263 L 300.474044 5.6674 L 311.812707 5.6674 L 311.812707 -5.671263 Z M 300.474044 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-14" x="391.858318" y="34.640001"/>
+<use xlink:href="#e13-glyph-0-15" x="397.673037" y="34.640001"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-2" x="401.633886" y="34.640001"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-1" x="404.972219" y="34.640001"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-18" x="410.506463" y="34.640001"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 334.490032 -5.671263 L 345.828695 -5.671263 L 345.828695 5.671314 L 334.490032 5.671314 Z M 334.490032 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="383.968834" y="53.367169"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 345.828695 -5.671263 L 357.167357 -5.671263 L 357.167357 5.671314 L 345.828695 5.671314 Z M 345.828695 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="395.284579" y="53.367169"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 357.167357 -5.671263 L 368.50602 -5.671263 L 368.50602 5.671314 L 357.167357 5.671314 Z M 357.167357 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="406.601322" y="53.367169"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 368.50602 -5.671263 L 379.844683 -5.671263 L 379.844683 5.671314 L 368.50602 5.671314 Z M 368.50602 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="417.917067" y="53.367169"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 334.490032 -22.6773 L 345.828695 -22.6773 L 345.828695 -11.338637 L 334.490032 -11.338637 Z M 334.490032 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="383.968834" y="70.341785"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 345.828695 -22.6773 L 357.167357 -22.6773 L 357.167357 -11.338637 L 345.828695 -11.338637 Z M 345.828695 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="395.284579" y="70.341785"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 357.167357 -22.6773 L 368.50602 -22.6773 L 368.50602 -11.338637 L 357.167357 -11.338637 Z M 357.167357 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="406.601322" y="70.341785"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 368.50602 -22.6773 L 379.844683 -22.6773 L 379.844683 -11.338637 L 368.50602 -11.338637 Z M 368.50602 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="417.917067" y="70.341785"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 334.490032 -39.687251 L 345.828695 -39.687251 L 345.828695 -28.348588 L 334.490032 -28.348588 Z M 334.490032 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="383.968834" y="87.3164"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 345.828695 -39.687251 L 357.167357 -39.687251 L 357.167357 -28.348588 L 345.828695 -28.348588 Z M 345.828695 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="395.284579" y="87.3164"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 357.167357 -39.687251 L 368.50602 -39.687251 L 368.50602 -28.348588 L 357.167357 -28.348588 Z M 357.167357 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="406.601322" y="87.3164"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 368.50602 -39.687251 L 379.844683 -39.687251 L 379.844683 -28.348588 L 368.50602 -28.348588 Z M 368.50602 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="417.917067" y="87.3164"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 334.490032 -56.693288 L 345.828695 -56.693288 L 345.828695 -45.354625 L 334.490032 -45.354625 Z M 334.490032 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="383.968834" y="104.291015"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 345.828695 -56.693288 L 357.167357 -56.693288 L 357.167357 -45.354625 L 345.828695 -45.354625 Z M 345.828695 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="395.284579" y="104.291015"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 357.167357 -56.693288 L 368.50602 -56.693288 L 368.50602 -45.354625 L 357.167357 -45.354625 Z M 357.167357 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="406.601322" y="104.291015"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(87.998962%, 87.998962%, 87.998962%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 368.50602 -56.693288 L 379.844683 -56.693288 L 379.844683 -45.354625 L 368.50602 -45.354625 Z M 368.50602 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-1-3" x="417.917067" y="104.291015"/>
+</g>
+<path fill="none" stroke-width="1.19553" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 357.167357 -22.6773 L 357.167357 -11.338637 L 368.50602 -11.338637 L 368.50602 -22.6773 Z M 357.167357 -22.6773 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<path fill="none" stroke-width="1.19553" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 368.50602 -39.687251 L 368.50602 -28.348588 L 379.844683 -28.348588 L 379.844683 -39.687251 Z M 368.50602 -39.687251 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<path fill="none" stroke-width="1.19553" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 334.490032 -56.693288 L 334.490032 -45.354625 L 345.828695 -45.354625 L 345.828695 -56.693288 Z M 334.490032 -56.693288 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<path fill="none" stroke-width="1.19553" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 345.828695 -5.671263 L 345.828695 5.6674 L 357.167357 5.6674 L 357.167357 -5.671263 Z M 345.828695 -5.671263 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<path fill="none" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(44.999695%, 44.999695%, 44.999695%)" stroke-opacity="1" stroke-miterlimit="10" d="M 51.023466 34.016013 L 209.764743 34.016013 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-9" x="148.232466" y="12.175183"/>
+<use xlink:href="#e13-glyph-0-10" x="150.702011" y="12.175183"/>
+<use xlink:href="#e13-glyph-0-1" x="154.662861" y="12.175183"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-13" x="160.197105" y="12.175183"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-1" x="162.680332" y="12.175183"/>
+<use xlink:href="#e13-glyph-0-0" x="166.401752" y="12.175183"/>
+<use xlink:href="#e13-glyph-0-19" x="170.437851" y="12.175183"/>
+<use xlink:href="#e13-glyph-0-4" x="174.371338" y="12.175183"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-1" x="177.538649" y="12.175183"/>
+<use xlink:href="#e13-glyph-0-20" x="181.260069" y="12.175183"/>
+<use xlink:href="#e13-glyph-0-11" x="184.01693" y="12.175183"/>
+<use xlink:href="#e13-glyph-0-4" x="187.211605" y="12.175183"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-12" x="190.447325" y="12.175183"/>
+<use xlink:href="#e13-glyph-0-9" x="194.134541" y="12.175183"/>
+<use xlink:href="#e13-glyph-0-9" x="196.604087" y="12.175183"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-1" x="198.971019" y="12.175183"/>
+<use xlink:href="#e13-glyph-0-13" x="202.692439" y="12.175183"/>
+</g>
+<path fill="none" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(44.999695%, 44.999695%, 44.999695%)" stroke-opacity="1" stroke-miterlimit="10" d="M 221.103406 34.016013 L 379.844683 34.016013 " transform="matrix(0.998037, 0, 0, -0.998037, 46.635281, 50.691432)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-9" x="325.344133" y="11.486537"/>
+<use xlink:href="#e13-glyph-0-10" x="327.813679" y="11.486537"/>
+<use xlink:href="#e13-glyph-0-1" x="331.774529" y="11.486537"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-12" x="337.308773" y="11.486537"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-21" x="340.961785" y="11.486537"/>
+<use xlink:href="#e13-glyph-0-21" x="342.972993" y="11.486537"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e13-glyph-0-20" x="344.915793" y="11.486537"/>
+<use xlink:href="#e13-glyph-0-22" x="347.672654" y="11.486537"/>
+<use xlink:href="#e13-glyph-0-12" x="351.229894" y="11.486537"/>
+<use xlink:href="#e13-glyph-0-9" x="354.91711" y="11.486537"/>
+<use xlink:href="#e13-glyph-0-10" x="357.386655" y="11.486537"/>
+<use xlink:href="#e13-glyph-0-1" x="361.347505" y="11.486537"/>
+<use xlink:href="#e13-glyph-0-13" x="365.068925" y="11.486537"/>
+</g>
+</svg>
+</figure>
+<p class="excap"><strong><span id="exh-13.3">Exhibit 13.3</span>.</strong> The all-reduce of Box&nbsp;<a class="xref" href="#box-13.1">13.1</a>, drawn: what each device holds after each move. A row is a device and a cell one of its four pieces, piece 0 at the left; the figure in a cell is the number of devices whose numbers have been added into the piece that stands there, and a finished piece, the sum of all four, is shaded. A heavy border marks the cell written by that move. After move 3 each device holds one finished piece, the one that bears its own number: that is the reduce-scatter. Moves 4 to 6 copy the finished pieces round, each over a partial sum the first half left behind: that is the all-gather. Follow piece 3: begun at device 0, it is a sum of two at device 1, of three at device 2, and finished at device 3 (lab&nbsp;13a).</p>
+<div class="box modelbox"><div class="boxtitle">Model — <span id="box-13.2">Box 13.2</span>: the bill of an all-reduce, in NVIDIA&rsquo;s count</div>
+<p>From the note on performance that accompanies NCCL&rsquo;s tests: &ldquo;we need n-1 additions and n assignments for each element&rdquo;; &ldquo;we need 2(n-1) data transfers (x number of elements) to perform an allReduce operation&rdquo;; the best time is $t = (S/B) \cdot 2(n-1)/n$, for an array of size $S$ and a bandwidth $B$ of each rank to the others; and this is &ldquo;independent of the algorithm used (ring, tree, or other) as long as they use point-to-point operations&rdquo;.</p>
+<p>Of a broadcast the same note says &ldquo;all data has to get out of the root rank, hence the bottleneck is on the root rank&rdquo;, and gives its best time as $S/B$: a best reduce and a best broadcast together are $2S/B$, which is $n/(n-1)$ of the best all-reduce and not $n$ times it. The plain way of Problem&nbsp;<a class="xref" href="#prob:ch13-sabotage">13.4</a>, whose root sends the array $n-1$ times over, is worse than the note&rsquo;s case and is not described by it.</p>
+<p><em>What is counted</em>: transfers of an element from one rank to another. <em>What is not</em>: the rounds, one after another; a reduction done in a switch, which is not point to point.</p>
+</div>
+<div class="thm plain" id="prop:ch13-ring"><span class="thmhead">Proposition 13.3 (What each rank sends round a ring).</span> 
+<p>In the ring of Box&nbsp;<a class="xref" href="#box-13.1">13.1</a> among $n$ ranks, with arrays of $S$ bytes, every rank sends $2(n-1)$ pieces of $S/n$ bytes, that is $2(n-1)/n$ of its array, and receives as much; it does $n - 1$ additions of one piece; and the whole takes $2(n-1)$ moves, one after another. Done through a root that hears every rank and then tells every rank (the paper&rsquo;s flat tree), the same $2(n-1)S$ bytes cross, and $(n-1)S$ of them enter the root and $(n-1)S$ leave it. So does a tree&rsquo;s count come to $2(n-1)$ transfers an element (lab&nbsp;13a): what the root and the tree fail is not NVIDIA&rsquo;s count but the share, and with it the best time.</p>
+</div>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Ranks</th><th>2</th><th>4</th><th>8</th><th>16</th></tr></thead><tbody><tr><td>Transfers of an element, $2(n-1)$</td><td>2</td><td>6</td><td>14</td><td>30</td></tr><tr><td>Each rank sends, of its array</td><td>1</td><td>1.5</td><td>1.75</td><td>1.875</td></tr><tr><td>Moves round a ring</td><td>2</td><td>6</td><td>14</td><td>30</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-13.4">Exhibit 13.4</span>.</strong> The ring&rsquo;s count (lab&nbsp;13a, from a simulation whose every transfer is logged). The share by rank is the paper&rsquo;s own for the ring: $N-1$ rounds in each half, with each node sending one $N$-th of the array in each round. Patarasuk and Yuan prove that no method can do with less, so long as nothing is compressed and what is sent is whole numbers of the array&rsquo;s elements; of methods in general they say only that &ldquo;at least one process&rdquo; must communicate that much. They credit the split into reduce-scatter and all-gather, and the ring algorithms, to others before them, and they walk the first half only: the order of the second is this volume&rsquo;s. The price of the ring: &ldquo;the number of communication rounds is proportional to the number of processes&rdquo;. The usual alternative they call &ldquo;butterfly-like&rdquo;: where the network can carry its pattern without contention it is optimal in rounds as well as in bytes, and &ldquo;the butterfly communication pattern can cause network contention&rdquo;.</p>
+<div class="thm defn" id="rem:ch13-bits"><span class="thmhead">Remark 13.4 (The same answer, not one device&rsquo;s answer).</span> 
+<p>Each piece is summed in a different order of devices: piece 0 is begun at device 1 and finished at device 0, piece 1 begun at device 2; only the last piece is summed in the order of the ranks. Lab&nbsp;13a makes the outcome certain on one element: with 1 on device 0 and $2^{-24}$ on each of the other three, pieces 0 and 1 come to $1 + 4 \times 2^{-24}$ and pieces 2 and 3 to exactly 1, the true sum being $1 + 3 \times 2^{-24}$. Floating-point addition is not associative (Chapter&nbsp;6). So the ring&rsquo;s result need not be, bit for bit, the sum taken in rank order, and one piece&rsquo;s rounding may differ from the next piece&rsquo;s. The collectives promise sameness, not those bits: PyTorch&rsquo;s all-reduce leaves the tensor &ldquo;bitwise identical in all processes&rdquo;; MPI &ldquo;requires that all MPI processes&rdquo; receive &ldquo;identical results&rdquo;, and names floating-point addition as the case in which the order of operands matters.</p>
+</div>
+<h2 id="s13.4">13.4&ensp;Part Four &mdash; Gradients in Buckets</h2>
+<p></p>
+<div class="thm defn" id="def:ch13-dp"><span class="thmhead">Definition 13.5 (Data parallelism, in training).</span> 
+<p>The technique that &ldquo;replicates the model on every computational resource to generate gradients independently&rdquo; (Li and others, the authors of PyTorch&rsquo;s module). One process to a device: &ldquo;you should spawn up N processes, ensuring that each process exclusively works on a single GPU&rdquo;. The module &ldquo;does not chunk or otherwise shard the input across participating GPUs; the user is responsible for defining how to do so&rdquo;.</p>
+</div>
+<div class="tblwrap"><table><thead><tr><th></th><th>PyTorch&rsquo;s own words (version 2.15)</th></tr></thead><tbody><tr><td>What travels</td><td>&ldquo;The module performs an all-reduce step on gradients&rdquo;; and &ldquo;Buffers (e.g. BatchNorm stats) are broadcast from the module in process of rank 0, to all other replicas in the system in every iteration.&rdquo;</td></tr><tr><td>What never travels</td><td>&ldquo;Parameters are never broadcast between processes.&rdquo;</td></tr><tr><td>How many times</td><td>the Reducer &ldquo;organizes parameter gradients into buckets, and reduces one bucket at a time&rdquo;</td></tr><tr><td>How large</td><td>&ldquo;a default size of 25 MiB&rdquo;</td></tr><tr><td>When</td><td>&ldquo;When gradients in one bucket are all ready, the Reducer kicks off an asynchronous allreduce on that bucket&rdquo;; then &ldquo;the Reducer will block waiting for all allreduce operations to finish&rdquo;</td></tr><tr><td>The result</td><td>&ldquo;to calculate mean of gradients across all processes&rdquo;; &ldquo;averaged gradients are written to the param.grad field&rdquo;</td></tr><tr><td>Then</td><td>&ldquo;From the optimizer&rsquo;s perspective, it is optimizing a local model.&rdquo;</td></tr><tr><td>By what</td><td>&ldquo;nccl backend is currently the fastest and highly recommended backend when using GPUs.&rdquo;</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-13.5">Exhibit 13.5</span>.</strong> A step of data-parallel training, in the documentation&rsquo;s sentences (the design note says of itself that it is &ldquo;written based on the state as of v1.4&rdquo;; the class&rsquo;s page is current). What it is worth: &ldquo;DDP&rsquo;s performance advantage comes from overlapping allreduce collectives with computations during backwards.&rdquo; Measured by the module&rsquo;s authors on &ldquo;32 GPUs across 4 machines&rdquo;: &ldquo;The overlapping approach helps ResNet and BERT on NCCL attain 38.0% and 35.2% speedup.&rdquo; Why buckets at all: the same authors had observed that collectives are more efficient on large tensors. The same note says that a compiler which captures the whole backward pass destroys that overlap, and names an arrangement that breaks the compiled graph at the buckets&rsquo; boundaries to restore it (Chapter&nbsp;12). By this volume&rsquo;s division the gradients of a billion weights would fill 153 buckets of that size if every bucket were full and none held more (lab&nbsp;13b): a division, and no count, for one matrix of 4,096 by 4,096 gradients is 64&nbsp;MiB and larger than a bucket. Not stated by any page read: how many buckets a given model has in fact; what is done with one parameter larger than a bucket; where the sum is divided to make the mean.</p>
+<div class="thm plain" id="prop:ch13-gradients"><span class="thmhead">Proposition 13.6 (The gradients&rsquo; bill does not know the batch).</span> 
+<p>A model of $W$ weights has $4W$ bytes of gradients on each device (Chapters&nbsp;9 and&nbsp;11). If the all-reduce is done as the ring does it (Proposition&nbsp;<a class="xref" href="#prop:ch13-ring">13.3</a>), each of $n$ devices sends and receives $2(n-1)/n \cdot 4W$ bytes a step. The batch does not appear. For a billion weights among eight: 4&nbsp;GB of gradients, 7&nbsp;GB sent and 7 received.</p>
+</div>
+<div class="thm defn" id="def:ch13-scaling"><span class="thmhead">Definition 13.7 (Weak and strong scaling).</span> 
+<p><em>Weak scaling</em>: the work grows with the devices; each device&rsquo;s share is held. <em>Strong scaling</em>: the work is held and dealt among more devices; each device&rsquo;s share falls as $1/n$. Chapter&nbsp;4&rsquo;s sentence that training spread across very many devices becomes bound by the host rested on an article that says &ldquo;When DL workloads are strong-scaled to many GPUs&rdquo;: the word was omitted there.</p>
+</div>
+<div class="tblwrap"><table class="wide"><thead><tr><th>The all-reduce&rsquo;s part of a step, under weak scaling</th><th>under strong, $n = 2$</th><th>$n = 4$</th><th>$n = 8$</th></tr></thead><tbody><tr><td>0.01</td><td>0.0198</td><td>0.0388</td><td>0.0748</td></tr><tr><td>0.05</td><td>0.0952</td><td>0.1739</td><td>0.2963</td></tr><tr><td>0.10</td><td>0.1818</td><td>0.3077</td><td>0.4706</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-13.6">Exhibit 13.6</span>.</strong> The bill of a step under the two scalings (lab&nbsp;13b, on a model of its own: a step is multiplications, whose time is in proportion to the device&rsquo;s share of the batch, and an all-reduce, whose time does not depend on the batch; no host, no loader, and no overlap of the two). Under weak scaling the all-reduce&rsquo;s part of the step stays what it was: the first column. Under strong scaling among $n$ devices a part $p$ becomes $np / (1 + (n-1)p)$. Set beside the multiplications alone the all-reduce is exactly $n$ times what it was; as a part of the whole step it is $n$ times only while it is small: among eight, 7.5 times from a hundredth, 5.9 from a twentieth and 4.7 from a tenth. The model holds the all-reduce&rsquo;s own time at whatever it is among those $n$ devices; Exhibit&nbsp;<a class="xref" href="#exh-13.4">13.4</a> says how that changes with $n$.</p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Whose</th><th>The arrangement</th><th>What they report</th></tr></thead><tbody><tr><td>Li and others, 2020: data parallelism</td><td>ResNet50, by NCCL, on &ldquo;up to 256 GPUs in the shared entitlement&rdquo;, where &ldquo;the hardware and network connectivity can vary from job to job&rdquo;; time of an iteration against &ldquo;local training&rdquo;</td><td>&ldquo;Using 256 GPUs leads to 100% slow down in each iteration compared to local training, meaning that the real scaling factor is 256 $\times$ 50% = 128.&rdquo;</td></tr><tr><td>Shoeybi and others (Megatron-LM): model parallelism</td><td>one model of 1.2 billion weights, cut among the devices; one batch of 8; V100s</td><td>1.0, 1.64, 2.34 and 2.98 on 1, 2, 4 and 8 devices: &ldquo;the per-GPU computation decreases and the memory bandwidth and communication overheads begin to dominate&rdquo;</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-13.7">Exhibit 13.7</span>.</strong> Two measurements of scaling, of different things, both of cards two generations old. The first is of data parallelism. Its kind is not stated in the prose read: this volume takes it for weak scaling, each device keeping its batch, from the words &ldquo;compared to local training&rdquo;. Its authors say of their own figure: &ldquo;We believe this is caused by slow or congested links among some of those 256 nodes which are not included in the 128-GPU experiments.&rdquo; The paper&rsquo;s abstract says &ldquo;near-linear scalability using 256 GPUs&rdquo;; its own section gives the figure quoted. The second is not of a dealt batch at all: it is strong scaling of <em>model</em> parallelism, Part Five&rsquo;s tensor parallelism, the model held and cut among more devices; it is set here because it is a strong scaling measured, and belongs with Part Five. No maker&rsquo;s page read states how a data-parallel step scales on present cards.</p>
+<h2 id="s13.5">13.5&ensp;Part Five &mdash; Inference on Many Devices</h2>
+<p></p>
+<div class="tblwrap"><table class="wide"><thead><tr><th></th><th>Data-parallel training</th><th>Tensor parallelism</th><th>Expert parallelism</th></tr></thead><tbody><tr><td>On each device</td><td>a whole replica</td><td>&ldquo;a portion of the weights&rdquo;; it &ldquo;processes the same input tokens&rdquo;</td><td>whole experts: &ldquo;Each GPU only sees tokens routed to its local experts.&rdquo;</td></tr><tr><td>What travels</td><td>gradients, in buckets</td><td>each cut region&rsquo;s output, &ldquo;reduced across the GPUs&rdquo;</td><td>tokens&rsquo; hidden states out (dispatch) and experts&rsquo; outputs back (combine)</td></tr><tr><td>Between whom</td><td>all ranks, alike</td><td>all ranks, alike</td><td>any pair, unequally: an all-to-all</td></tr><tr><td>How often</td><td>once a bucket, a step</td><td>by Megatron&rsquo;s count, twice a layer forward</td><td>out and back, a layer that has experts</td></tr><tr><td>It grows with</td><td>the weights, and not the batch</td><td>the width, the tokens in the step and the depth, and not the number of weights</td><td>the width, the tokens and the experts each visits</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-13.8">Exhibit 13.8</span>.</strong> The bill a step for three forms of parallelism. Quoted cells are the sources&rsquo; (TensorRT-LLM&rsquo;s page on parallelism; Megatron-LM; NVIDIA&rsquo;s paper on expert parallelism); the last row is this volume&rsquo;s reading. Beside the three: data parallelism at inference, of which one engine&rsquo;s page says &ldquo;This can already be done trivially for non-MoE models, since each deployed server is fully independent&rdquo;, and nothing travels; and pipeline parallelism, where &ldquo;Each GPU processes a subset of layers, with activations passed between GPUs.&rdquo;</p>
+<p><strong class="parahead">Tensor parallelism.</strong>&ensp; Its fullest account read is Megatron-LM, a paper on training, which calls it &ldquo;intra-layer model parallel&rdquo; and says &ldquo;We utilize similar insights to those leveraged in Mesh-TensorFlow&rdquo;. Attention is cut by heads: &ldquo;the matrix multiply corresponding to each attention head is done locally on one GPU&rdquo;. Of the feed-forward block: &ldquo;The output of the second GEMM is then reduced across the GPUs before passing the output to the dropout layer.&rdquo; The count: &ldquo;only two all-reduces in the forward path and two in the backward path&rdquo;; &ldquo;4 total communication operations in the forward and backward pass of a single model parallel transformer layer&rdquo;; and &ldquo;an all-reduce (g operator) is required after the input embedding&rdquo;. What is not sent: of layer normalization, dropout and the residual additions, &ldquo;we choose to duplicate the computation across GPUs&rdquo;. At inference, one engine&rsquo;s paper (Kwon and others) says only: &ldquo;the GPUs constantly synchronize intermediate results via an all-reduce operation&rdquo;; &ldquo;We use NCCL for tensor communication across the distributed GPU workers.&rdquo; What the all-reduces cost, measured in training: the second row of Exhibit&nbsp;<a class="xref" href="#exh-13.7">13.7</a>, eight devices for three times the speed of one. No engine&rsquo;s page read gives a count at inference. That it is the forward half of Megatron&rsquo;s, two a layer, is this volume&rsquo;s inference; on the further assumption that each all-reduce carries the layer&rsquo;s output for every token in the step, a model of forty layers does 81 of them a step, of half a mebibyte each for a decode step of 64 requests at a width of 4,096 in half precision, and of 15.6&nbsp;MiB each for a prefill of one prompt of 2,000 tokens (lab&nbsp;13b; the sizes are Chapter&nbsp;10&rsquo;s examples and no one model&rsquo;s). The stored context is cut with the heads: by the same paper each device keeps the part of the K&nbsp;V cache that belongs to its own.</p>
+<p><strong class="parahead">Expert parallelism.</strong>&ensp; NVIDIA&rsquo;s paper: &ldquo;Dispatch routes tokens from source GPUs to the GPUs hosting their assigned experts.&rdquo; &ldquo;Combine aggregates the expert outputs back to the original token locations. When tokens visit multiple experts (top-k>1), combine performs a weighted summation of expert outputs according to gating weights.&rdquo; Why it fits none of the five collectives of Exhibit&nbsp;<a class="xref" href="#exh-13.2">13.2</a>: &ldquo;Unlike AllReduce or AllGather where all participants exchange the same data volumes&rdquo;; &ldquo;Irregular message sizes: Each GPU pair exchanges different amounts of data depending on routing.&rdquo;; &ldquo;Communication patterns change every forward pass based on learned gating decisions.&rdquo; The pattern is an all-to-all, and it can be forced into ordinary collectives: one engine&rsquo;s general-purpose setting is a &ldquo;Standard all2all using allgather/reducescatter primitives&rdquo;. NVIDIA&rsquo;s paper says only that &ldquo;Standard NCCL AllToAll treats all ranks uniformly and cannot efficiently handle these irregular patterns&rdquo;. And the replicas of such a model are no longer independent: the same engine&rsquo;s page describes a coordinator and a collective by which the ranks agree when all are idle. The size of one journey, for one model: &ldquo;For DeepSeek v3 model, the token data size is 7168 B for FP8 data type and 14336 B for BF16&rdquo;: 7,168 numbers of one byte or of two.</p>
+<h2 id="s13.6">13.6&ensp;Part Six &mdash; The Write Nobody Receives</h2>
+<p></p>
+<div class="thm defn" id="def:ch13-rdma"><span class="thmhead">Definition 13.8 (Remote direct memory access; one-sided).</span> 
+<p>NVIDIA&rsquo;s manual on RDMA: &ldquo;Accessing memory in a remote side without involvement of the remote CPU&rdquo;. &ldquo;RDMA write operations are performed with no notification to the remote host.&rdquo; MPI&rsquo;s standard, of one-sided communication: it allows &ldquo;one MPI process to specify all communication parameters, both for the sending side and for the receiving side&rdquo;; whereas &ldquo;Regular send/receive communication requires matching operations by sender and receiver.&rdquo; NCCL: &ldquo;One-sided communication enables a rank to write data to remote memory using ncclPutSignal() without requiring the target rank to issue a matching operation.&rdquo;</p>
+</div>
+<div class="tblwrap"><table><thead><tr><th>Beforehand, the receiver must have</th><th>In the sources&rsquo; words</th></tr></thead><tbody><tr><td>Registered the memory, which pins it</td><td>&ldquo;The registration process pins the memory pages (to prevent the pages from being swapped out and to keep physical <-> virtual mapping).&rdquo; NCCL: &ldquo;The target memory must be pre-registered using ncclCommWindowRegister().&rdquo;</td></tr><tr><td>Granted the right</td><td>&ldquo;When registering memory, permissions are set for the region. Permissions are local write, remote read, remote write, atomic, and bind.&rdquo;</td></tr><tr><td>Given the writer a key and a place</td><td>&ldquo;Remote keys are given to the remote HCA to allow a remote process access to system memory during RDMA operations.&rdquo;</td></tr><tr><td>Set up a connection</td><td>&ldquo;establishment of a connection to the remote host, as well as appropriate permissions need to be set up first&rdquo;</td></tr><tr><td>A buffer ready, with room for every writer</td><td>&ldquo;User needs to guarantee the buffers are ready before calling ncclPutSignal().&rdquo;; in the design for expert parallelism, which NVIDIA&rsquo;s paper credits to an earlier library (&ldquo;DeepEP pioneered device-initiated MoE communication&rdquo;), &ldquo;each valid expert-rank pair has a dedicated sub-region in the coordination and receive regions&rdquo;</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-13.9">Exhibit 13.9</span>.</strong> What a one-sided write asks of the receiver before it happens (NVIDIA&rsquo;s <em>RDMA Aware Networks Programming User Manual</em>, an old document; NCCL&rsquo;s documentation; NVIDIA&rsquo;s paper on expert parallelism). At the time, it asks nothing. The order of the five rows is this volume&rsquo;s.</p>
+<p><strong class="parahead">What the receiver does not get.</strong>&ensp; Notice: so a second thing is sent to say that the first has come. NCCL: &ldquo;When a signal is updated on the remote peer, it guarantees that the data from the corresponding ncclPutSignal() operation has been delivered to the remote memory.&rdquo; The principle, in MPI&rsquo;s words: &ldquo;Message-passing communication achieves two effects: communication of data from sender to receiver and synchronization of sender with receiver. The RMA design separates these two functions.&rdquo; Order, only within one connection: &ldquo;Operations to the same peer and context are executed in order&rdquo;, but &ldquo;Operations to different peers or contexts within a group may execute concurrently and complete in any order.&rdquo; What it is spared: against &ldquo;buffer copying on both ends of the wire&rdquo;, the data is &ldquo;delivered directly into the receiving application&rsquo;s virtual buffer&rdquo;.</p>
+<p><strong class="parahead">Where it was found at work.</strong>&ensp; In expert parallelism: one engine&rsquo;s page, a developer preview, lists a one-sided strategy over NVLink beside a two-sided one; the same page says of one receive buffer that &ldquo;senders write into it directly&rdquo;, and whether that is the same strategy&rsquo;s buffer the part read does not say. Inside one server the write is no network&rsquo;s at all: &ldquo;When the destination is in the same NVLink domain (same LSA team), LL kernels leverage NVLink network using load/store instructions. Otherwise, the RDMA network is used via NCCL GIN API.&rdquo; No source read says that an engine moves a K&nbsp;V cache between machines by a one-sided write. A network card that reads and writes a device&rsquo;s memory is a further thing, GPUDirect RDMA: &ldquo;in the GPU memory case the pinning and unpinning has to be handled by functions provided by the NVIDIA Kernel driver&rdquo;.</p>
+<p class="excap"><strong><span id="exh-13.10">Exhibit 13.10</span>.</strong> <em>Awaiting the device run.</em> Lab&nbsp;13c, on two devices, does an all-reduce by hand in the plain way, each device the root in turn: the other&rsquo;s array is copied across, added at the root by a kernel, and the sum copied back, with a wait at every hand-over. It asserts that both devices then hold the same array in every bit, that every element is within one rounding of the host&rsquo;s double precision, and that an element changed on one device before the exchange changes the result on both, there and nowhere else. It reports the rate of a copy between the devices beside the rate of the same copy within one, and expects only an ordering: between not faster than within. That does not follow from &ldquo;narrower&rdquo; alone: a copy within one device asks one memory for 8 bytes a number, and a copy between asks each memory for 4; the ordering needs the road narrower than half the memory&rsquo;s bandwidth, which NVIDIA&rsquo;s printed figures for an H100 give (1,675 against 900, or against 128). With two ranks the factor $2(n-1)/n$ is exactly one, and the lab says that it cannot show the factor change; nor is the plain way NVIDIA&rsquo;s best in time even at two, since it uses the two directions one after the other. Nothing in it is NCCL&rsquo;s.</p>
+<p class="excap"><strong><span id="exh-13.11">Exhibit 13.11</span>.</strong> <em>Awaiting the device run.</em> Lab&nbsp;13d, on two devices, does data parallelism by hand in one process: two replicas that begin identical, each running forward and backward on its own share, their gradients averaged across the devices (copied, added, halved, copied back), each then taking its own step. It asserts that after the averaging the two gradients are the same in every bit; that after five steps the replicas&rsquo; weights, never copied from one device to the other, are still the same in every bit; and that with the averaging left out they differ after one step. It times a step under weak and under strong scaling, and expects the averaging to take much the same time under both and a larger part of the step under strong. It says of itself that two devices are the least that can show anything, and that nothing in it is PyTorch&rsquo;s bucketing or its overlap.</p>
+<h2 id="s13.7">13.7&ensp;The Bill</h2>
+<p></p>
+<div class="box billbox"><div class="boxtitle">The Bill — <span id="box-13.3">Box 13.3</span>: what crosses the wire</div>
+<p><em>An all-reduce among $n$ ranks.</em> Moved: $2(n-1)$ transfers an element; by each rank round a ring, $2(n-1)/n$ of its array out and as much in. Computed: $n - 1$ additions an element, among all the ranks. Moves: $2(n-1)$ round a ring. <em>Data-parallel training.</em> The array is the gradients, $4W$ bytes, once a step, in buckets; no term in the batch. <em>Tensor parallelism at inference.</em> A layer&rsquo;s output for the tokens in the step, by a training paper&rsquo;s count twice a layer; it grows with the width, the tokens and the depth, and not with the number of weights. <em>Expert parallelism.</em> A token&rsquo;s hidden state out and its experts&rsquo; outputs back, to wherever the router sends them. <em>A one-sided write.</em> Nothing of the receiver at the time; pinned memory, a key and a ready place beforehand.</p>
+</div>
+<p>The roads between devices are narrower than any road inside one, and each form of parallelism is a choice of what to put on them. A collective is an exchange among all the ranks, and in NCCL a kernel on a stream that waits for every rank; an all-reduce gives every rank the same sum, which need not be one device&rsquo;s sum, and a ring does it with no root. Training sends gradients, as large as the model whatever the batch, so that under strong scaling the all-reduce grows to fill the step. Inference sends nothing between whole copies, a layer&rsquo;s output under tensor parallelism, and tokens under expert parallelism, by a pattern nobody knows beforehand: hence the write that nobody receives. Count what crosses the wire, and how many times.</p>
+<p><strong>The register.</strong> <em>Debts paid</em>: what must travel, between whom and how many times, before the optimizer&rsquo;s step (Chapter&nbsp;12&rsquo;s question, with &ldquo;sum&rdquo; put right to &ldquo;average&rdquo;); the word <em>strong-scaled</em>, owed to Chapter&nbsp;4. <em>Debts issued</em>: what goes with you to another maker&rsquo;s device, and what stays behind (Chapter&nbsp;14&rsquo;s question). <em>The audio chapter</em>: 6,512 spoken words. <em>Labs</em>: 13a and 13b are pencil labs; 13c and 13d are device labs for two devices, authored and unverified &mdash; Exhibits&nbsp;<a class="xref" href="#exh-13.10">13.10</a> and <a class="xref" href="#exh-13.11">13.11</a> await them.</p>
+<h2 id="s13.8">13.8&ensp;Problems</h2>
+<p></p>
+<h3>Tier I</h3>
+<div class="thm defn prob" id="prob:ch13-ring"><span class="thmhead">Problem 13.1 (Round the ring).</span> 
+<p>Five devices stand in a ring and do the all-reduce of Box&nbsp;<a class="xref" href="#box-13.1">13.1</a>. (a)&nbsp;How many moves? (b)&nbsp;What fraction of its array does each device send? (c)&nbsp;On the first move, which piece does device 2 send, and to whom?</p>
+</div>
+<div class="thm defn prob" id="prob:ch13-bill"><span class="thmhead">Problem 13.2 (The gradients&rsquo; bill).</span> 
+<p>A model of two billion weights is trained on four devices. How many bytes of gradients does each device send in a step, and how many receive?</p>
+</div>
+<div class="thm defn prob" id="prob:ch13-links"><span class="thmhead">Problem 13.3 (A total and a direction).</span> 
+<p>From Exhibit&nbsp;<a class="xref" href="#exh-13.1">13.1</a> alone: how many gigabytes a second can one H100&rsquo;s links send, all together, in one direction? What can you not say from the exhibit about two particular cards?</p>
+</div>
+<h3>Tier II</h3>
+<div class="thm defn prob" id="prob:ch13-sabotage"><span class="thmhead">Problem 13.4 (Sabotage: the root).</span> 
+<p>An engineer replaces the ring by a reduce to device 0 followed by a broadcast from it, &ldquo;because it is two steps and not fourteen&rdquo;. Eight devices; arrays of 4&nbsp;GB. (a)&nbsp;How many bytes cross in all, each way of doing it? (b)&nbsp;How many enter device 0 and leave it, each way? (c)&nbsp;Under NVIDIA&rsquo;s model, in which each rank has a bandwidth $B$ to the others, what is the best time of each? (d)&nbsp;What did the engineer count, and what should have been counted?</p>
+</div>
+<div class="thm defn prob" id="prob:ch13-scaling"><span class="thmhead">Problem 13.5 (Strong and weak).</span> 
+<p>On one device a step is multiplications taking 19 units of time and an all-reduce that would take 1 if it were needed. The work is dealt among eight devices by strong scaling. (a)&nbsp;What part of a device&rsquo;s step is the all-reduce now, if the all-reduce among eight takes as long as that 1? (b)&nbsp;And by weak scaling? (c)&nbsp;The step&rsquo;s speed against one device, each way, counting the work done.</p>
+</div>
+<div class="thm defn prob" id="prob:ch13-expert"><span class="thmhead">Problem 13.6 (A pattern nobody knows beforehand).</span> 
+<p>Four devices hold two experts each; every token visits two experts chosen by a router. A device has 100 tokens. (a)&nbsp;What is the most it can send in a dispatch, in tokens&rsquo; journeys, and the least? (b)&nbsp;Why can the receiver not be told beforehand how much is coming? (c)&nbsp;What does that require of the receiver&rsquo;s buffer?</p>
+</div>
+<h3>Tier III</h3>
+<div class="thm defn prob" id="prob:ch13-tree"><span class="thmhead">Problem 13.7 (A tree ($\ast$)).</span> 
+<p>Design an all-reduce among eight devices as Chapter&nbsp;6&rsquo;s tree across devices and back down. Count its moves, its transfers of an element, and the heaviest load on any one device, and set them beside the ring&rsquo;s. Which of NVIDIA&rsquo;s two statements in Box&nbsp;<a class="xref" href="#box-13.2">13.2</a> does your tree satisfy?</p>
+</div>
+<div class="thm defn prob" id="prob:ch13-bucket"><span class="thmhead">Problem 13.8 (The bucket&rsquo;s size ($\ast$)).</span> 
+<p>Argue for the bucket&rsquo;s size from both sides: what is lost if a bucket is a single layer&rsquo;s gradients, and what if it is the whole model&rsquo;s. Which chapters&rsquo; rules are the two sides?</p>
+</div>
+<h2 id="s13.9">13.9&ensp;Hints</h2>
+<p></p>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch13-ring">13.1</a>).</span> 
+<p>Proposition&nbsp;<a class="xref" href="#prop:ch13-ring">13.3</a> with $n = 5$; and the rule of Box&nbsp;<a class="xref" href="#box-13.1">13.1</a>.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch13-bill">13.2</a>).</span> 
+<p>Four bytes a weight; then $2(n-1)/n$.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch13-links">13.3</a>).</span> 
+<p>Eighteen links, each in each direction.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch13-sabotage">13.4</a>).</span> 
+<p>The bytes are the same. Ask which link each byte crosses.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch13-scaling">13.5</a>).</span> 
+<p>Under strong scaling each device&rsquo;s multiplications are an eighth; the all-reduce is not.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch13-expert">13.6</a>).</span> 
+<p>An expert on the token&rsquo;s own device needs no journey.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch13-tree">13.7</a>).</span> 
+<p>Pairs, then pairs of pairs; and the same links in the other direction.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch13-bucket">13.8</a>).</span> 
+<p>Chapter&nbsp;5 on many small transfers; this chapter on what is ready when.</p>
+</div>
+<h2 id="s13.10">13.10&ensp;Solutions</h2>
+<p></p>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch13-ring">13.1</a>).</span> 
+<p>(a)&nbsp;$2(5-1) = 8$ moves. (b)&nbsp;$8/5$ of its array: eight pieces of a fifth. (c)&nbsp;Device $i$ first sends piece $(i-1) \bmod 5$: device 2 sends piece 1, to device 3.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch13-bill">13.2</a>).</span> 
+<p>The gradients are 8&nbsp;GB on each device. $2 \times 3 / 4 = 1.5$: each device sends 12&nbsp;GB and receives 12&nbsp;GB, whatever the batch.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch13-links">13.3</a>).</span> 
+<p>$18 \times 25 = 450$&nbsp;GB/s, by the article&rsquo;s figure for one link. Of two particular cards the exhibit says nothing: how one card&rsquo;s eighteen links are shared among its neighbours is not printed.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch13-sabotage">13.4</a>).</span> 
+<p>(a)&nbsp;$2 \times 7 \times 4 = 56$&nbsp;GB, both ways. (b)&nbsp;Through the root: 28&nbsp;GB enter device 0 and 28 leave it. Round the ring: 7&nbsp;GB enter each device and 7 leave it. (c)&nbsp;The ring: $(4/B) \times 14/8 = 7/B$. The root: its 28&nbsp;GB out alone take $28/B$, and its 28 in as long again if they cannot overlap: four to eight times the ring&rsquo;s. (d)&nbsp;The engineer counted steps of the program. What should be counted is the bytes that one rank&rsquo;s road to the others must carry, which is the link of NVIDIA&rsquo;s model. (Count wires between named pairs and the answer turns round: the ring puts 7&nbsp;GB on each of its eight wires, the root&rsquo;s way 4&nbsp;GB on each of fourteen. How the cards of a server are joined, no page read says.) <em>Demonstrated</em> (lab&nbsp;13a: the transfers of each way logged, and the load by each reading of &ldquo;link&rdquo;).</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch13-scaling">13.5</a>).</span> 
+<p>(a)&nbsp;Multiplications $19/8 = 2.375$; the all-reduce 1: $1/3.375$, or 30 parts in a hundred, where it would have been 5. (b)&nbsp;Multiplications 19, the all-reduce 1: 5 parts in a hundred. (c)&nbsp;Strong: the same work in 3.375 units against 19: 5.6 times. Weak: eight times the work in 20 units against 19: 7.6 times.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch13-expert">13.6</a>).</span> 
+<p>(a)&nbsp;Each token makes two visits. The device holds two of the eight experts. At most all 200 visits are to other devices; at least none, if every token chose the two experts at home. (b)&nbsp;The router decides at this layer, for these tokens. (c)&nbsp;A place set aside beforehand for each possible sender, large enough for the most it could send.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch13-tree">13.7</a>).</span> 
+<p>Withheld; lab&nbsp;13a has one tree, with its counts.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch13-bucket">13.8</a>).</span> 
+<p>Withheld.</p>
+</div>
+<h2 id="s13.11">13.11&ensp;The Reading</h2>
+<p></p>
+<p>Each entry was read at the page; the entry says in what.</p>
+<ul>
+<li>
+<p>NVIDIA, the NCCL user guide, version 2.32.3: its pages on collective operations, on NCCL and MPI, and on one-sided operations, whole; parts of others. Through the relay.</p>
+<li>
+<p>NVIDIA, the note on performance in the repository of NCCL&rsquo;s tests, at tag v2.22.0. Whole, through the relay.</p>
+<li>
+<p>P.&nbsp;Patarasuk and X.&nbsp;Yuan, &ldquo;Bandwidth optimal all-reduce algorithms for clusters of workstations&rdquo;: the author&rsquo;s own copy, a manuscript that prints no journal or year. Its prose in the PDF; its formulas were broken by extraction and are given here only where they could be rebuilt.</p>
+<li>
+<p>PyTorch, version 2.15: the design note on <code>DistributedDataParallel</code> (which describes version 1.4), the class&rsquo;s page, and <code>torch.distributed</code>. Through the relay.</p>
+<li>
+<p>S.&nbsp;Li and others, <a href="https://arxiv.org/abs/2006.15704">&ldquo;PyTorch Distributed: Experiences on Accelerating Data Parallel Training&rdquo;</a>, 2020. Its prose, in the PDF; no chart was read.</p>
+<li>
+<p>M.&nbsp;Shoeybi and others, <a href="https://arxiv.org/abs/1909.08053">&ldquo;Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism&rdquo;</a>, version 4. In the PDF.</p>
+<li>
+<p>NVIDIA: the article on the Hopper architecture (2022), every sentence on its links; the H100&rsquo;s and NVLink&rsquo;s product pages; the DGX H100/H200 user guide&rsquo;s table of components.</p>
+<li>
+<p>NVIDIA (Mellanox), <em>RDMA Aware Networks Programming User Manual</em>, revision 1.7: chapters 1 to 3 and 9, in the PDF; an old document. GPUDirect RDMA: its first sections.</p>
+<li>
+<p>The MPI Forum, <em>MPI: A Message-Passing Interface Standard</em>, version 4.1: seven pages, on the collectives and on one-sided communication.</p>
+<li>
+<p>NVIDIA&rsquo;s paper on expert parallelism in NCCL (arXiv 2603.13606, version 3), in the arXiv&rsquo;s own HTML, prose only; TensorRT-LLM&rsquo;s page on parallelism; vLLM&rsquo;s pages on expert and data parallelism, which are a developer preview.</p>
+</li></ul>
+<div class="colophon">Edition v0.14.0. Reflowable edition, generated from the LaTeX source
 by <code>build_html.py</code>. Exhibits are inlined vector art; mathematics
 renders via MathJax (network required on first load). The PDF remains the
 volume of record.</div>
