@@ -46,7 +46,7 @@ Exhibit, Problem). When you explain a proof or a protocol, stay faithful to the
 text: this is a finished, self-consistent work. If something is genuinely not
 covered here, say so plainly rather than invent it.
 
-*This companion holds 6 spoken episodes and 6 Desk Volume
+*This companion holds 7 spoken episodes and 7 Desk Volume
 chapters, generated from the course's episode scripts and LaTeX source by*
 `build_companion.py`.
 
@@ -61,6 +61,7 @@ chapters, generated from the course's episode scripts and LaTeX source by*
 - Episode 4 — Chapter Four — The Launch
 - Episode 5 — Chapter Five — Where the Bytes Live
 - Episode 6 — Chapter Six — Things That Are Not Multiplication
+- Episode 7 — Chapter Seven — The Solved Problem
 
 **Part Two — The Desk Volume**
 
@@ -70,6 +71,7 @@ chapters, generated from the course's episode scripts and LaTeX source by*
 - Chapter 4. The Launch
 - Chapter 5. Where the Bytes Live
 - Chapter 6. Things That Are Not Multiplication
+- Chapter 7. The Solved Problem
 
 # Part One — The Spoken Episodes
 
@@ -1282,6 +1284,208 @@ That is our account of what is not multiplication. Next time, multiplication its
 Mind where the bytes are, sir.
 
 *— End of Chapter Six.*
+
+## Episode 7 — Chapter Seven — The Solved Problem
+
+*Warp and Weft — An Audio Course in GPU Programming*
+
+### Three Lines
+
+Good day, sir.
+
+I left you with a question. A matrix multiplication can be written in three lines, and those three lines will be correct. What is it that the rest of a vendor's library is doing?
+
+The short answer is that the three lines get the arithmetic right and the bytes wrong, and that the rest of the library is about the bytes. The long answer is this chapter.
+
+Two debts fall due in it. In our second chapter I billed one multiplication twice. Done carelessly, it stood at an operational intensity of one half. Done with care, it stood at the width of the matrix divided by three. And I said that the road from the one to the other belonged to a later chapter. This is the chapter. Then in our fifth I showed you a pattern: a block copies a tile into shared memory, waits at the barrier, and works from the copy. I said you would meet it again, applied to tiles of two matrices. You are about to.
+
+We shall climb in three steps. The careless kernel, which is the three lines. The tiled kernel, which is the one every tutorial teaches, NVIDIA's included. And the library's kernel. At each step I shall ask the same two questions: how many bytes did it ask memory for, and where does that put it under the roof? Then the tensor cores, which I have owed you since the second chapter. And then the question the title begs: if this problem is solved, what precisely is left?
+
+One word first. The trade calls this operation **GEMM**. It is the name given to general matrix-matrix multiplication by the standard set of linear algebra routines, the BLAS, and you will find it in every vendor's documentation. I shall say matrix multiplication, and GEMM where a source does.
+
+### Part One — The Careless Kernel
+
+NVIDIA's programming guide prints both of the kernels we need, a few pages apart, and I shall follow it, since it is the text everybody learns from.
+
+The first is the three lines. The launch gives every element of the result its own thread. That thread has a row number and a column number, and its whole task is one sum. It walks along its row of the first matrix and down its column of the second, multiplying as it goes, and adding each product into a running total, which it keeps in a register. When it reaches the end it writes the total to the result. That is all.
+
+It is correct. And every thread is independent of every other, so there is no race, no barrier, none of our last chapter's difficulties. As a piece of parallel programming it is beyond reproach.
+
+Now bill it. The guide's matrices are in single precision: four bytes a number. For each step of its walk a thread asks global memory for two numbers, which is eight bytes, and does one multiplication and one addition with them. Two operations for eight bytes. An operational intensity of one quarter.
+
+That is the careless bill of our second chapter. There I had the numbers in half precision, two bytes apiece, and it came to one half; the kernel is the same, and so is the fault. The guide states the fault itself: the first matrix is read from global memory as many times over as the second is wide, and the second as many times over as the first is tall. Every number is fetched afresh by every thread that wants it. For a matrix four thousand wide, each number is carried from memory four thousand times.
+
+Where does one quarter stand? Take the H one hundred of our second chapter. For ordinary single-precision arithmetic its maker prints sixty-seven teraflops, and for memory bandwidth three point three five terabytes a second. Divide the one by the other, and by my division the ridge point for this kind of arithmetic is twenty operations per byte. The careless kernel offers one quarter. It is at the bottom of the slope, eighty times short of the ridge, and the roof permits it less than one teraflop of the sixty-seven.
+
+I must enter one qualification, and it will follow us through the chapter. The bill I keep counts what the threads ask of global memory. The roofline, as its authors defined it, counts only the bytes that actually travel from the memory chips, after the caches have had their chance to answer. And on the device there are caches between: the L one and the L two of our fifth chapter. So a request need not become a journey.
+
+Will a cache rescue the careless kernel? NVIDIA's guide to best practices, discussing a kernel of this kind, is not encouraging about the nearer of the two. When many warps run on the same multiprocessor at once, as they generally do, a line fetched for one turn of the loop, it says, "may easily be evicted from the cache" before the next. That is said of the L one, the cache nearest the threads. Of what the L two does for such a kernel the guide says nothing. So a cache may help, and it cannot be counted on; what it does on a given card is a thing to measure, and one of this chapter's labs is written to measure it. One quarter is the bill if nothing is filtered. It is the bill the kernel deserves.
+
+### Part Two — The Tile
+
+The repair is the pattern of our fifth chapter, and the reasoning runs so.
+
+Why is each number fetched four thousand times? Because four thousand threads want it, and no thread can see what another has fetched: a register is private. But shared memory is not private. It belongs to a block. If the threads of a block could agree to fetch each number once, and put it where all of them can reach it, the block would pay once for what its threads now pay for severally.
+
+Which numbers do the threads of a block have in common? Give a block a square of the result to compute. In the guide's kernel the square is sixteen by sixteen, one element to a thread, two hundred and fifty-six threads. The sixteen threads along one row of that square all want the same row of the first matrix. The sixteen threads down one column all want the same column of the second. So the block as a whole wants sixteen rows of the first matrix, at their full width, and sixteen columns of the second, at their full height. Call them the block's two bands; the literature of the host would say panels.
+
+The bands are far too large for shared memory: a band is sixteen numbers one way and four thousand the other. So the block takes its bands a square at a time: sixteen by sixteen from the one band, and the matching sixteen by sixteen from the other. Each such square is a tile, and taking the work a tile at a time is called **tiling**. The older literature, written for the host and its caches, calls the same thing **blocking**, and so, in one sentence, does the guide. I shall say tiling, since on the device the word *block* is spoken for.
+
+Let me walk it, and slowly, because the order is the whole of it.
+
+The cast, before anything moves. One block of two hundred and fifty-six threads, arranged sixteen by sixteen. Each thread owns one element of the result, and keeps a running total for it in a register, which begins at zero. Two arrays in the block's shared memory, each sixteen by sixteen: one to hold a tile of the first matrix, one to hold a tile of the second. And the two bands, out in global memory.
+
+First move: the load. Each thread fetches one number of the current tile of the first matrix, the one at its own position in the square, and sets it down at that position in the first shared array. Then it does the same for the second matrix and the second array. Two hundred and fifty-six threads, two numbers apiece. Both tiles are now in shared memory, and each number in them was fetched exactly once.
+
+Second move: the barrier. Every thread waits until every thread has arrived. The guide's comment on this line reads: "Synchronize to make sure the sub-matrices are loaded before starting the computation".
+
+Third move: the multiplication. Each thread takes its own row of the first tile and its own column of the second, sixteen numbers of each, out of shared memory. It multiplies them in pairs and adds the sixteen products to its running total. Notice what the thread is reading. Fifteen of the sixteen numbers in its row were fetched by other threads. That is the cooperation, and it is why the barrier had to come first.
+
+Fourth move: the barrier again. The guide's comment: "Synchronize to make sure that the preceding computation is done before loading two new sub-matrices of A and B in the next iteration".
+
+Then the block steps along its bands to the next pair of tiles, and does the four moves again. Load, barrier, multiply, barrier. For a matrix four thousand wide, some two hundred and fifty times. And at the last, each thread writes its one total to the result.
+
+Two barriers, and each guards against a different accident. The guide has names for accidents of this sort, and I shall fit them to ours. Each name says what ought to happen. Without the first barrier, a thread may begin multiplying while a neighbour has not yet set its number down: it reads a cell before the write it was waiting for. The read ought to come after the write, and so this is a **read-after-write hazard**. Without the second, a thread that has finished its sixteen products may go on to the next load, and overwrite a cell that a slower neighbour has not yet read. The write ought to come after the read: a **write-after-read hazard**. Either way some thread multiplies by a number from the wrong tile, and nothing announces it.
+
+I can report this from the bench, and not only from the page. The bench's kernels can be tried on an ordinary processor, with each thread of a block a real thread and the barrier a real barrier. Run so, the tiled kernel agrees exactly with the careless one. With either barrier taken out it went wrong, and wrong almost everywhere. On a device the same sabotage awaits its run; and a race, as we learned last time, is under no obligation to show itself.
+
+Now the bill. In one round of the four moves, each thread fetched two numbers from global memory: eight bytes. And it did sixteen multiplications and sixteen additions: thirty-two operations. Thirty-two operations for eight bytes is an intensity of four. The careless kernel stood at one quarter. The gain is a factor of sixteen, which is the width of the tile, and the reason is plain. Every number fetched is now used sixteen times, by sixteen threads, where before it was used once.
+
+So here is the rule, and it is the chapter's first. *In single precision, the intensity of the tiled kernel is the width of its tile divided by four.* In half precision, where a number is two bytes, it is the width divided by two. The arithmetic has not changed by one operation. What changed is how many times each byte is used once it has been brought. Bring a byte once, and use it many times: that is the whole of tiling.
+
+The guide to best practices has kernels of its own on this pattern, and says of them where the gain does not come from: "Note that the performance improvement is not due to improved coalescing in either case, but to avoiding redundant transfers from global memory."
+
+### Part Three — How Wide a Tile
+
+Four is better than one quarter. Is it enough?
+
+The H one hundred's ridge point, for this arithmetic, was twenty. The guide's tile of sixteen gives four. So the kernel the tutorial teaches as the careful one is still on the slope: still memory bound, by a factor of five. The roof permits it some thirteen teraflops of the sixty-seven.
+
+Very well: widen the tile. The rule says a tile of eighty would reach twenty. And here the tutorial's design runs into a wall from our third chapter. It gives one thread to each element of the tile, and a block may hold at most a thousand and twenty-four threads, which is thirty-two by thirty-two. A tile of thirty-two gives an intensity of eight. That is the best this design can do on any card: eight, where this card wants twenty.
+
+Notice that the limit is not shared memory. Two tiles eighty wide are some fifty kilobytes, and a block on this generation of device may have over two hundred. The limit is the rule of one thread, one element. To go wider, a thread must be responsible for more than one element of the result. It must keep several running totals in its registers, and not one. Hold that thought; it is the door to the library.
+
+But first let me pay the debt properly, because we now have what is needed.
+
+The careful bill of our second chapter supposed that every number crossed from memory exactly once. For a tiled kernel that would need a tile as wide as the matrix: the whole problem held close at hand at once. Neither the registers nor shared memory will hold a matrix four thousand wide. So the width of the matrix over three was a ceiling and not a destination. I said then that a real kernel approaches it and does not arrive.
+
+What a real kernel can reach is set by how much it can hold close. This is old knowledge, older than the device. I read the classical analysis of blocked matrix multiplication in a set of Berkeley lecture notes of nineteen ninety-six. In it, the operations done for each fetch grow as the square root of the size of the fast memory. And the notes cite a theorem of Hong and Kung, of nineteen eighty-one, that no blocking of this algorithm does better than that order. The square root, because a tile is a square: to double its width you must hold four times as much.
+
+And here is the part of the answer that I think matters most. The kernel does not need to arrive. Under the roof, intensity is worth something only up to the ridge point. Past it the kernel is compute bound, the memory has stopped being the limit, and a wider tile buys nothing. So the task was never to reach the width of the matrix over three. It was to pass twenty.
+
+The authors of the roofline remark on dense matrix problems in particular. They say that there are kernels whose operational intensity grows with the size of the problem, and they name dense matrices among them. And they give the advice in a sentence: "The advice is generally to improve operational intensity of the kernel before other optimizations."
+
+That, then, is the road from one half to the width over three. It is tiling. Each widening of the tile is a step along it. And one walks it only as far as the ridge point of the machine in hand.
+
+### Part Four — What the Library Does
+
+Now the library. And I must say at once which library, because the obvious one will not tell us.
+
+The library a program actually calls is cuBLAS, NVIDIA's implementation of the BLAS. Its documentation says what its multiplication promises, and nothing of what its kernels look like inside. Of how it picks one, it says little more than that it will "Apply Heuristics to select the GEMM algorithm". But NVIDIA publishes a second library, in source: CUTLASS, a collection of the parts from which such kernels are built, with a document on how it is done. So what follows is the CUTLASS account of a kernel of the library's grade. I think it a fair guide to the species. I cannot tell you that it describes cuBLAS line for line, and nor does NVIDIA.
+
+The idea is our door of a moment ago, walked through. The tutorial tiled once: at the step from global memory into shared memory. But a byte takes two more steps before it is multiplied. From shared memory it goes into a warp's registers; and from the registers it goes to the arithmetic. CUTLASS tiles at each of the three.
+
+The outermost is the **thread-block tile**: the part of the result that one block computes, with the tiles of the two inputs that it brings from global memory into shared memory. This is the tutorial's tile, and it obeys our rule. CUTLASS gives the motive in our own terms: "A larger threadblock means fewer fetches from global memory, thereby ensuring that DRAM bandwidth does not become a bottleneck." DRAM is the memory chips: our global memory.
+
+Inside it is the **warp tile**: the share of the block's tile that one warp computes. The warp fetches its share of the two input tiles out of shared memory into its registers, and keeps in its registers the running totals for its share of the result. Remember the warp tile. It is the unit the tensor cores will work on, when we come to them.
+
+And inside that is the **thread tile**. Here is the departure. Each thread holds a small rectangle of running totals in its registers, and not one total. CUTLASS, like the rest of the trade, calls a running total an **accumulator**. The thread fetches a few numbers of each input, and multiplies every one of the first by every one of the second, each product going to its own accumulator. Four numbers of the one and four of the other are eight fetches and sixteen products. CUTLASS calls it an accumulated outer product. And so the reuse that the tile bought at the first step is bought again at the last: each number a thread holds is used several times before it is let go.
+
+Three tiles, one inside another, one for each step. Global memory to shared memory. Shared memory to registers. Registers to the arithmetic. That is the structure, and the rest is consequence.
+
+How wide does it get? The CUTLASS documentation prints an example, in its account of a profiler. It names no card, so I take from it only the shape of the kernel: for single precision on the ordinary arithmetic units, which NVIDIA's own documents call CUDA cores, a thread-block tile of a hundred and twenty-eight by a hundred and twenty-eight. By our rule that is an intensity of thirty-two. The tutorial's kernel gave four. The H one hundred wanted twenty. And by my reading of the same example's settings, that tile is computed by eight warps. Eight warps are two hundred and fifty-six threads. The tile is some sixteen thousand accumulators. Sixteen thousand among two hundred and fifty-six is sixty-four apiece, where the tutorial's thread had one.
+
+Now the consequences. They come as a chain, and each link is a sentence of the CUTLASS document.
+
+Recall the division of our third chapter: thirty-two registers to a thread fill a multiprocessor, and sixty-four fill half of it. A thread with sixty-four accumulators has spent its sixty-four before it has kept anything else. "The accumulator elements typically occupy at least half a thread's total register budget." Recall from our third chapter that registers are one of the four budgets of occupancy. So: "Consequently, occupancy — the number of concurrent threads, warps, and threadblocks — is relatively low compared to other classes of GPU workloads." And recall what occupancy was for. The multiprocessor hides a wait for memory by turning to another warp. With few warps resident there is nobody to turn to. "This limits the GPU's ability to hide memory latency and other stalls by context switching to other concurrent threads within an SM."
+
+So the kernel must hide its own waits. "To mitigate the effects of memory latency, CUTLASS uses software pipelining to overlap memory accesses with other computation within a thread." **Software pipelining** means that the fetch for the next round is under way while the arithmetic of this round is done. The bytes in flight need somewhere to land, and so everything is kept twice, which the document calls **double buffering**. Two tiles in shared memory: one being worked from, the other being filled for the next round. And likewise two sets of registers within a warp.
+
+Compare the tutorial. It loads, stops at the barrier, multiplies, stops at the barrier. While it loads, no arithmetic is done. While it multiplies, nothing is fetched. The library overlaps the two.
+
+A third thing. When the multiplying is over, the result is sitting in the registers of the threads, in whatever arrangement suited the multiplying. CUTLASS: "The mapping of logical elements in the output tile to each thread is chosen to maximize performance of the matrix multiply computation but does not result in efficient, coalesced loads and stores to global memory." So there is a closing phase with a name of its own, the **epilogue**: "The epilogue is a separate phase in which threads exchange data through shared memory then cooperatively access global memory using efficient striped access patterns." That is the coalescing of our fifth chapter, arranged for on the way out. The tutorial needed none of it, because each of its threads owned one element and simply wrote it.
+
+And a fourth, which is a warning against what I have been saying. I have talked as though a wider tile were always better. CUTLASS, in the sentence that follows its praise of large tiles: "However, large threadblock tiles may not match the dimensions of the problem well." If the result is small, a few large tiles make a few blocks, and a few blocks cannot fill a device. "For small problems, however, there are too few threadblocks to efficiently occupy the entire GPU."
+
+The remedy, when the result is small and the sum behind each element is long, is to divide the long sum among several blocks, each taking a stretch of it, and to add their partial results afterwards. The name is **split K**, K being the letter the trade gives to that third dimension. You will recognise what the adding afterwards is. It is a reduction, our last chapter's subject, turning up inside the multiplication. And you will recognise the question it raises, about the order of a floating-point sum. cuBLAS answers it in its documentation: "When this type of algorithm is chosen by the cuBLAS heuristics or explicitly by the user, the results of each split is summed deterministically into the resulting matrix to get the final result."
+
+So a library is not one kernel. It is many, and a rule for choosing among them. On older cards cuBLAS let a caller pick among two dozen numbered algorithms. On the newer, its documentation says, that choice has no effect: the library decides.
+
+One more name, for use next time. On the Hopper generation, which is the H one hundred's, CUTLASS goes a step further, and divides the warps of a block into two kinds: some that only fetch, and others that only multiply, the two signalling one another as buffers fill and empty. It calls this *warp specialization*. I shall not walk it today. It returns next time, and will have its beat there.
+
+### Part Five — Tensor Cores
+
+Everything so far could have been said of the ordinary arithmetic units. Now the special ones.
+
+In our second chapter I read you two figures from the H one hundred's sheet: sixty-seven teraflops for ordinary single-precision arithmetic, and one thousand nine hundred and seventy-nine for half precision on the tensor cores. That second figure is marked, you may recall, as counting sparsity; so this course takes half of it, and says each time that the halving is its own reading. Even halved, it is some fifteen times the ordinary figure. Not all of that is the tensor cores: the numbers are half the size as well. NVIDIA's own table for the A one hundred, the card before, puts its tensor cores at eight times the ordinary units on single-precision numbers, and at sixteen times on half precision. What is a tensor core, that it should do that?
+
+NVIDIA introduced them with the V one hundred, in two thousand and seventeen, and described them then as programmable units for matrix multiplication and accumulation. A tensor core does not multiply two numbers. It takes small matrices whole, multiplies two of them, and adds the product to a third, as one operation. On the V one hundred, by that description, the matrices were four by four. The trade's name for the operation is **matrix multiply-accumulate**, shortened to M M A. I give the four by four as NVIDIA gave it for that card. For later generations I have found no such statement, and shall not make one.
+
+What matters to a programmer is how the thing is addressed, and here our third chapter earns its keep again. The tensor cores are not driven by a thread. They are driven by a warp. The programming guide calls the interface the **warp matrix functions**, which you will see abbreviated W M M A, and says of them: "This requires co-operation from all threads in a warp." In the form of the guide's own example the whole warp, thirty-two threads together, presents a tile of sixteen by sixteen from each input, and receives sixteen by sixteen accumulators.
+
+And where is such a tile kept? In the registers of the thirty-two threads, a piece in each. The guide's word for a tile so held is a **fragment**: "An overloaded class containing a section of a matrix distributed across all threads in the warp." Which thread holds which element? You are not told, and may not ask. "The mapping of matrix elements into fragment internal storage is unspecified and subject to change in future architectures." A kernel loads a fragment from memory, multiplies fragments, stores a fragment back, and never asks which element is where.
+
+Set that beside the hierarchy of the last part, and it fits without a seam. The thread tile, the innermost level, is replaced by the warp's fragments, and the multiplying of every number by every other is done by the tensor cores, in one instruction. The outer levels stay as they were. The guide's own example multiplies one tile in one warp. NVIDIA's tutorial of two thousand and seventeen fetches every tile straight from global memory. They are tutorial kernels again, and what turns one into a library's kernel is the same list as before.
+
+Which precisions? The guide's table has half precision, with accumulators in half or in single; an alternate sixteen-bit format, which NVIDIA writes B F sixteen; double precision; and eight-bit integers. And it has one more, which has consequences for anyone who trains or serves in single precision. It is **TensorFloat thirty-two**, written T F thirty-two. The numbers stay in single precision in memory. At the moment of multiplication each input is rounded to ten bits of mantissa, the significant digits of the number, where single precision keeps twenty-three. The products are formed without further loss. And the sum is accumulated in single precision. NVIDIA's account is that it is exposed only as a mode of operation of the tensor cores, and not as a type. Of the formats themselves, and what each costs in accuracy, there is a chapter to come.
+
+How does a program reach all this? Two ways. It may call the warp matrix functions itself. Or it may call a library, which is what nearly everyone does. Of cuBLAS the documentation says: "It should be noted that the library will pick a Tensor Core enabled implementation wherever it determines that it would provide the best performance."
+
+Now put the tensor cores under the roof, for this is where they bear on our thesis. They do not move a byte any faster. They raise the flat part of the roof, some fifteenfold on my reading of the sheet, and they leave the slope where it was. So the ridge point moves to the right: from twenty operations per byte, for the ordinary units, to about three hundred, which is the figure we carried through the second chapter. The faster the arithmetic, the more intensity it demands before it can be used. In half precision our rule gives the width of the tile over two. To reach three hundred, a square tile would have to be some six hundred wide.
+
+No block holds that. Its accumulators alone would want more than five times the registers that the guide allows a block. The tensor-core kernel in the CUTLASS example — again no card is named, and again I take only the shape — has a thread-block tile of two hundred and fifty-six by a hundred and twenty-eight. The rule, extended at the desk to tiles that are not square, gives it some eighty-five operations per byte. That is short of three hundred. So here the tiles alone do not carry the kernel under the flat. If it is to get there, something else must be holding bytes close.
+
+And I remind you of the qualification of the first part. My bill counts requests. The roof counts journeys. Between them is the L two cache, which the blocks share. A block's band of the first matrix is the very band that its neighbour along the row will ask for. CUTLASS arranges for this on purpose, by choosing the order in which blocks take up their tiles, and gives the reason: "To maximize reuse of data held in the last level cache, CUTLASS defines several functions to affect the mapping of threadblocks to logical partitions of the GEMM problem."
+
+How much of the difference the cache makes up, and on which card, no source I have read measures, and I shall not guess. But the shape of the thing is clear, and it is our thesis in small. The arithmetic got an order of magnitude faster, and every part of the kernel that was about bytes had to get better to keep up.
+
+### Part Six — What Is Left to the Caller
+
+So in what sense is this the solved problem?
+
+In this sense: you will not write this kernel. Somebody has written it. CUTLASS says of its own parts: "When used to construct device-wide GEMM kernels, they exhibit nearly optimal utilization of peak theoretical throughput." Of cuBLAS I have no such sentence to read you; I have a division of my own, which I shall come to. You call it. When a training step multiplies a batch of activations by a matrix of weights; when its backward pass does two more multiplications of like size; when prefill does the same with the tokens of a prompt: that is the kernel that runs. It took a chapter to say what it does. It takes one line to use.
+
+But *solved* is not *finished with*. Three things are left to the caller, and they are the same three for training and for serving.
+
+The first is precision, and it is a switch you may not know you hold. In PyTorch, the use of T F thirty-two for matrix multiplication has been off by default since version one point twelve, and for convolutions it is on. PyTorch's documentation times one multiplication both ways: two matrices of ten thousand two hundred and forty square, on an A one hundred. Sixteen thousandths of a second with the mode on; a hundred and ten thousandths with it off. About seven times faster, it says, with a relative error, measured against double precision, about two orders of magnitude larger. And then it adds a caution, which I give you in substance because it is our second chapter in a sentence: the ratio will differ from one generation of hardware to another, since it depends on such things as the ratio of memory bandwidth to compute.
+
+And here is the division I promised. That multiplication is some two million million operations. Done in a hundred and ten thousandths of a second, with the mode off, that is about nineteen and a half teraflops. And nineteen and a half teraflops is the peak that NVIDIA's table prints for the A one hundred's ordinary single-precision arithmetic. The note does not say how its times were taken, and two figures are a thin thing to divide. But on that showing the library's kernel was at the flat of its roof, which is where the tutorial's kernel could not get.
+
+For training, NVIDIA's own study, of two thousand and twenty-one, reported that every one of the dozens of networks it tried matched its single-precision accuracy. That is the maker's study of the maker's feature, and should be weighed as such. For serving, a model held in single precision is subject to the same flag; one held in half precision is not, and by the default of cuBLAS it has had the tensor cores all along. The point for today is narrower than either. The same call, on the same card, with the same matrices, is one of two different kernels, according to a flag set somewhere else in the program.
+
+The second is reproducibility. Will the same multiplication give the same bits twice? cuBLAS promises it, and the promise is worth hearing whole. "By design, all cuBLAS API routines from a given toolkit version, generate the same bit-wise results at every run when executed on GPUs with the same architecture and the same number of SMs." Count the conditions. The same version of the toolkit, which is to say of NVIDIA's software. The same architecture. The same number of multiprocessors. And the documentation adds a fourth: the guarantee is given while a single stream is active, and with several the library may choose differently.
+
+Change the card, or the version of the toolkit, and a different kernel may be chosen; and if it is built as the CUTLASS kernels are, that means a different tile and a different split, and so a different order of addition. Our last chapter said what follows from that. Nothing is wrong. But a result that differs in its last bits between two machines is not evidence of a fault, and it is as well to know so before the day one goes looking.
+
+The third is shape, and it is the largest. Everything in this chapter worked by one device: bring a byte once, and use it many times. The tile of sixteen used each byte sixteen times. That needs a multiplication with many uses in it, which is to say one that is large in all three of its dimensions. Not every multiplication is. The documentation of cuBLAS, advising on many small matrices, concedes that even with millions of them one will not reach the rate of one large one.
+
+And the case that matters most to us we met in the second chapter. In a decoding step for a single request, each weight of the model is read once and used once. There is nothing to reuse. No tile, of any width, held on any shelf, can raise the intensity of a job that uses each byte once. That multiplication is not solved by anything in this chapter, and cannot be. It is helped only by being given more to do with each byte, which is to say more requests in the batch.
+
+So that is what *solved* leaves. The multiplication that is large and square is solved. The one that is thin is at the mercy of the memory. And everything that is not multiplication, which was our last chapter's subject, is not touched at all.
+
+### The Bill
+
+Three kernels, one arithmetic. Two matrices multiplied is a fixed number of multiplications and additions, and none of the kernels we billed did one more or one fewer.
+
+The careless kernel, in single precision, asked memory for eight bytes for every two operations: an intensity of one quarter. The tutorial's tiled kernel, with a tile sixteen wide, used each byte sixteen times: an intensity of four. It needs two barriers a round: the first so that nobody reads a tile half loaded, the second so that nobody loads over a tile still in use. The rule is the width of the tile over four in single precision, and over two in half. With one thread to each element the tile can be no wider than thirty-two, and the intensity no better than eight. The H one hundred, for that arithmetic, wants twenty, by my division. So the tutorial's careful kernel is still memory bound. The library's kernel, on the shape that CUTLASS prints, has a tile of a hundred and twenty-eight, which by the same rule is thirty-two, and would be past that ridge.
+
+It got there by tiling three times over, once for each place where bytes can be held. A thread-block tile, from global memory into shared memory. A warp tile, from shared memory into registers. A thread tile within the registers, where each thread keeps many accumulators, and multiplies every number it holds of one input by every number of the other. And that had consequences, in a chain. Full registers. Low occupancy. Nobody to hide the waits. And so software pipelining: the next fetch under way during this round's arithmetic, with everything kept twice. Then an epilogue, to write the result out in coalesced order. And for results too small to fill the device, the long sum split among blocks and reduced afterwards.
+
+The tensor cores are driven by the warp, on tiles held as fragments across the registers of its thirty-two threads. They raise the flat of the roof and leave the slope alone. So the ridge point moves out, from twenty to about three hundred; the tiles alone no longer suffice; and the L two cache, shared among the blocks, is called on to do part of the holding. The faster the arithmetic, the more of the kernel is about bytes.
+
+And the debt. From one half to the width of the matrix over three, the road is tiling: bring a byte once, and use it many times. Nobody walks it to the end, because nobody needs to. One walks as far as the ridge point of the machine in hand, and stops.
+
+The caller keeps three things. Precision: whether single-precision numbers may be rounded to ten bits of mantissa on their way through the tensor cores is a flag, and it changes which kernel runs. Reproducibility: the same bits are promised for the same toolkit, the same architecture, the same number of multiprocessors and a single stream, and for nothing wider. And shape: tiling pays only where a byte can be used many times, and a decoding step for one request uses each weight once.
+
+The reading. NVIDIA's programming guide: the section on shared memory, for the two kernels, and the section on warp matrix functions, for the tensor cores. The CUTLASS document "Efficient GEMM in CUDA": short, and the best account I know of what a library's kernel is. The cuBLAS documentation, on reproducibility, on the numerical behaviour of its multiplication, and on tensor cores: three short sections, each worth its minute. NVIDIA's two articles, "Programming Tensor Cores in CUDA nine" and "Accelerating AI Training with NVIDIA T F thirty-two Tensor Cores". PyTorch's note on CUDA semantics, the part on TensorFloat thirty-two. And, for the classical theory, Goto and van de Geijn, "Anatomy of High-Performance Matrix Multiplication", whose first half does for the caches of the host what this chapter did for the shelves of the device.
+
+At the desk you will find the two kernels; one block traced through two rounds of its four moves; each of the two hazards shown under a schedule that exposes it, and under one that hides it; the rule for a tile of any shape, proved; and the careless and the tiled bills set under the two roofs of our second chapter. At the bench there are two labs for the device and two for the pencil. One device lab times three multiplications, the careless, the tiled and the library's, against the device's own measured bandwidth. The other takes out a barrier, and counts what goes wrong.
+
+That is the multiplication. Next time, the kernel this course was heading for from the start. Attention is, on paper, two matrix multiplications with a softmax between them, and you now know that each of the three is solved on its own: two by the library, and one by the single pass of our last chapter. Here is the question to take away. If every part is solved, why did it take a new kernel, written by hand, to make attention fast — and what was wrong with calling the library twice?
+
+Mind where the bytes are, sir.
+
+*— End of Chapter Seven.*
 
 # Part Two — The Desk Volume
 
@@ -3151,3 +3355,443 @@ Each entry was read at the page; the entry says in what.
 - NVIDIA, [*CUDA C++ Programming Guide*, Release 12.9](https://docs.nvidia.com/cuda/archive/12.9.1/pdf/CUDA_C_Programming_Guide.pdf): §7.1, §10.5, §10.14 (atomic functions), §10.22 (warp shuffle). Read in its PDF. The [current guide](https://docs.nvidia.com/cuda/cuda-programming-guide/), in part, at its web pages.
 - Johnson, Douze and Jégou, "Billion-scale similarity search with GPUs", 2017, at [arXiv](https://arxiv.org/abs/1702.08734) as 1702.08734. Pages 3 to 8 read in the PDF: WarpSelect and Exhibit 6.8.
 - The documentation of [NVIDIA's CUB and Thrust](https://nvidia.github.io/cccl/) (reduce, scan, top-K), of [PyTorch](https://docs.pytorch.org/docs/stable/notes/randomness.html) ("Reproducibility", `scatter_add_`, `topk`) and of CuPy (`argpartition`). Read at their pages.
+
+## Chapter 7. The Solved Problem
+
+*Companion to Chapter Seven. One matrix multiplication, billed three times: the kernel of three lines; the tiled kernel of the tutorials, with its two barriers and the two hazards they prevent; and a library's kernel, tiled once for each place where bytes can be held. The rule for a tile of any shape, proved, and the bound that the register file sets on it. The tensor cores, which a warp drives and which move the ridge point and not a byte. And what a caller still decides. One block is traced through two rounds, and each hazard is shown under a schedule that exposes it.*
+
+### 7.1 Part One — The Careless Kernel
+
+**The operation and its name.** The libraries call it GEMM: "GEMM is the BLAS term for a matrix-matrix multiplication" (NVIDIA, "Programming Tensor Cores in CUDA 9"), BLAS being the Basic Linear Algebra Subprograms. In full, the routine "performs the matrix-matrix multiplication $C = \alpha\,\mathrm{op}(A)\,\mathrm{op}(B) + \beta C$ where $\alpha$ and $\beta$ are scalars" (cuBLAS 12.9, §2.7.1). This chapter takes $\alpha = 1$, $\beta = 0$, no transposition, and for simplicity $n \times n$ matrices: $C = AB$, with $c_{ij} = \sum_{k} a_{ik} b_{kj}$.
+
+> **Lemma 7.1 (The arithmetic).** Computed from its definition, with each sum begun at zero, the product of two $n \times n$ matrices takes $n^3$ multiplications and $n^3$ additions: $W = 2n^3$ operations, whatever the order in which they are done.
+
+> **Remark 7.2 (Three counts of one thing).** The classical notes agree ("the algorithm we just described takes $2n^3$ flops", CS267). The cuBLAS documentation says that "a single $n \times n$ large matrix-matrix multiplication performs $n^3$ operations for $n^2$ input size" (§2.1.7), which counts a multiplication and its addition as one. CUTLASS's profiler prints, for an $m \times n$ result of depth $k$, a figure that is $2mnk + 2mn$ (lab 7c), which is consistent with counting the scaling and addition of GEMM's $\beta C$ as well. This volume counts $2n^3$.
+
+NVIDIA's guide prints the kernel of three lines as "a straightforward implementation of matrix multiplication that does not take advantage of shared memory. Each thread reads one row of A and one column of B and computes the corresponding element of C […] A is therefore read B.width times from global memory and B is read A.height times" (*CUDA C++ Programming Guide* 12.9, §6.2.4; section numbers of the guide in this chapter are that edition's). The last sentence means that each *element* of $A$ is read once by every thread that needs it, and there are as many such threads as $B$ has columns.
+
+> **Kernel — Box 7.1: the kernel of three lines**
+> After the guide's first listing, with plain pointers for its matrix structure, and a guard so that $n$ need not be a multiple of the block (lab 7a). One thread to an element of the result; launched over a grid of $\lceil n/16 \rceil \times \lceil n/16 \rceil$ blocks of $16 \times 16$.
+>
+> ```cuda
+> extern "C" __global__
+> void matmul_naive(const float* a, const float* b, float* c, int n)
+> {
+>     int col = blockIdx.x * blockDim.x + threadIdx.x;
+>     int row = blockIdx.y * blockDim.y + threadIdx.y;
+>     if (row >= n || col >= n) return;
+>     float sum = 0.0f;
+>     for (int k = 0; k < n; ++k)
+>         sum += a[row * n + k] * b[k * n + col];
+>     c[row * n + col] = sum;
+> }
+> ```
+>
+> The running total `sum` lives in a register (the guide: "by accumulating results into Cvalue"). No thread reads what another writes: there is no race and no barrier.
+
+> **Proposition 7.3 (The careless bill).** Let an element occupy $b$ bytes. The kernel of Box 7.1 requests $2n^3$ elements from global memory and writes $n^2$, so that, counting requests, $Q = b\,(2n^3 + n^2)$ and
+>
+> $$I \;=\; \frac{2n^3}{b\,(2n^3 + n^2)} \;=\; \frac{1}{b}\cdot\frac{1}{1 + 1/(2n)} ,$$
+>
+> which is $1/b$ to within one part in $2n$: one quarter in single precision, one half in half precision.
+
+*Proof.* Each of the $n^2$ threads reads $n$ elements of $A$ and $n$ of $B$, and writes one of $C$. The operations are those of Lemma 7.1. ∎
+
+For $n = 4096$ in half precision this is $0.4999$, the figure of Chapter 2 (lab 7c). On the H100 SXM, whose maker prints 67 teraFLOPS for single precision and 3.35 TB/s, the ridge point for that arithmetic is $20.00$ operations per byte (Exhibit 2.2); a kernel at $I = 1/4$ is permitted $0.84$ teraFLOPS (Exhibit 7.4).
+
+> **Remark 7.4 (Requests and journeys).** Proposition 7.3 counts what threads ask of global memory. The roofline counts less: "we define total bytes accessed as those that go to the main memory after they have been filtered by the cache hierarchy. That is, we measure traffic between the caches and memory rather than between the processor and the caches" (Williams, Waterman and Patterson). Between a device's threads and its memory stand the L1 and L2 caches (Chapter 5), so $1/b$ is the intensity *if nothing is filtered*. Of a kernel of this kind, a product of one tile, NVIDIA's best practices guide says that a line fetched in one iteration could be reused in the next; "however, when many warps execute on the same multiprocessor simultaneously, as is generally the case, the cache line may easily be evicted from the cache between iterations $i$ and $i+1$" (§12.2.3.2 of its edition 12.9). That is said of the nearer cache: the same passage goes on to "the hardware L1 cache eviction policy". Of what the L2 does for such a kernel the guide says nothing. What the caches do for this kernel on a given card is measured by lab 7a, which reports whether a multiply ran faster than its bill and the device's bandwidth allow.
+
+> **Remark 7.5 (The bill by transactions).** Chapter 5 counted a warp's read in transactions of 32 bytes. So counted, the careless kernel is charged half, or five eighths, of what Proposition 7.3 says, because the threads of a warp that ask for the same element of $A$ are served by one transaction, and, where a warp is two rows of the block, each element of $B$ is asked for twice: for blocks of $16 \times 16$ in single precision the bytes moved give $I = 0.5$, and for blocks of $32 \times 32$, $0.4$, against $0.25$ by requests. The tiled kernel's loads are fully coalesced, and its two counts agree (lab 7c).
+
+### 7.2 Part Two — The Tile
+
+The repair is the pattern of Chapter 5: "Shared memory […] can be used as scratchpad memory (or software managed cache) to minimize global memory accesses from a CUDA block" (§6.2.4). The threads of a block that computes a square of $C$ have their operands in common: the threads along one row of the square want the same row of $A$, and those down one column the same column of $B$. The guide's second kernel has the block fetch each such operand once. In the guide's words, "each thread block is responsible for computing one square sub-matrix Csub of C and each thread within the block is responsible for computing one element of Csub. […] Csub is equal to the product of two rectangular matrices: the sub-matrix of A of dimension (A.width, block_size) that has the same row indices as Csub, and the sub-matrix of B of dimension (block_size, A.width) that has the same column indices as Csub. In order to fit into the device's resources, these two rectangular matrices are divided into as many square matrices of dimension block_size as necessary and Csub is computed as the sum of the products of these square matrices. Each of these products is performed by first loading the two corresponding square matrices from global memory to shared memory with one thread loading one element of each matrix, and then by having each thread compute one element of the product. Each thread accumulates the result of each of these products into a register and once done writes the result to global memory."
+
+The two rectangular matrices are the block's *bands*; the squares are *tiles*; the method is *tiling*, which the literature of the host calls *blocking* ("Any blocked version of this matrix multiplication algorithm", CS267).
+
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+% B, above C
+\draw (60,52) rectangle (100,92);
+\fill[gray!18] (70,52) rectangle (75,92);
+\fill[gray!55] (70,72) rectangle (75,77);
+\draw (70,52) rectangle (75,92);
+\node[lbl,anchor=west] at (101,72) {$B$};
+\node[lbl,anchor=west] at (76,74.5) {tile $t$ of the band};
+% A, left of C
+\draw (10,2) rectangle (50,42);
+\fill[gray!18] (10,27) rectangle (50,32);
+\fill[gray!55] (25,27) rectangle (30,32);
+\draw (10,27) rectangle (50,32);
+\node[lbl,anchor=east] at (9,12) {$A$};
+\node[lbl,anchor=north] at (27.5,26) {tile $t$};
+% C
+\draw (60,2) rectangle (100,42);
+\fill[gray!55] (70,27) rectangle (75,32);
+\draw (70,27) rectangle (75,32);
+\node[lbl,anchor=west] at (101,12) {$C$};
+\node[lbl,anchor=west] at (101,29.5) {the block's square};
+\draw[flow] (50,29.5) -- (69,29.5);
+\draw[lane] (75,29.5) -- (100.5,29.5);
+\draw[flow] (72.5,52) -- (72.5,33);
+\node[lbl,anchor=east] at (9,29.5) {$T$ rows};
+\node[lbl,anchor=south] at (72.5,92.5) {$T$ columns};
+\end{tikzpicture}
+```
+
+**Exhibit 7.1.** One block's work (after the guide's Figure 9). The block computes a $T \times T$ square of $C$; it needs a band of $A$, $T$ rows by the full width, and a band of $B$, the full height by $T$ columns. It takes the two bands a pair of tiles at a time, $n/T$ pairs in all. Every block in the same row of the grid needs the same band of $A$, and every block in the same column the same band of $B$.
+
+> **Kernel — Box 7.2: the tiled kernel**
+> After the guide's second listing (lab 7a). Launched over a grid of $(n/T) \times (n/T)$ blocks of $T \times T$ threads, $T$ being `TILE`; $n$ must be a multiple of $T$ (the guide: "Matrix dimensions are assumed to be multiples of BLOCK_SIZE", which it sets to 16).
+>
+> ```cuda
+> #ifndef TILE
+> #define TILE 16
+> #endif
+> extern "C" __global__
+> void matmul_tiled(const float* a, const float* b, float* c, int n)
+> {
+>     __shared__ float as[TILE][TILE];
+>     __shared__ float bs[TILE][TILE];
+>     int tx = threadIdx.x, ty = threadIdx.y;
+>     int col = blockIdx.x * TILE + tx;
+>     int row = blockIdx.y * TILE + ty;
+>     float sum = 0.0f;
+>     for (int t = 0; t < n / TILE; ++t) {
+>         as[ty][tx] = a[row * n + (t * TILE + tx)];   // load
+>         bs[ty][tx] = b[(t * TILE + ty) * n + col];
+>         __syncthreads();                             // first barrier
+>         for (int k = 0; k < TILE; ++k)               // multiply
+>             sum += as[ty][k] * bs[k][tx];
+>         __syncthreads();                             // second barrier
+>     }
+>     c[row * n + col] = sum;
+> }
+> ```
+>
+> The guide's comments on the two barriers: "Synchronize to make sure the sub-matrices are loaded before starting the computation", and "Synchronize to make sure that the preceding computation is done before loading two new sub-matrices of A and B in the next iteration". The two shared arrays take $2T^2$ elements: 2,048 bytes at $T = 16$ in single precision.
+
+> **Trace — Box 7.3: one block through two rounds**
+> The cast: $n = 4$ and $T = 2$, so four blocks of four threads, and two rounds to a block (the lab prints *step* for a round). $A$ holds 1 to 16 by rows; $B$ is $A$ with its rows in reverse order, its first row 13, 14, 15, 16 and its last 1, 2, 3, 4. The threads of block $(0,0)$ are numbered 0 to 3, with $(\mathtt{tx}, \mathtt{ty}) = (0,0), (1,0), (0,1), (1,1)$; they compute $c_{00}$, $c_{01}$, $c_{10}$, $c_{11}$, and each begins with a sum of zero. Computed by lab 7d.
+>
+> 1. *Round 0, the load.* Thread 0 sets `as[0][0]` $= a_{00} = 1$ and `bs[0][0]` $= b_{00} = 13$. Thread 1 sets `as[0][1]` $= a_{01} = 2$ and `bs[0][1]` $= b_{01} = 14$. Thread 2 sets `as[1][0]` $= a_{10} = 5$ and `bs[1][0]` $= b_{10} = 9$. Thread 3 sets `as[1][1]` $= a_{11} = 6$ and `bs[1][1]` $= b_{11} = 10$.
+> 1. *The barrier.* All four wait until all four have loaded.
+> 1. *Round 0, the multiply.* Thread 0: $1 \cdot 13 + 2 \cdot 9 = 31$. Thread 1: $1 \cdot 14 + 2 \cdot 10 = 34$. Thread 2: $5 \cdot 13 + 6 \cdot 9 = 119$. Thread 3: $5 \cdot 14 + 6 \cdot 10 = 130$. Of the four numbers thread 0 used it had fetched two; the 2 was fetched by thread 1 and the 9 by thread 2.
+> 1. *The barrier.* All four wait until all four have multiplied.
+> 1. *Round 1, the load.* Thread 0: `as[0][0]` $= a_{02} = 3$, `bs[0][0]` $= b_{20} = 5$. Thread 1: `as[0][1]` $= a_{03} = 4$, `bs[0][1]` $= b_{21} = 6$. Thread 2: `as[1][0]` $= a_{12} = 7$, `bs[1][0]` $= b_{30} = 1$. Thread 3: `as[1][1]` $= a_{13} = 8$, `bs[1][1]` $= b_{31} = 2$. The same eight cells, overwritten.
+> 1. *The barrier.*
+> 1. *Round 1, the multiply.* Thread 0: $3 \cdot 5 + 4 \cdot 1 = 19$, sum 50. Thread 1: $3 \cdot 6 + 4 \cdot 2 = 26$, sum 60. Thread 2: $7 \cdot 5 + 8 \cdot 1 = 43$, sum 162. Thread 3: $7 \cdot 6 + 8 \cdot 2 = 58$, sum 188.
+> 1. *The barrier, and the writes.* $c_{00} = 50$, $c_{01} = 60$, $c_{10} = 162$, $c_{11} = 188$: the top left of $AB$.
+>
+> Four barriers, $2n/T$. Each of the block's sixteen fetches was of a different element, and each element fetched was used twice.
+
+> **Definition 7.6 (The two hazards).** "When some threads within a block access the same addresses in shared or global memory, there are potential read-after-write, write-after-read, or write-after-write hazards for some of these memory accesses. These data hazards can be avoided by synchronizing threads in-between these accesses" (§10.6, on `__syncthreads()`). In Box 7.2: a *read-after-write hazard* is a read in the multiply that ought to follow another thread's load of the same cell and may precede it; the first barrier removes it. A *write-after-read hazard* is a load of the next round that ought to follow another thread's read of the same cell and may precede it; the second barrier removes it.
+
+> **Trace — Box 7.4: each hazard, under a schedule that exposes it**
+> The cast of Box 7.3, with shared memory begun as zeros (on a device it begins as whatever was there). The schedule: thread 0 runs until it must wait, then thread 1, then 2, then 3, a thread's turn ending at a barrier. Computed by lab 7d, which runs each thread event by event.
+>
+> 1. *The first barrier deleted.* In round 0 thread 0 loads its two cells and multiplies at once. It reads `as[0][1]`, which thread 1 has not yet written, and finds 0 where 2 was due; it reads `bs[1][0]`, which thread 2 has not yet written, and finds 0 where 9 was due. Thread 1 then finds 0 for the 10 that thread 3 owes, and thread 2 finds 0 for thread 3's 6. Thread 3, last, finds every cell loaded. In round 1 the same four reads find round 0's values where round 1's were due. The block writes $c_{00} = 46$, $c_{01} = 72$, $c_{10} = 106$ and $c_{11} = 188$, of which only the last is right. Over the four blocks, 12 of 16 elements are wrong. These are read-after-write hazards: every wrong read came before the write it needed.
+> 1. *The second barrier deleted.* Thread 0 loads, waits at the barrier that remains, multiplies, and with nothing to stop it loads round 1's values over its two cells. So thread 1, multiplying for round 0, finds 3 in `as[0][0]` where 1 was due; thread 2 finds 5 in `bs[0][0]` where 13 was due; thread 3 finds 7 for 5 and 6 for 14. The block writes $c_{00} = 50$, which is right, and $c_{01} = 88$, $c_{10} = 122$, $c_{11} = 160$, which are not. Again 12 of 16. These are write-after-read hazards: every wrong read came after the cell had been written for the next round.
+> 1. *A schedule that hides both.* Let the four threads take one event each in turn. Then every load of a round precedes every read of it and follows every read of the round before, barrier or no barrier, and both sabotaged kernels give the right product, with no wrong read at all.
+> 1. *Random schedules.* Of 200 random interleavings, the kernel without its first barrier was wrong in all 200; without its second, wrong in 199 and right in one.
+> 1. *A row at a time.* Let the two threads of each row of the block move together, as the threads of a warp commonly do, and the rows run one ahead of the other. Then every wrong read is of `bs` and none of `as`, since a row of `as` is written and read only by the threads of that row. Without the first barrier the row that runs ahead is spoiled; without the second, the row behind: 8 of 16 elements each time.
+>
+> In no run of any form was a result wrong without a wrong read, and the true kernel was right under every schedule tried.
+
+> **Remark 7.7 (What to expect of a device).** At tiles of 8, 16 and 32 a warp holds whole rows of the block. If the threads of a warp move together, item 5 of Box 7.4 applies: the hazards run through the tile of $B$ alone, between warps. That is a deduction from the source and a model of the schedule; the guide no longer promises that a warp's threads move in step (Chapter 3), and nothing here was observed on a device. Nor is a hazard obliged to occur: with the second barrier gone, a warp that has finished its products must still wait on a fetch from global memory before it can overwrite a cell, and the other warps may have finished by then. The fault is in the kernel whether or not a run shows it.
+
+**Exhibit 7.2.** *Awaiting the device run.* Lab 7b launches the kernel of Box 7.2 and its two sabotaged forms, each with one barrier deleted, twenty times apiece on inputs of small integers, for which every correct order of addition gives the same bits; asserts that the true kernel is exact every time and that the sabotaged ones write nowhere they should not; and reports, for each sabotage, in how many launches the result was wrong, in how many elements, and whether two wrong results agreed. It expects the kernel without its first barrier to be wrong at least once; of the kernel without its second it sets no expectation, for the reason given in Remark 7.7; and it reports a race that did not show as a finding that acquits nothing. On the host rehearsal, where each thread of a block is a thread of the host and the barrier a real one, the true kernel was exact and each sabotaged kernel was wrong in most elements of the result; that is a rehearsal's observation and not a measurement of any device.
+
+> **Proposition 7.8 (The tiled bill).** Let $T$ divide $n$. The kernel of Box 7.2 requests $2n^3/T$ elements from global memory and writes $n^2$: $Q = b\,(2n^3/T + n^2)$, and
+>
+> $$I \;=\; \frac{2n^3}{b\,(2n^3/T + n^2)} \;=\; \frac{T}{b}\cdot\frac{1}{1 + T/(2n)} ,$$
+>
+> which is $T/b$ to within $T$ parts in $2n$: $T/4$ in single precision, $T/2$ in half.
+
+*Proof.* Each of the $n^2$ threads makes $n/T$ rounds and in each reads one element of $A$ and one of $B$: $2n^3/T$ reads. In each round it performs $T$ multiplications and $T$ additions, $2n$ in all, so the operations are still $2n^3$. ∎
+
+The guide's own account of the gain: "By blocking the computation this way, we take advantage of fast shared memory and save a lot of global memory bandwidth since A is only read (B.width / block_size) times from global memory and B is read (A.height / block_size) times." It gives no measurement. The best practices guide measures three kernels of its own on a Tesla V100, for a product in which each block needs only one $32 \times 32$ tile of each operand: without shared memory, with a tile of $A$ in shared memory, and with both, at effective bandwidths of 119.9, 144.4 and 195.5 GB/s; and says of them: "Note that the performance improvement is not due to improved coalescing in either case, but to avoiding redundant transfers from global memory." Those figures are bytes read and written per second, not operations, and they are not measurements of the kernel of Box 7.2.
+
+> **Proposition 7.9 (A tile of any shape).** Let a block compute a $p \times q$ tile of $C$, bringing from global memory, for each stretch of depth $r$, the $p \times r$ tile of $A$ and the $r \times q$ tile of $B$ that the stretch needs, each element once. Then the block requests $n\,(p + q)$ elements whatever $r$ is, performs $2pqn$ operations, and, counting its $pq$ writes,
+>
+> $$I \;=\; \frac{2pqn}{b\,\bigl(n(p+q) + pq\bigr)} \;=\; \frac{2pq}{b\,(p+q)}\cdot\frac{1}{1 + pq/(n(p+q))} .$$
+
+*Proof.* There are $n/r$ stretches, and each brings $pr + rq$ elements: $n(p+q)$ in all, in which $r$ has cancelled. Each of the $pq$ elements of the tile is a sum of $n$ products. ∎
+
+> **Corollary 7.10 (Three cases).** (a) A square tile, $p = q = T$, has $I \approx T/b$: Proposition 7.8. (b) A tile that is the whole result, $p = q = n$, has $I = 2n/(3b)$ exactly: $n/3$ in half precision and $n/6$ in single, which is the careful bill of Chapter 2. (c) Among tiles holding a given number $S = pq$ of running sums, the square has the greatest intensity, and $I < \sqrt{S}/b$.
+
+*Proof.* (a) and (b) by substitution. (c): with $pq = S$ fixed, $I = 2Sn/\bigl(b\,(n(p+q) + S)\bigr)$ decreases as $p + q$ grows, and $p + q \ge 2\sqrt{S}$ with equality when $p = q$: the square is best. For the bound, $2pq/(p+q)$ is the harmonic mean of $p$ and $q$, at most their geometric mean $\sqrt{S}$, and the second factor is less than one. ∎
+
+The depth $r$ of a stretch does not enter the bill: it decides only how much shared memory the two input tiles take, $b\,r\,(p+q)$ bytes. What the block cannot avoid holding is the $pq$ running sums.
+
+### 7.3 Part Three — How Wide a Tile
+
+| $n = 4096$ | Single: bytes | $I$ | Half: bytes | $I$ |
+| --- | --- | --- | --- | --- |
+| the kernel of three lines | 549,822,922,752 | 0.2500 | 274,911,461,376 | 0.4999 |
+| tiled, $T = 8$ | 68,786,585,600 | 1.9980 | 34,393,292,800 | 3.9961 |
+| tiled, $T = 16$ | 34,426,847,232 | 3.9922 | 17,213,423,616 | 7.9844 |
+| tiled, $T = 32$ | 17,246,978,048 | 7.9689 | 8,623,489,024 | 15.9377 |
+| each element once | 201,326,592 | 682.67 | 100,663,296 | 1365.33 |
+
+**Exhibit 7.3.** One multiplication, five bills (lab 7c; bytes requested from and written to global memory; $W = 2n^3 = 1.374 \times 10^{11}$ operations in every row). The first row is Chapter 2's careless bill and the last its careful one.
+
+| Single precision, 67 teraFLOPS printed | H100 SXM | H200 SXM |
+| --- | --- | --- |
+| ridge point, operations per byte | 20.00 | 13.96 |
+| permitted the kernel of three lines, $I = 1/4$, teraFLOPS | 0.84 | 1.20 |
+| permitted the tiled kernel at $T = 8$ | 6.7 | 9.6 |
+| at $T = 16$ | 13.4 | 19.2 |
+| at $T = 32$, its widest | 26.8 | 38.4 |
+| least square tile that reaches the ridge point | 80 | 56 |
+
+**Exhibit 7.4.** The tiled kernel under the two roofs of Chapter 2 (lab 7c, from the makers' printed figures: 3.35 and 4.8 TB/s). A rate "permitted" is bandwidth times intensity, the slope of the roof at that intensity, with $I$ taken as $T/4$. With the $n^2$ elements written counted too, at $n = 4096$, a tile of 80 gives 19.81 and one of 56 gives 13.90, and the least tiles are 81 and 57.
+
+**The wall.** The kernel of Box 7.2 gives one thread to each element of its tile, and a block holds at most 1,024 threads (Chapter 3): $T \le 32$ and $I \le 8$, on any card. Shared memory is not the constraint: two tiles of $T = 80$ are 51,200 bytes, and a block on a device of compute capability 9.0 may have 227 KB. To pass the ridge point a thread must hold more than one running sum.
+
+**Exhibit 7.5.** *Awaiting the device run.* Lab 7a multiplies two single-precision matrices of 2,048 square five ways: by the kernel of Box 7.1, by that of Box 7.2 with tiles of 8, 16 and 32, and by the library through CuPy. It asserts that on inputs of small integers all five agree exactly with the host, and that on random inputs each is within the rounding bound that holds for any order of addition; measures the device's bandwidth with a copy; and reports each multiply's rate beside its bill and beside bandwidth times intensity, saying, where a rate exceeds what its bill by request permits, whether the count by transactions (Remark 7.5) accounts for it or only a cache can (Remark 7.4). It expects the library to be fastest and a tile of 16 to be no slower than a tile of 8. A tile of 32 against 16 it reports without an expectation, beside the number of blocks of each size that a multiprocessor of the device can hold: a block of 1,024 threads is one or two to a multiprocessor, and the best practices guide advises: "Use several smaller thread blocks rather than one large thread block per multiprocessor if latency affects performance. This is particularly beneficial to kernels that frequently call `__syncthreads()`" (Chapter 3). Whether the tile of 16 beats the kernel of three lines on a given card it predicts, and will report as a finding if it does not.
+
+**The classical bound.** The analysis is older than the device. Lecture notes of 1996 for Berkeley's CS267 take "two levels of memory hierarchy, fast and slow", the fast holding $M$ words, and count "$q = f/m$ = average number of flops per slow memory reference". For the unblocked algorithm, which in their version holds a row of $A$ while columns of $B$ are fetched afresh, "$q = f/m = (2n^3)/(n^3 + 3n^2) \sim 2$"; blocked into an $N \times N$ array of sub-blocks, "$q \sim n/N$", the width of a sub-block; and since three sub-blocks must fit in the fast memory, "if we choose $N$ as small as possible […] then $q \sim \sqrt{M/3}$. Now $q$ is independent of $n$, and in fact essentially optimal": they cite a theorem of Hong and Kung (1981) that "any blocked version of this matrix multiplication algorithm has $q = O(\sqrt{M})$". Their $q$ is in operations per *word*, and their unblocked count is not Proposition 7.3's: the figures are not to be set beside this chapter's without conversion. Corollary 7.10(c) is the same square root, with the running sums in the place of $M$. The libraries of the host are built on the same reasoning: under a simple model, the block held in cache "should occupy as much of the cache as possible and should be roughly square" (Goto and van de Geijn).
+
+**The debt of Chapter 2.** The road from $1/b$ to $2n/(3b)$ is Proposition 7.9, with the tile growing from a single element to the whole result. No kernel walks it to the end, and none needs to: beneath the roof, intensity past the ridge point buys nothing. The roofline's authors on kernels of this kind: "there are kernels where the operational intensity increases with problem size, such as for Dense Matrix and FFT problems"; "optimizations that improve cache performance increase operational intensity"; "This shift right of operational intensity could put a kernel in a different optimization region. The advice is generally to improve operational intensity of the kernel before other optimizations."
+
+### 7.4 Part Four — What the Library Does
+
+**Which library.** A program calls cuBLAS, NVIDIA's "implementation of BLAS (Basic Linear Algebra Subprograms)". Its documentation does not describe its kernels. Of the choice among them it says "Apply Heuristics to select the GEMM algorithm" (`CUBLAS_GEMM_DEFAULT`); the enumeration that let a caller name one of algorithms 0 to 23 is "to specify the algorithm for matrix-matrix multiplication on GPU architectures up to sm_75. On sm_80 and newer GPU architectures, this enumarant has no effect" (§2.2.9; the spelling is the document's). What NVIDIA does publish, in source, is CUTLASS, "a collection of abstractions for implementing high-performance matrix-matrix multiplication (GEMM) and related computations at all levels and scales within CUDA", with a document, "Efficient GEMM in CUDA", on how such a kernel is made. This Part is CUTLASS's account. In 2017 its authors wrote that "in most cases" it came "within a few percent of the performance of the hand-tuned assembly kernels in cuBLAS", and for the tensor cores not yet; nothing read for this chapter says how cuBLAS's kernels are written now.
+
+> **Kernel — Box 7.5: CUTLASS's loop nest**
+> As printed in "Efficient GEMM in CUDA", with its right-hand comments abridged to those that name the three levels and the main loop. "cta" is the thread block.
+>
+> ```cuda
+> // threadblock-level concurrency
+> for (int cta_n = 0; cta_n < GemmN; cta_n += CtaTileN) {
+>   for (int cta_m = 0; cta_m < GemmM; cta_m += CtaTileM) {
+>     // "GEMM mainloop": one iteration is one "stage"
+>     for (int cta_k = 0; cta_k < GemmK; cta_k += CtaTileK) {
+>       // warp-level parallelism
+>       for (int warp_n = 0; warp_n < CtaTileN; warp_n += WarpTileN) {
+>         for (int warp_m = 0; warp_m < CtaTileM; warp_m += WarpTileM) {
+>           for (int warp_k = 0; warp_k < CtaTileK; warp_k += WarpTileK) {
+>             // instruction-level parallelism
+>             for (int mma_k = 0; mma_k < WarpTileK; mma_k += MmaK) {
+>               for (int mma_n = 0; mma_n < WarpTileN; mma_n += MmaN) {
+>                 for (int mma_m = 0; mma_m < WarpTileM; mma_m += MmaM) {
+>                   mma_instruction(d, a, b, c);
+>                 }
+>               }
+>             }
+>           }
+>         }
+>       }
+>     }
+>   }
+> }
+> ```
+>
+> "This tiled loop nest targets concurrency among threadblocks, warps, and CUDA and Tensor Cores. It takes advantage of memory locality within shared memory and registers." Of the figure that accompanies the nest, where a *stage* is a level and not, as in the listing, a turn of the main loop: "Each stage depicts a nested level of tiling which corresponds to a layer of concurrency within the CUDA execution model and to a level within the memory hierarchy".
+
+| Level | Bytes pass from, to | The kernel of Box 7.2 | CUTLASS |
+| --- | --- | --- | --- |
+| thread-block tile | global memory, shared memory | $16 \times 16$, one element a thread | tuned to the processor and the problem |
+| warp tile | shared memory, registers | none: each thread reads shared memory for every product | a part of the block's tile to each warp |
+| thread tile | registers, the arithmetic | one running sum a thread | many, as an "accumulated outer product"; or the tensor cores |
+
+**Exhibit 7.6.** Three levels of tile, one for each place where bytes are held.
+
+**The three levels, in CUTLASS's words.** *The thread-block tile*: "Each threadblock computes its portion of the output GEMM by iteratively loading tiles of input matrices and computing an accumulated matrix product. At the threadblock level, data are loaded from global memory. […] A larger threadblock means fewer fetches from global memory, thereby ensuring that DRAM bandwidth does not become a bottleneck." *The warp tile*: "Multiple warps within a threadblock fetch data from shared memory into registers and perform computations. […] For maximum performance, access to shared memory should be bank conflict free. To maximize data reuse within the warp, a large warp-level GEMM tile should be chosen." *The thread tile*: "Threads cannot access each other's registers, so we choose an organization that enables reuse of values held in registers for multiple math instructions. This results in a 2D tiled structure within a thread, in which each thread issues a sequence of independent math instructions to the CUDA cores and computes an accumulated outer product." A thread that holds $u$ elements of a column of $A$'s tile and $v$ of a row of $B$'s performs $uv$ multiplications and $uv$ additions on $u + v$ fetches from shared memory: the rule of Proposition 7.9 again, one level down (Problem 7.7). Each running sum is an *accumulator*, and "each accumulator is updated once per math operation, so it needs to reside in the fastest memory in the SM: the register file" (the authors' article of 2017).
+
+| As printed, or computed from it | Single precision, ordinary units | Half-precision inputs, tensor cores |
+| --- | --- | --- |
+| thread-block tile, as printed | $128 \times 128$ | $256 \times 128$ |
+| the problem, $m$, $n$, $k$, as printed | 3456, 4096, 4096 | 3456, 4096, 8192 |
+| bytes and FLOPs, as printed | 180,355,072; 115,992,428,544 | 180,355,072; 231,956,545,536 |
+| accumulators in the tile | 16,384: a quarter of a block's registers | 32,768: a half |
+| accumulators a thread, among 256 threads | 64 | 128 |
+| intensity by Proposition 7.9 | 32.00 | 85.33 |
+| operations per byte, each matrix once | 643.1 | 1286.1 |
+
+**Exhibit 7.7.** The two kernels of the examples in CUTLASS's profiler documentation: a single-precision GEMM for the ordinary units, which CUTLASS marks `simt`, and one for the tensor cores on half-precision inputs, marked `tensorop`; the tile of each is part of its printed name. *The examples name no card*, and their printed run times are therefore not given here; what is taken is the shape of each kernel and the form of its bill. The rows below the first three are this volume's arithmetic on them (lab 7c): the intensity is that of Proposition 7.9; the threads are counted from the examples' settings of four warps one way and two the other; and the profiler's own count of bytes, checked in lab 7c, is each matrix once, which is the careful bill.
+
+> **Corollary 7.11 (The bound of the register file).** A block that keeps each running sum in a register of its own computes a tile of at most $S = 65{,}536$ elements, the guide's "maximum number of 32-bit registers per thread block" (64 K, Table 28; Chapter 3). By Corollary 7.10(c) its intensity, counted by requests, is below $256/b$: 64 in single precision and 128 in half.
+
+Nor would shared memory hold more. The 227 KB that a block may address on a device of compute capability 9.0 holds the sums of a tile 241 wide at four bytes a sum, for an intensity of 120.5 in half precision (lab 7c).
+
+In single precision 64 is past the H100's ridge point of 20, and the tile of 128 in Exhibit 7.7, at 32, is past it too. For half precision on the tensor cores it is not, and Part Five returns to that.
+
+**What follows from full registers.** The consequences come in a chain ("Efficient GEMM in CUDA", under *Pipelining*): "The blocked structure demands a large storage allocation within the registers of each CUDA thread. The accumulator elements typically occupy at least half a thread's total register budget. Consequently, occupancy — the number of concurrent threads, warps, and threadblocks — is relatively low compared to other classes of GPU workloads. This limits the GPU's ability to hide memory latency and other stalls by context switching to other concurrent threads within an SM. To mitigate the effects of memory latency, CUTLASS uses *software pipelining* to overlap memory accesses with other computation within a thread. CUTLASS accomplishes this by double buffering at the following scopes. **Threadblock-scoped shared memory tiles:** two tiles are allocated in shared memory. One is used to load data for the current matrix operation, while the other tile is used to buffer data loaded from global memory for the next mainloop iteration. **Warp-scoped matrix fragments:** two fragments are allocated within registers. One fragment is passed to CUDA and TensorCores during the current matrix computation, while the other is used to receive shared memory fetch returns for the next warp-level matrix operation." Registers are one of the four budgets of occupancy (Chapter 3), and occupancy is what lets a multiprocessor turn to another warp while one waits on memory; the kernel of Box 7.2 does no arithmetic while it loads and fetches nothing while it multiplies.
+
+**The epilogue.** "The above code focuses only on the matrix multiply computation $C = AB$ whose result is held in the registers of each thread within the threadblock. The mapping of logical elements in the output tile to each thread is chosen to maximize performance of the matrix multiply computation but does not result in efficient, coalesced loads and stores to global memory. The epilogue is a separate phase in which threads exchange data through shared memory then cooperatively access global memory using efficient striped access patterns. It is also the phase in which linear scaling and other elementwise operations may be conveniently computed using the matrix product results as inputs."
+
+**When a wide tile is the wrong tile.** "However, large threadblock tiles may not match the dimensions of the problem well. If either the GEMM $M$ or $N$ dimension is small, some threads within the threadblock may not perform meaningful work, as the threadblock may be partially outside the bounds of the problem. If both $M$ and $N$ are small while $K$ is large, this scheme may launch relatively few threadblocks and fail to make full use of all multiprocessors within the GPU." The remedy is to divide the depth: "CUTLASS implements parallel reductions across threadblocks by partitioning the GEMM $K$ dimension and launching an additional set of threadblocks for each partition", which it calls *split K*, and which "requires the execution of 2 kernels", the second a reduction (Chapter 6) of the partial products, with a workspace to hold them. cuBLAS does the same and says what becomes of the order of the sum: "Some GEMM algorithms split the computation along the dimension K to increase the GPU occupancy, especially when the dimension K is large compared to dimensions M and N. When this type of algorithm is chosen by the cuBLAS heuristics or explicitly by the user, the results of each split is summed deterministically into the resulting matrix to get the final result" (§2.1.10). The same section warns that where the output type is narrower than the type computed in, the partial sums may overflow where a single accumulation would not have.
+
+**Hopper.** "Starting with Hopper, CUTLASS 3.0 incorporates the concept of Warp Specialization as part of the kernel design. A thread block is partitioned into two sets of warps, producer warp group and consumer warp group. The producer warp group loads data from global memory into shared memory buffers using the new Tensor Memory Accelerator (TMA)." The consumer group "waits for the producer warp group to signal that the buffer is filled and then launches tensor core MMA operations". *Warp specialization* is named here and walked in Chapter 8.
+
+### 7.5 Part Five — Tensor Cores
+
+> **Definition 7.12 (Matrix multiply-accumulate).** "Tensor Cores are specialized high-performance compute cores for matrix multiply and accumulate (MMA) math operations" (NVIDIA, "Hopper Architecture In-Depth"). They "were first introduced in the NVIDIA V100 GPU", of which NVIDIA wrote in 2017: "Each Tensor Core provides a 4x4x4 matrix processing array that performs the operation $D = A * B + C$, where $A$, $B$, $C$, and $D$ are $4 \times 4$ matrices"; "The V100 GPU contains 640 Tensor Cores, 8 per SM". The $4 \times 4$ description is of that card; none was found for a later generation.
+
+**How they are addressed.** By a warp, and not by a thread: "C++ warp matrix operations leverage Tensor Cores to accelerate matrix problems of the form $D = A*B + C$. These operations are supported on mixed-precision floating point data for devices of compute capability 7.0 or higher. This requires co-operation from all threads in a warp. In addition, these operations are allowed in conditional code only if the condition evaluates identically across the entire warp, otherwise the code execution is likely to hang" (§10.24, *Warp Matrix Functions*; the namespace is `nvcuda::wmma`, whence WMMA). The operand of a warp matrix function is a *fragment*: "An overloaded class containing a section of a matrix distributed across all threads in the warp. The mapping of matrix elements into fragment internal storage is unspecified and subject to change in future architectures." The multiplication itself "waits until all warp lanes have arrived at mma_sync, and then performs the warp-synchronous matrix multiply-accumulate operation $D = A*B + C$".
+
+> **Kernel — Box 7.6: the guide's example, one tile in one warp**
+> From §10.24.7: "The following code implements a 16x16x16 matrix multiplication in a single warp."
+>
+> ```cuda
+> #include <mma.h>
+> using namespace nvcuda;
+>
+> __global__ void wmma_ker(half *a, half *b, float *c) {
+>    // Declare the fragments
+>    wmma::fragment<wmma::matrix_a, 16, 16, 16, half, wmma::col_major> a_frag;
+>    wmma::fragment<wmma::matrix_b, 16, 16, 16, half, wmma::row_major> b_frag;
+>    wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;
+>
+>    // Initialize the output to zero
+>    wmma::fill_fragment(c_frag, 0.0f);
+>
+>    // Load the inputs
+>    wmma::load_matrix_sync(a_frag, a, 16);
+>    wmma::load_matrix_sync(b_frag, b, 16);
+>
+>    // Perform the matrix multiplication
+>    wmma::mma_sync(c_frag, a_frag, b_frag, c_frag);
+>
+>    // Store the output
+>    wmma::store_matrix_sync(c, c_frag, 16, wmma::mem_row_major);
+> }
+> ```
+>
+> Half-precision operands, single-precision accumulators. The kernel never indexes a fragment by row and column: it loads, multiplies and stores. It is a tutorial kernel, as is the fuller one in NVIDIA's article of 2017, which loads every tile from "global memory in this example": the levels of Exhibit 7.6 above the innermost are still to be supplied.
+
+| Multiplicands | Accumulator | Sizes, $m$-$n$-$k$ | Capability |
+| --- | --- | --- | --- |
+| `__half` | `float` or `__half` | 16x16x16, 32x8x16, 8x32x16 | 7.0 |
+| `unsigned char`; `signed char` | `int` | 16x16x16, 32x8x16, 8x32x16 |  |
+| `__nv_bfloat16` | `float` | 16x16x16, 32x8x16, 8x32x16 | 8.0 |
+| `precision::tf32` | `float` | 16x16x8 | 8.0 |
+| `double` | `double` | 8x8x4 | 8.0 |
+
+**Exhibit 7.8.** What the warp matrix functions accept (§10.24.2, §10.24.3, §10.24.6; the experimental sub-byte forms omitted). A tile of the first multiplicand is $m \times k$, of the second $k \times n$, of the accumulator $m \times n$. The last column is the least compute capability where the guide states one. Of Hopper, NVIDIA's article says: "The FP8, FP16, BF16, TF32, FP64, and INT8 MMA data types are supported."
+
+> **Definition 7.13 (TensorFloat-32).** TF32 is "a new compute mode added to Tensor Cores in the Ampere generation of GPU architecture. Dot product computation, which forms the building block for both matrix multiplies and convolutions, rounds FP32 inputs to TF32, computes the products without loss of precision, then accumulates those products into an FP32 output. TF32 is only exposed as a Tensor Core operation mode, not a type. All storage in memory and other operations remain completely in FP32, only convolutions and matrix-multiplications convert their inputs to TF32 right before multiplication" (NVIDIA, 2021). It "adopts 8 exponent bits, 10 bits of mantissa, and one sign bit"; single precision has 24 bits of mantissa of which 23 are stored. The guide says "reduced precision ($\ge$10 bits)" and that "the internal layout of this format is implementation defined".
+
+| Peak rate, teraFLOPS | A100 | H100 SXM5, preliminary (2022) | H100 SXM, product page |
+| --- | --- | --- | --- |
+| single precision, ordinary units | 19.5 | 60 | 67 |
+| TF32, tensor cores: dense, and with sparsity | 156, 312 | 500, 1000 |  |
+| half precision, tensor cores: dense, and with sparsity | 312, 624 | 1000, 2000 | 1,979 with sparsity |
+
+**Exhibit 7.9.** NVIDIA's printed peak rates. The first two columns are from the tables of "Hopper Architecture In-Depth" (March 2022), read at NVIDIA's page through a tool that relays a page in fragments, so that the pairing of the two figures in a cell is that reading's; the H100's are marked there "Preliminary performance estimates for H100 based on current expectations and subject to change in the shipping products", and the second figure of each pair "Effective TFLOPS / TOPS using the Sparsity feature". The third column is the product page of Chapter 2. That article is the one place read where NVIDIA prints a dense tensor-core figure for Hopper, and it is a preliminary one; that this volume takes half of 1,979 as the dense rate remains its own reading (Exhibit 2.1), with which the article's pairs agree in form.
+
+**Reaching them.** Through the warp matrix functions; or through a library. "Starting with cuBLAS version 11.0.0, the library may automatically make use of Tensor Core capabilities wherever possible, unless they are explicitly disabled by selecting pedantic compute modes in cuBLAS"; "It should be noted that the library will pick a Tensor Core enabled implementation wherever it determines that it would provide the best performance"; and, of the conditions on dimensions and alignment that its earlier versions imposed, "Aside from FP8, there are no longer any restrictions on matrix dimensions and memory alignments to use Tensor Cores", though nine conditions of alignment to 16 bytes are still listed as needed "to get the most performance" (§2.1.11).
+
+**Under the roof.** A tensor core raises $\pi$ and leaves $\beta$ alone, so it moves the ridge point $\rho = \pi/\beta$ to the right: on the H100 SXM from 20.00 operations per byte for the ordinary units to 295.4 for half precision on the tensor cores, by the halved figure (Exhibit 2.2). To have $T/2 \ge 295.4$ a square tile must be 591 wide, and its 349,281 accumulators are 5.33 times what Corollary 7.11 allows a block (lab 7c). The tensor-core kernel of Exhibit 7.7 has a tile of $256 \times 128$: 32,768 accumulators, half the registers of a block, and by Proposition 7.9 an intensity of $85.33$, counted by requests. So on such a card the tiles of one block do not by themselves bring a tensor-core kernel beneath the flat part of the roof, and the difference between requests and journeys (Remark 7.4) is no longer a qualification: if such a kernel is to reach the flat, the cache must supply the rest, and CUTLASS designs for it: "To maximize reuse of data held in the last level cache, CUTLASS defines several functions to affect the mapping of threadblocks to logical partitions of the GEMM problem. These map consecutively launched threadblocks to packed two-dimensional regions of the partitioned GEMM problem to increase the probability that these will access the same tiles of global memory at approximately the same time." The blocks along a row of Exhibit 7.1 want one band of $A$; the cache is the level of tiling above the block. The roofline's authors allow for it ("Fallacy: The Roofline model must use DRAM bandwidth. If the working set fits in the L2 cache, the diagonal Roofline could be L2 cache bandwidth instead of DRAM bandwidth, and the operational intensity on the X-axis would be based on Flops per L2 cache byte accessed"), and NVIDIA's performance guide computes a ridge point both ways for an older card (Chapter 2). No source read for this chapter measures how much of the difference the cache supplies on any card, and none is offered here.
+
+### 7.6 Part Six — What Is Left to the Caller
+
+*Solved* means that the kernel is not the caller's to write: of its own parts CUTLASS says, "When used to construct device-wide GEMM kernels, they exhibit nearly optimal utilization of peak theoretical throughput." That is said of CUTLASS; for cuBLAS there is only Remark 7.14. A linear layer's forward pass in training, the two products of like size in its backward pass, and prefill are this kernel. Three things remain with the caller, in training and in serving alike.
+
+**Precision.** The library's default keeps the precision asked for: `CUBLAS_DEFAULT_MATH` "is the default and highest-performance mode that uses compute and intermediate storage precisions with at least the same number of mantissa and exponent bits as requested. Tensor Cores will be used whenever possible" (§2.2.10). TF32 for single-precision data has to be asked for. cuBLAS has a math mode for it, whose name ends `TF32_TENSOR_OP_MATH` ("Enable acceleration of single-precision routines using TF32 tensor cores"), and a compute type, whose name ends `32F_FAST_TF32`. CuPy asks for it when the environment variable `CUPY_TF32` is set to 1. In PyTorch the flag for matrix multiplication "defaults to True in PyTorch 1.7 to PyTorch 1.11, and False in PyTorch 1.12 and later", and the flag for cuDNN "defaults to True"; since PyTorch 2.9 the documentation prefers a newer setting of the same choice, `fp32_precision`, and says the older flags are "going to be deprecated".
+
+| PyTorch's example, "on A100" | Time | Greatest error against double precision | Over the mean magnitude |
+| --- | --- | --- | --- |
+| TF32 allowed | 0.016 s | 0.1747 | 0.0022 |
+| TF32 not allowed | 0.11 s | 0.0031 | 0.000039 |
+
+**Exhibit 7.10.** One product of two random $10240 \times 10240$ single-precision matrices, from PyTorch's note on CUDA semantics (version 2.15); the mean magnitude of an element of the product is given as 80.7277. The note does not say how the times were taken. "From the above example, we can see that with TF32 enabled, the speed is $\sim$7x faster on A100, and that relative error compared to double precision is approximately 2 orders of magnitude larger. Note that the exact ratio of TF32 to single precision speed depends on the hardware generation, as properties such as the ratio of memory bandwidth to compute as well as the ratio of TF32 to FP32 matmul throughput may vary from generation to generation or model to model."
+
+> **Remark 7.14 (A division).** The product of Exhibit 7.10 is $2 \cdot 10240^3 = 2.147 \times 10^{12}$ operations. At the two printed times that is 19.5 teraFLOPS without TF32 and 134 with it (lab 7c). NVIDIA's table for the A100 (Exhibit 7.9) prints 19.5 for single precision on the ordinary units and 156 for TF32 on the tensor cores. The division is this volume's, on times of two significant figures whose manner of taking the note does not state; on that showing the library's single-precision kernel ran at the flat part of its card's roof.
+
+For training, NVIDIA's own study reported that "All the dozens of considered DL workloads match FP32 accuracy, loss values, and training behavior, with no changes to hyperparameters or training scripts"; it also notes that "speedups observed for networks in practice vary, since all memory accesses remain FP32 and TF32 mode doesn't affect layers that are not convolutions or matrix multiplies". For serving, the same flags govern a model held in single precision, and "TF32 does not accelerate layers that operate on non-FP32 tensors": a model held in half precision is already on the tensor cores at the precision it asked for.
+
+**Reproducibility.** "By design, all cuBLAS API routines from a given toolkit version, generate the same bit-wise results at every run when executed on GPUs with the same architecture and the same number of SMs. However, bit-wise reproducibility is not guaranteed across toolkit versions because the implementation might differ due to some implementation changes. This guarantee holds when a single CUDA stream is active only. If multiple concurrent streams are active, the library may optimize total performance by picking different internal implementations" (§2.1.4 of edition 12.9; the current web edition reads "This guarantee no longer holds when multiple CUDA streams are active or fixed-point emulation is used"). A different kernel means a different tile and perhaps a different split, hence a different order of addition (Chapter 6).
+
+**Shape.** Tiling reuses a byte once fetched, and a product has reuse to offer only if it is large in all three dimensions. cuBLAS: "It is clear that even with millions of small independent matrices we will not be able to achieve the same GFLOPS rate as with a one large matrix" (§2.1.7). And a decode step for a batch of $R$ requests uses each weight $R$ times and no more: in half precision its intensity is $R$ (Chapter 2, on decode, where the batch was written $B$), and no tile, at any level, raises the intensity of a product that uses each byte once.
+
+### 7.7 The Bill
+
+> **The Bill — Box 7.7: one multiplication, three kernels**
+> $W = 2n^3$ in all three. The kernel of three lines requests $2n^3$ elements: $I \approx 1/b$. The tiled kernel requests $2n^3/T$: $I \approx T/b$, at most $32/b$ with one thread to an element. A block computing a $p \times q$ tile requests $n(p+q)$ elements whatever the depth of its stretches: $I \approx 2pq/(b(p+q))$, below $\sqrt{S}/b$ for $S$ running sums, and so below $256/b$ where each sum has a register. The whole result as one tile: $I = 2n/(3b)$. A tensor core changes none of these; it raises $\pi$, and so $\rho$.
+
+Three lines get the arithmetic right and fetch every operand afresh for every thread that wants it. The tutorial's kernel fetches each operand once for a block and uses it $T$ times, through shared memory, between two barriers, each of which prevents a hazard. A library's kernel tiles three times, for shared memory, for a warp's registers and for a thread's, holds many accumulators to a thread, and pays for its full registers with pipelining, an epilogue, and a choice among kernels by the shape of the problem. The tensor cores are driven by a warp on fragments held across its registers; they move the ridge point outward, past what a block's tiles can supply by themselves, and the L2 cache supplies part of the rest. The caller keeps the precision, the conditions of reproducibility, and the shape.
+
+**The register.** *Debts paid*: how a multiplication goes from an intensity of one half toward $n/3$ (Chapter 2); the tiled multiplication through shared memory, rehearsed on the host, its device run awaited (Chapter 5). *Debts issued*: warp specialization, walked in Chapter 8; what each format costs in accuracy, Chapter 11. *The audio chapter*: 6,907 spoken words. *The Bench*: lab 7a (three multiplies) and lab 7b (a barrier removed) are device labs, authored and unverified — Exhibits 7.5 and 7.2 await them; lab 7c (three bills) and lab 7d (one block by hand) are pencil labs, run. The host rehearsal now runs a kernel with a barrier (`LAUNCH_BLOCKS`; the Bench Manual).
+
+### 7.8 Problems
+
+#### Tier I
+
+> **Problem 7.1 (Two bills by hand).** Two single-precision matrices of 1,024 square are multiplied. Find the elements requested from global memory, the bytes requested and written, and the operational intensity, for (a) the kernel of Box 7.1; (b) the kernel of Box 7.2 with $T = 16$; (c) with $T = 32$. (d) By what factor does each of (b) and (c) fall short of $T/4$, and why?
+
+> **Problem 7.2 (How wide, on another card).** A card's maker prints 30 teraFLOPS for single precision and 1 TB/s. (a) What is its ridge point for that arithmetic? (b) What is the least square tile that reaches it? (c) What rate does the roof permit the kernel of Box 7.2 at its widest? (d) How many accumulators does the tile of (b) need, and is that within a block's registers?
+
+> **Problem 7.3 (What the tiles occupy).** (a) How many bytes of shared memory do the two arrays of Box 7.2 take at $T = 16$, 32 and 80, in single precision? (b) What is the widest $T$ whose two arrays fit in 227 KB? (c) Which limit does the kernel of Box 7.2 meet first as $T$ grows, and at what $T$?
+
+#### Tier II
+
+> **Problem 7.4 (Sabotage: the second barrier removed).** Delete the second `__syncthreads()` of Box 7.2. (a) Which hazard of Definition 7.6 is now possible, between which two statements? (b) For $n = 4$ and $T = 2$, give an order of execution of the four threads of one block under which an element of the result is wrong, and one under which every element is right. (c) Lab 7b launches the sabotaged kernel twenty times. If every launch gave the right answer, what would that show about the kernel? (d) Would deleting the first barrier and keeping the second be safer?
+
+> **Problem 7.5 (A tile of any shape).** (a) A block computes a $64 \times 16$ tile of the result of a large single-precision product. What is its intensity, and that of a $32 \times 32$ tile with the same number of running sums? (b) Show that the bill does not change if the block takes its bands in stretches of depth 1. What does change? (c) From Proposition 7.9 recover the two figures of Chapter 2 for $n = 4096$ in half precision.
+
+> **Problem 7.6 (Coalescing and banks in the tiled kernel).** Take Box 7.2 with $T = 32$, so that a warp is one row of the block, and suppose the arrays aligned to 32 bytes and $n$ a multiple of 32. (a) How many 32-byte transactions does a warp's load of its part of $A$'s tile take, and its load of $B$'s? (b) In the multiply, do the reads of `as[ty][k]` by the threads of a warp conflict in the banks of shared memory? Do the reads of `bs[k][tx]`? (c) Answer (b) again for $T = 16$, where a warp is two rows.
+
+#### Tier III
+
+> **Problem 7.7 (The rule at every level ($\ast$)).** A thread holds a $u \times v$ rectangle of accumulators. At each step it fetches from shared memory $u$ elements of a column of $A$'s tile and $v$ elements of a row of $B$'s, and adds to each accumulator the product of its pair. (a) How many operations does it perform for each element fetched? Compare Proposition 7.9. (b) How many registers does it need for accumulators and operands when $u = v = 8$? (c) A multiprocessor has 65,536 registers. If every thread of a kernel needs 128, how many threads can be resident, how many warps, and what does CUTLASS conclude from such a count? (d) The thread-block tile of the first kernel of Exhibit 7.7 is $128 \times 128$ and, on the reading given there, is shared among 256 threads. How many accumulators is that to a thread, and what would the tile of the kernel of Box 7.2 have to be for the same intensity?
+
+> **Problem 7.8 (PyTorch's error, estimated ($\ast$)).** In Exhibit 7.10 the operands have independent standard normal elements and $n = 10240$. (a) An element of the product is a sum of $n$ products of independent standard normals. What is its standard deviation, and what is the mean of its magnitude? Compare the 80.7277 that PyTorch prints. (b) Suppose that rounding an operand to TF32 multiplies it by $1 + \delta$ with $\delta$ of root-mean-square size about $2 \times 10^{-4}$, independently for each operand. Estimate the standard deviation of the error in one element of the product. (c) The exhibit's error is the greatest over all $n^2$ elements. Estimate it, taking the greatest of $10^8$ independent normal deviates to be about 5.7 standard deviations, and compare 0.1747. (d) Which of your assumptions is the weakest?
+
+### 7.9 Hints
+
+> **Hint (Problem 7.1).** Propositions 7.3 and 7.8; do not forget the $n^2$ elements written.
+
+> **Hint (Problem 7.2).** $\rho = \pi/\beta$, and $I \approx T/4$.
+
+> **Hint (Problem 7.3).** Two arrays of $T^2$ elements of four bytes. A block has at most 1,024 threads.
+
+> **Hint (Problem 7.4).** For (b), let one thread run as far as it can before any other moves; then let all four move in step. Box 7.4 does both.
+
+> **Hint (Problem 7.5).** The harmonic mean of 64 and 16.
+
+> **Hint (Problem 7.6).** A float is four bytes and a transaction 32. Two threads that read the same word of shared memory do not conflict (Chapter 5).
+
+> **Hint (Problem 7.7).** $uv$ multiplications and $uv$ additions for $u + v$ fetches.
+
+> **Hint (Problem 7.8).** The product of two independent standard normals has mean zero and variance one. For a normal variable of standard deviation $\sigma$ the mean magnitude is $\sigma\sqrt{2/\pi}$. To first order $(1+\delta_1)(1+\delta_2) - 1 = \delta_1 + \delta_2$.
+
+### 7.10 Solutions
+
+> **Solution (Problem 7.1).** (a) $2n^3 = 2{,}147{,}483{,}648$ elements requested; $4\,(2n^3 + n^2) = 8{,}594{,}128{,}896$ bytes; $I = 0.2499$. (b) $2n^3/16 = 134{,}217{,}728$ elements; $541{,}065{,}216$ bytes; $I = 3.969$. (c) $67{,}108{,}864$ elements; $272{,}629{,}760$ bytes; $I = 7.877$. (d) By the factors $1 + T/(2n)$ of Proposition 7.8, 1.0078 and 1.0156: the $n^2$ elements written are the same in every bill, and a larger share of a smaller one.
+
+> **Solution (Problem 7.2).** (a) $30 \times 10^{12} / 10^{12} = 30$ operations per byte. (b) $T/4 \ge 30$ gives $T = 120$. (c) Its widest tile is 32, $I = 8$, and the roof permits $8 \times 1$ TB/s $= 8$ teraFLOPS of the 30. (d) $120^2 = 14{,}400$ accumulators, within the 65,536 registers of a block; but not one to a thread, since a block has at most 1,024 threads: each thread must hold some fourteen or more.
+
+> **Solution (Problem 7.3).** (a) $8T^2$ bytes: 2,048; 8,192; 51,200. (b) $8T^2 \le 227 \times 1024 = 232{,}448$ gives $T \le 170$. (c) The limit on threads, at $T = 32$: a block of $33 \times 33$ would have 1,089 threads. Shared memory would not bind until $T = 171$.
+
+> **Solution (Problem 7.4).** (a) The write-after-read hazard, between the multiply of one round and the load of the next: a thread that has finished its products goes on to overwrite its cells of `as` and `bs` while another thread has yet to read them. (b) Box 7.4 gives both: with one thread run ahead of the rest, that thread's second load reaches a cell before a neighbour's first multiply has read it; with all four in step, every load of a round follows every read of the round before, and the result is right. (c) Nothing: a hazard is a possibility, and a schedule under which it does not occur proves only that such schedules exist. The kernel is wrong because the guide's condition for its correctness is not met, not because a run has shown it. (d) No. That is the read-after-write hazard: a thread may multiply by cells that their owners have not yet loaded. Box 7.4 shows it under the same schedule.
+
+> **Solution (Problem 7.5).** (a) $2 \cdot 64 \cdot 16 / (4 \cdot 80) = 6.4$, against $32/4 = 8$ for the square: the same 1,024 running sums, a fifth less intensity (Corollary 7.10(c)). (b) Each stretch of depth 1 brings one column of $A$'s band, $p$ elements, and one row of $B$'s, $q$: $n$ stretches, $n(p+q)$ elements, as before. What changes is the shared memory the operands occupy, now $b\,(p+q)$ bytes, and the number of barriers, now $2n$; the reuse of each fetched element is unchanged, since an element of $A$'s column is still used $q$ times and one of $B$'s row $p$ times. (c) With $p = q = 1$: $I = 2n/(b(2n+1)) = 0.4999$ for $b = 2$. With $p = q = n$: $2n/(3b) = 1365.3$.
+
+> **Solution (Problem 7.6).** (a) A warp loads 32 consecutive floats of a row of $A$: 128 bytes, four transactions. Its 32 threads share one value of `ty`, so its load of $B$ is also 32 consecutive floats of one row: four transactions. Both are fully coalesced: every byte moved is used. (b) All 32 threads read the same word `as[ty][k]`: one word, broadcast, no conflict. They read `bs[k][tx]` for 32 consecutive `tx`: 32 consecutive words, one in each bank, no conflict. (c) The warp holds rows `ty` and `ty + 1`, with `tx` from 0 to 15 in each. It reads two words of `as`, sixteen words apart and so in different banks; and sixteen words of `bs`, each read by two threads, which is the same word and no conflict. The kernel is free of bank conflicts at both widths.
+
+> **Solution (Problem 7.7).** (a) $2uv/(u+v)$: the form of Proposition 7.9 with the thread's rectangle in the place of the block's tile, and shared memory in the place of global. (b) 64 accumulators and 16 operands, 80, before any index or address. (c) $65{,}536/128 = 512$ threads, 16 warps; "Consequently, occupancy […] is relatively low", the multiprocessor has few warps to turn to while one waits, and the kernel must overlap its own fetches with its arithmetic. (d) $128 \cdot 128 / 256 = 64$ accumulators a thread. The intensity is $128/4 = 32$; the kernel of Box 7.2 would need $T = 128$, a block of 16,384 threads, sixteen times what a block may have.
+
+> **Solution (Problem 7.8).** (a) Variance $n$, so $\sigma = \sqrt{10240} = 101.2$; the sum is very nearly normal, and its mean magnitude is $\sigma\sqrt{2/\pi} = 80.74$. PyTorch prints 80.7277 for its sample. (b) Each product $a_k b_k$ is in error by about $a_k b_k(\delta_1 + \delta_2)$, of variance $2 \cdot (2 \times 10^{-4})^2$; the $n$ errors are independent, so the error of the sum has standard deviation $\sqrt{2n} \cdot 2 \times 10^{-4} = 0.029$. (c) $5.7 \times 0.029 = 0.16$, against 0.1747. (d) The size given for $\delta$. Rounding to 11 significant bits bounds a relative error by $2^{-11} = 4.9 \times 10^{-4}$, and its root-mean-square size depends on how the significands are distributed; $2 \times 10^{-4}$ is a plausible value, not a derived one, and the agreement in (c) is of an order of magnitude and no better. The single-precision row of the exhibit, 0.0031, is smaller by a factor of 56, nowhere near the 8,192 that thirteen more bits would give: its error comes from the rounding of sums, not of operands.
+
+### 7.11 The Reading
+
+Each entry was read at the page; the entry says in what.
+
+- NVIDIA, [*CUDA C++ Programming Guide*, Release 12.9](https://docs.nvidia.com/cuda/archive/12.9.1/pdf/CUDA_C_Programming_Guide.pdf): §6.2.4 (shared memory; the two kernels), §10.6, §10.24 (warp matrix functions). Read in its PDF.
+- NVIDIA CUTLASS, ["Efficient GEMM in CUDA"](https://docs.nvidia.com/cutlass/latest/media/docs/cpp/efficient_gemm.html). Read whole at the project's repository, and the loop nest again at NVIDIA's documentation pages. Box 7.5. With it the project's [README](https://github.com/NVIDIA/cutlass) and its profiler's documentation (Exhibit 7.7), in part.
+- NVIDIA, [*cuBLAS*, Release 12.9](https://docs.nvidia.com/cuda/archive/12.9.1/pdf/CUBLAS_Library.pdf): §2.1.4 (reproducibility), §2.1.7, §2.1.10 (numerical behaviour of GEMM), §2.1.11 (tensor cores), §2.2.9 to §2.2.11, §2.7.1, §2.8.12. Read in its PDF; the [current web edition](https://docs.nvidia.com/cuda/cublas/) in part.
+- J. Appleyard and S. Yokim, ["Programming Tensor Cores in CUDA 9"](https://developer.nvidia.com/blog/programming-tensor-cores-cuda-9/), NVIDIA, 2017. Read at NVIDIA's pages. Its rules for reaching tensor cores through cuBLAS are history: see §2.1.11 of the library's present documentation.
+- D. Stosic and P. Micikevicius, ["Accelerating AI Training with NVIDIA TF32 Tensor Cores"](https://developer.nvidia.com/blog/accelerating-ai-training-with-tf32-tensor-cores/), NVIDIA, 2021. Read at NVIDIA's pages; its charts, which are images, were not.
+- M. Andersch and others, ["NVIDIA Hopper Architecture In-Depth"](https://developer.nvidia.com/blog/nvidia-hopper-architecture-in-depth/), NVIDIA, 2022. The passages on tensor cores and the tables of Exhibit 7.9, at NVIDIA's pages.
+- A. Kerr, D. Merrill, J. Demouth and J. Tran, ["CUTLASS: Fast Linear Algebra in CUDA C++"](https://developer.nvidia.com/blog/cutlass-linear-algebra-cuda/), NVIDIA, 2017. In part.
+- PyTorch, ["CUDA semantics"](https://docs.pytorch.org/docs/2.15/notes/cuda.html) (version 2.15), the section on TensorFloat-32, and the pages of `set_float32_matmul_precision` and `matmul`. Exhibit 7.10.
+- CuPy, the documentation of `matmul` and of its environment variables, and the [source](https://github.com/cupy/cupy/blob/v14.2.0/cupy/_core/_routines_linalg.pyx) of its matrix product at version 14.2.0, from which, and not from the documentation, it is read that a product of two-dimensional arrays is one call of cuBLAS's `cublasGemmEx`.
+- K. Goto and R. van de Geijn, ["Anatomy of High-Performance Matrix Multiplication"](https://www.cs.utexas.edu/~flame/pubs/GotoTOMS_revision.pdf), the authors' manuscript for *ACM Transactions on Mathematical Software*. Pages 1 to 12 of 25, in the PDF.
+- ["Notes for Lecture 2 (part 1): Designing fast linear algebra kernels in the presence of memory hierarchies"](https://people.eecs.berkeley.edu/~demmel/cs267/lecture02.html), CS267, University of California at Berkeley, 18 January 1996. Read at the course's page, which carries no byline. Hong and Kung's theorem is cited as these notes cite it; their paper was not read.
+- S. Williams, A. Waterman and D. Patterson, ["Roofline: An Insightful Visual Performance Model for Floating-Point Programs and Multicore Architectures"](https://www2.eecs.berkeley.edu/Pubs/TechRpts/2008/EECS-2008-134.pdf), 2008. Sections 3, 5 and 7 and the appendix, in the PDF. It does not work the matrix multiplication.
+- NVIDIA, *CUDA C++ Best Practices Guide*, Release 12.9, §12.2.3: the passages read for Chapter 5.
