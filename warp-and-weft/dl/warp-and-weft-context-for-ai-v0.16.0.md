@@ -46,7 +46,7 @@ Exhibit, Problem). When you explain a proof or a protocol, stay faithful to the
 text: this is a finished, self-consistent work. If something is genuinely not
 covered here, say so plainly rather than invent it.
 
-*This companion holds 15 spoken episodes and 14 Desk Volume
+*This companion holds 16 spoken episodes and 15 Desk Volume
 chapters, generated from the course's episode scripts and LaTeX source by*
 `build_companion.py`.
 
@@ -70,6 +70,7 @@ chapters, generated from the course's episode scripts and LaTeX source by*
 - Episode 13 — Chapter Twelve — Who Writes Kernels Now
 - Episode 14 — Chapter Thirteen — Many Looms
 - Episode 15 — Chapter Fourteen — Other Silicon
+- Episode 16 — Chapter Fifteen — A Kernel Read Whole
 
 **Part Two — The Desk Volume**
 
@@ -87,6 +88,7 @@ chapters, generated from the course's episode scripts and LaTeX source by*
 - Chapter 12. Who Writes Kernels Now
 - Chapter 13. Many Looms
 - Chapter 14. Other Silicon
+- Chapter 15. A Kernel Read Whole
 
 # Part One — The Spoken Episodes
 
@@ -2867,6 +2869,134 @@ And the question for next time, which is the last. You have every piece now. Giv
 Mind where the bytes are, sir.
 
 *— End of Chapter Fourteen.*
+
+## Episode 16 — Chapter Fifteen — A Kernel Read Whole
+
+*Warp and Weft — An Audio Course in GPU Programming*
+
+### The Source and Nothing Else
+
+Good day, sir.
+
+I left you with a question, and it was the last. Given one attention kernel as an engine ships it, the source and nothing else, could you read it whole, forward and backward, from its launch to its last write, and say at every line which of these chapters you are in?
+
+I have read one, and the answer is in two halves. At every move the kernel makes, yes: you know the chapter. At every line, no; and I shall tell you which lines, for that list is as much the answer as the rest. And there is a third thing, which I did not expect to be telling you in a last chapter. The source corrects me. Three things I told you in our eighth chapter, from the papers, are not the whole of what the code does; and one sentence of our seventh. I shall mend each as we reach it.
+
+The kernel is the second of our eighth chapter's four: FlashAttention, in its second version, of two thousand and twenty-three, as its author's own package ships it today. It is not the newest. I counted the lines of the third and the fourth where they are published: the third's two main loops alone are more than twice the length of this one's two functions, and the fourth's two files more than eight times. This one's forward function is four hundred and forty-four lines, and its step backwards seven hundred and sixteen. It is published under a licence that lets the desk print it, and the desk prints about a thousand lines. Here I read you no code. I tell you what moves.
+
+The multiplication is one call. Everything else is where the bytes are.
+
+### Part One — The Launch
+
+Begin where our third chapter began: with the launch.
+
+The grid has three dimensions: tiles of queries, by the sequences of the batch, by the heads. So one thread block serves one tile of the queries, of one head, of one sequence. A tile is a hundred and twenty-eight queries. A thread block is a hundred and twenty-eight threads, which is four warps. And the launch goes onto the framework's current stream, and the host returns at once: our fourth chapter.
+
+Now the first thing no chapter taught. The launch has a third argument, which at the desk of our fourth chapter was a zero: the bytes of shared memory the thread block shall have. In this kernel shared memory is declared with no size at all, and sized at the launch. For a head dimension of sixty-four, without dropout, it is three tiles: one of the queries, one of the keys, one of the values, at two bytes a number. That comes to exactly forty-eight kibibytes, a kibibyte being one thousand and twenty-four bytes; and that is exactly the size from which, by the source's own test, a kernel must first be given leave. So this one asks. Our fifth chapter gave you the most a thread block may have; this is another line, below it, and I have read no page of the maker's that says where it comes from.
+
+And now the first correction. In our eighth chapter I said of this kernel that its thread blocks are as many as the tiles of queries, so that one long sequence fills the device by itself. As shipped, the package does not rely on that. At every call without dropout the host does a sum: tiles of queries, times batch, times heads, set against the number of multiprocessors on the device. If the thread blocks would not nearly fill the device, it looks for a number of pieces to cut the keys into; and where that is more than one, it launches a different kernel, with a second kernel to join the pieces. That is the split K of our seventh chapter and our tenth, chosen by the host, at the call. By the source's own rule, on any device of more than ten multiprocessors, one head of one sequence of a thousand tokens does not reach the kernel I read at all.
+
+So our example must be given a batch. A thousand and twenty-four tokens, a head dimension of sixty-four, half precision, as in our eighth chapter; and thirty-two heads, and sixteen sequences; no dropout, and no mask. Four thousand and ninety-six thread blocks.
+
+And see whom each kernel serves. The forward kernel I read serves both workloads: a forward pass over a whole sequence is training's at every step, and it is the prefill of inference. The other kernel, which splits the keys, is inference's: the source's own comment says it expects few queries there, and that is decoding. Dropout, which is training's, changes the launch twice: the host skips its sum, for the split is not written for dropout, and the tile of keys is halved. And the step backwards is training's alone.
+
+Our seventh chapter said that a library is not one kernel: it is many, and a rule for choosing among them. That was said of the vendor's multiplication. It is true of this.
+
+### Part Two — Forward
+
+First the cast, and where each thing lives; for that is our fifth chapter, and it is most of the file.
+
+In global memory: the queries, the keys, the values; and, to be written, the output and one number for each row. In shared memory: the thread block's tile of queries, and one tile of keys and one of values at a time. And in the registers of each thread: its share of a tile of scores; its share of the partial output; and, for each row it holds, a maximum and a sum. The partial output, the maximum and the sum are the three things our eighth chapter said a query carries; and they stay in the registers until the end.
+
+Who does what? The four warps divide the queries. Each takes a quarter of the tile's queries against all of the keys. So within the loop no warp needs what another has computed; and between the kernel's two multiplications nothing that a warp has computed is set down in shared memory: the weights go from the registers straight to the tensor cores. That is the change our eighth chapter quoted from the paper, and in the source it is one line.
+
+Now the order of events for one tile of keys. The kernel visits the tiles of keys last to first; the author's comment says why, and one of his reasons is that it might save a register. For each tile, eight moves, and I ask you to hear where the loads fall.
+
+First. Wait for the loads already asked for, and then the barrier.
+
+Second. Ask for this tile of the values; and do not wait.
+
+Third. The first multiplication: the queries against the keys, on the tensor cores, into the scores.
+
+Fourth. Wait again, and the barrier: the values have arrived, and every thread has done with the keys.
+
+Fifth. Ask for the next tile of keys, to be written over the tile just used; and do not wait.
+
+Sixth. The softmax, in the registers.
+
+Seventh. The weights are converted from single precision to half.
+
+Eighth. The second multiplication: the weights against the values, into the partial output.
+
+Hear what that is. The values are fetched under the first multiplication. The next keys are fetched under the softmax and the second multiplication. The barrier is our fifth chapter's. The softmax is the online normalizer of our sixth chapter, which our eighth met as the online softmax; and our eighth chapter's four moves are all here: its first is my third, its second and third are inside my sixth, and its fourth is my sixth and my eighth. The conversion is our eleventh chapter: operands in sixteen bits, and sums in thirty-two. And asking early for what will be wanted later is the software pipelining of our seventh.
+
+It is also the second correction. In our eighth chapter, following the authors of the kernel that came after, I told you this one loads a tile, waits at the barrier, multiplies, does the softmax, and loads the next. It does not. Its loads are asynchronous copies from global memory to shared memory: asked for early, and waited for later. I let you think such copies arrived with the generation of the H one hundred. They are in this kernel, written for the generation before; and so loads under arithmetic were not new in the kernel that came after. What stands of what I said: every thread takes its turn at every job, and the multiplication itself is synchronous.
+
+And each of the two multiplications, sir, is one call to a helper; and inside the helper, one line. The multiplication is one call. Everything else is where the bytes are.
+
+The softmax, as shipped, differs from my telling in three small ways, and each is instructive. On my reading of the mask's arithmetic, a row of the tile is spread across four neighbouring lanes of a warp; so its maximum is found by the warp shuffle of our sixth chapter, among those four. The sum is not joined so: each of the four keeps its own piece until the very end, and the author's comment says why, that until then nobody needs it. And the exponential is not e to a power. It is two to a power, with the scale folded into the exponent, so that the compiler may do the multiplying and the subtracting in one fused instruction. There is no step anywhere that divides the scores by the square root of the head dimension. The same number; fewer instructions.
+
+Then the end, which the source calls the epilogue, as our seventh chapter did. One division for each row. The logarithm of the sum, added to the maximum, scaled: the log-sum-exp, one number a row. And the output goes out exactly as our seventh chapter said a product must: from the registers into shared memory, over the bytes that held the queries; a barrier; back into registers in the order global memory wants; and then to global memory, sixteen bytes to a thread, eight threads side by side along a row. That is coalescing, arranged on the way out; and it is the last write.
+
+One more thing corrects our seventh chapter. I said there that a kernel loads a fragment and never asks which element is where. That is true of the interface I taught you. This kernel goes beneath it, and it asks: which lane holds which row is worked out in the kernel, from the lane's number where the mask is applied, and again where the log-sum-exp is written; and the softmax could not be written otherwise.
+
+### Part Three — Backward
+
+The step backwards is not one kernel. It is three launches, on one stream, and so in order.
+
+The first computes, for each row, a single number: the dot product of the row of the output with the row of the gradient that came from above. Our eighth chapter said it could be had before the tiles are ever visited. It is had by a kernel of its own, launched first. And mark what it reads: the output. That is the third correction. In our eighth chapter my bill of what the forward pass keeps for the backward was one number a row. The inputs I said were still there; the output I did not count. It keeps that number, and its inputs, and the output.
+
+The second is the main kernel, and its grid is turned round: one thread block to each tile of the keys, visiting every tile of the queries. It has eight warps; and, where the device allows a thread block so much, three times the shared memory. Two thirds of the increase is one thing, and it puts a rider on a sentence of our eighth chapter. I said there that the square matrix of weights is computed, every element, and has never existed. That stands: it never exists whole. But in this kernel, on my reading of its traits, the warps divide the keys as well as the queries, so one warp needs what another computed; and a tile of the weights, and a tile of the scores' gradient, are set down in shared memory and read back. The paper's sentence, that there is no need for communication between warps, was true of the forward pass alone.
+
+Its order, for one tile of queries, is our ninth chapter performed. The scores are computed again: a multiplication. The weights are had by one exponential a score, with the saved log-sum-exp standing where the forward pass had its running maximum: no maximum sought, nothing rescaled, no sum taken. *Keep what is small and dear. Compute again what is large and cheap.* Then four more multiplications: one for the gradient of the weights, and one each for the gradients of the values, the queries and the keys; five in all, as our eighth chapter counted. And three barriers a tile. One of them has its reason written beside it in a comment; and a fourth, after the loop, has the race it prevents spelled out.
+
+And the queries' gradient. Every thread block, each with its own tile of keys, has something to add to every query's gradient. So each adds by the atomic addition of our sixth chapter, into a scratch array in global memory, in single precision, twice the size of the queries. Every addition happens. Their order is not fixed; and a sum in floating point minds its order. So that gradient may differ in its last bits from one run to the next, as our eighth chapter had it from a later paper. The third kernel then converts the scratch array to half precision and writes it out.
+
+There is a mode that forbids the difference, and the code is plainer than the later paper I quoted you. No lock. For a launch such as ours the grid is cut down, so that few thread blocks share a head, and each walks several tiles of keys in turn; those that do share a head are each given a scratch array of their own; and the third kernel adds the arrays in a fixed order. No two thread blocks ever add to the same number. That reading is mine.
+
+### Part Four — What You Could Not Read
+
+Now the other half of the answer.
+
+At every move, you knew your chapter. But a move is a few lines, and between the moves there are hundreds; and by a rough count of mine more than a third of the lines of both functions are of two kinds that this course named and did not teach.
+
+The first kind is **partitioning**. Before a byte moves, the forward function spends some hundred lines saying, for each thread, which elements of which array are its own: in the notation of CuTe, which our twelfth chapter described as keeping the thread and taking away its arithmetic. I taught you that a layout is a shape and a stride. I did not teach you the dozen calls that cut a layout among threads; and for most of them I have read no page that defines them.
+
+The second kind is the template. Inside the kernel no choice is made when it runs: the data type, the head dimension, whether there is a mask, are each fixed when it is compiled. So the package compiles a kernel for every combination it keeps, and the host picks among them at the call. Our twelfth chapter quoted the later authors on hundreds of kernels precompiled. This is where they are.
+
+And then particular things. The asynchronous copy, with its groups and its waits. The instruction that loads the tensor cores from shared memory. A pattern of threads for the loads, which the author chose, his comment says, because of bank conflicts: our fifth chapter taught you the fault, and I never taught you a remedy. A rearrangement of shared memory that the source calls a swizzle, of which I have read no account, and so give you only the name. The leave a kernel must ask before it may have so much shared memory. I name them so that you know their size. They are perhaps a chapter's worth; they are not a course's.
+
+And three chapters are not in the file in that way at all. Our first is the whole of it: a kernel, launched from a host. Our thirteenth has no part: the kernel is one device's, and nothing crosses a wire. Our fourteenth touches it only at the package's edge, where its requirements name another maker's toolkit, which I did not read.
+
+### The Bill
+
+What does the kernel cost, in bytes moved and operations done? The sums are mine, from the source's own sizes; nothing here was measured.
+
+Forward, one thread block reads its tile of queries once and all eight tiles of keys and of values, and writes its tile of the output: some two hundred and ninety-five thousand bytes. It does nearly thirty-four million operations: seventeen million multiplications, near enough, each with its addition. That is an operational intensity of about a hundred and fourteen operations per byte; in our eighth chapter, by my own count, I said a hundred or so. Set that under the roof of our second chapter. By my count of requests it is still short of the ridge, as I said in our eighth; what the caches make of eight thread blocks asking for the same keys is not in the source. The library called twice did the same arithmetic at about thirty. The same multiplications, for nearly four times fewer bytes: and not one of the multiplications was changed.
+
+Backward, a head costs two and a half times its forward pass in arithmetic: five multiplications to two. And what is kept between them, in place of the weights, is one number a row: five hundred and twelve times fewer bytes.
+
+The chief points, for the last time.
+
+A launch chooses its kernel. Without dropout the host decides at the call which kernel will run, and a launch too small to fill the device reaches a different one.
+
+Forward: a tile of queries held in shared memory, the keys and values brought past it a tile at a time, asked for early and waited for late; the scores, the weights and the output never leaving the registers until the epilogue; two barriers a tile.
+
+Backward: three kernels; the scores computed again, and the weights had from them by one saved number a row; a tile of the weights set down in shared memory because here the warps must share; the queries' gradient added atomically by every thread block.
+
+And the thesis of this course is in the file, literally. On a graphics processor, the multiplication is the solved part. Performance is decided by where the bytes are when the arithmetic wants them, and by everything that is not multiplication. Of the forward function's two hundred and ninety-four lines of code, ten are the multiplications: four calls, for the loop is written twice. The multiplication is one call. Everything else is where the bytes are, and what is not multiplication; and it is there that every comment of the author's on speed that I read is found.
+
+And the debt. I asked whether you could read a production kernel whole. At every move, yes, and you could name the chapter; at every line, no, and you now know which lines. Paid. I issue no other.
+
+At the desk you will find the kernel itself: about a thousand lines of its source, the path the forward pass runs nearly whole and the backward abridged, with the chapter of this course beside each part, the list of what no chapter taught, and the list of what the source corrects in what I told you. At the bench there is the kernel's bill worked with a pencil, with the host's choice of kernel worked beside it; and, for a machine with a device, the package itself, instrumented.
+
+The reading is short. The source: the package that carries the kernel's name, in the repository of its author, Tri Dao, at the tag the desk names. His paper on this second version, whose title runs "Faster Attention with Better Parallelism and Work Partitioning". And the tutorial that comes with CuTe, for the partitioning I did not teach.
+
+There is no question for next time, sir. There is only the one this course has asked of every kernel it met, and you may now ask it of any you meet: where are the bytes, when the arithmetic wants them?
+
+Mind where the bytes are, sir.
+
+*— End of Chapter Fifteen.*
 
 # Part Two — The Desk Volume
 
@@ -7788,3 +7918,1523 @@ Each entry was read at the page, on 28 November 2026, through the relay; the ent
 - Google, the Cloud TPU documentation: "TPU architecture", "Introduction to Cloud TPU", "TPU7x (Ironwood)" (its table whole), "TPU7x (Ironwood) performance optimizations", "TPU v6e" (in part). No date on any.
 - JAX's documentation: the front page; "Just-in-time compilation"; "Pallas: a JAX kernel language"; "Writing TPU kernels with Pallas" (in part).
 - Groq, "What is a Language Processing Unit?", 7 March 2025. Cerebras, J. Wang, "Introducing Cerebras Inference: AI at Instant Speed", 27 August 2024. NVIDIA Technical Blog, "Inside NVIDIA Groq 3 LPX", 16 March 2026, in summary with a dozen quotations. Each is a page written to sell.
+
+## Chapter 15. A Kernel Read Whole
+
+*Companion to Chapter Fifteen. One production attention kernel, the second of Chapter 8's four, read in its source from the launch to the last write: the forward pass, which is one kernel of two the host may choose; and the backward pass, which is three. Beside every part of it the chapter of this volume that taught it; and, set down plainly, what is in it that no chapter taught, and what it corrects in what earlier chapters said.*
+
+**What is printed here, and by what right.** The source is FlashAttention-2 as shipped in the package `flash-attn`, from the repository `Dao-AILab/flash-attention` at the tag `v2.8.3.post2`, marked there as the latest release. It is published under the BSD 3-Clause licence, which is printed whole in Section 15.10, as its first condition requires; the files carry the notice "Copyright (c) 2024, Tri Dao." (some, 2023). Nothing here is endorsed by its author or its contributors. The source was read through a tool that relays a file in pieces, and the pieces were joined by a script and not retyped; **nothing printed here was compiled, or compared with a checkout of the repository**, and the relay can alter a line without saying so. Every printed line is the source's own as transcribed, with two exceptions that are this volume's: a line beginning `// [...]` marks lines left out and says what they were; and a line too long for the page is broken by the typesetter, so that one line of source may stand as several here. (The rows of slashes with which the source parts one function from the next are left out without mark.) Line numbers, where given, are the source file's. A cut may take a closing brace with it, or leave one behind. The library beneath it, CUTLASS, is NVIDIA's: no listing of it is printed; a few of its comments and one sentence of its tutorial are quoted as its own, and its licence was not read.
+
+### 15.1 Part One — The Launch
+
+**The kernel chosen.** Chapter 8 taught four attention kernels from their papers. This is the second, of 2023, written for the generation of card before the H100's, in CUDA C++ with CUTLASS's CuTe (Chapter 12): its forward function is 444 lines and its backward 716. The third's two main loops alone (1,717 and 1,038 lines by the repository's count) are more than twice as long, and the fourth's two files (4,240 and 5,678) more than eight times; neither was opened. So the kernel read is not the field's latest word. It is the one that can be read whole, and something from each of Chapters 3 to 9 is in it.
+
+**The running example.** Chapter 8's sizes: 1,024 tokens, a head dimension of 64, half precision. But one head of one sequence does not reach this kernel (Box 15.2), so the example is given a batch, in the arrangement of the package's own benchmark, as its README gave it when Chapter 8 was written: 32 heads, a batch of 16; no dropout; no causal mask.
+
+| Step | What happens | In this volume |
+| --- | --- | --- |
+| 1 | The user calls `flash_attn_func(q, k, v)`; `q` is (batch, tokens, heads, head dimension) | Chapter 8 |
+| 2 | It is a `torch.autograd.Function`: if gradients are wanted, `ctx.save_for_backward(q, k, v, out_padded, softmax_lse, rng_state)` | Chapter 9, saved tensors |
+| 3 | The C++ entry point checks the device, the data type ("FlashAttention only support fp16 and bf16 data type") and the sizes | Chapter 11 |
+| 4 | It allocates the output, and one single-precision number a row for the log-sum-exp, from the framework's allocator | Chapter 5 |
+| 5 | It fills one struct with pointers, strides, sizes and the scale | Chapters 4, 5 |
+| 6 | It decides how many pieces to split the keys into (Box 15.2) | Chapters 7, 10 |
+| 7 | It takes the framework's current stream | Chapter 4 |
+| 8 | Three nested switches turn the data type, the head dimension and the causal flag into template arguments | not taught (Exhibit 15.5) |
+| 9 | A function for this head dimension picks the tile sizes and the number of warps | Chapters 3, 7 |
+| 10 | The grid is set: tiles of queries, by batch, by heads | Chapter 3 |
+| 11 | If the shared memory wanted is 48 KiB or more, the kernel is first given leave to have it | not taught |
+| 12 | The launch: a grid, 128 threads, bytes of shared memory, a stream | Chapters 3, 4 |
+
+**Exhibit 15.1.** From the user's call to the launch, forward, for a head dimension of 64 in half precision. Steps 1 and 2 are in the package's Python, 3 to 8 in `flash_api.cpp`, 9 to 12 in `flash_fwd_launch_template.h`.
+
+> **Kernel — Box 15.1: the launch**
+> ```cuda
+> template<typename T, bool Is_causal>
+> void run_mha_fwd_hdim64(Flash_fwd_params &params, cudaStream_t stream) {
+>     constexpr static int Headdim = 64;
+>     DROPOUT_SWITCH(params.p_dropout < 1.f, Is_dropout, [&] {
+>         if constexpr(!Is_dropout) {
+>             // Using 8 warps is 18% slower for seqlen=2k, 2 warps is 5% slower
+>             // Using block size (64 x 256) is 27% slower for seqlen=2k
+>             // Using block size (256 x 64) is 85% slower for seqlen=2k, because of register spilling
+>             run_flash_fwd<Flash_fwd_kernel_traits<Headdim, 128, 128, 4, false, false, T>, Is_dropout, Is_causal>(params, stream);
+> // [...] two commented-out alternatives; then the branch taken with dropout, whose tile of keys is 64
+>     });
+> }
+> ```
+>
+> ```cuda
+> template<typename Kernel_traits, bool Is_dropout, bool Is_causal>
+> void run_flash_fwd(Flash_fwd_params &params, cudaStream_t stream) {
+>     constexpr size_t smem_size = Kernel_traits::kSmemSize;
+> // [...] a commented-out print, and a comment on a compiler's bug
+>     const int num_m_block = (params.seqlen_q + Kernel_traits::kBlockM - 1) / Kernel_traits::kBlockM;
+>     dim3 grid(num_m_block, params.b, params.h);
+>     const bool is_even_MN = params.cu_seqlens_q == nullptr && params.cu_seqlens_k == nullptr && params.seqlen_k % Kernel_traits::kBlockN == 0 && params.seqlen_q % Kernel_traits::kBlockM == 0;
+>     const bool is_even_K = params.d == Kernel_traits::kHeadDim;
+>     const bool return_softmax = params.p_ptr != nullptr;
+> // [...] six nested switches, each turning one run-time flag into a template argument
+>                             auto kernel = &flash_fwd_kernel<Kernel_traits, Is_dropout && !Is_softcap, Is_causal, Is_local && !Is_causal, Has_alibi, IsEvenMNConst && IsEvenKConst && !Is_local && !Has_alibi && !ReturnSoftmaxConst && Kernel_traits::kHeadDim <= 128, IsEvenKConst && !ReturnSoftmaxConst && !Has_alibi, Is_softcap, ReturnSoftmaxConst && Is_dropout && !Is_softcap>;
+> // [...] three commented-out lines
+>                             if (smem_size >= 48 * 1024) {
+>                                 C10_CUDA_CHECK(cudaFuncSetAttribute(
+>                                     kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, smem_size));
+>                             }
+> // [...] a commented-out query of occupancy
+>                             kernel<<<grid, Kernel_traits::kNThreads, smem_size, stream>>>(params);
+>                             C10_CUDA_KERNEL_LAUNCH_CHECK();
+> ```
+>
+> *What is here from earlier chapters.* The last line but one is Chapter 3's launch with Chapter 4's stream: a grid of thread blocks, the threads to a block, and the stream to enqueue on. The grid has three dimensions: tiles of queries, sequences of the batch, heads; so a thread block serves one tile of the queries of one head of one sequence. For the example: $8 \times 16 \times 32 = 4{,}096$ thread blocks of 128 threads (lab 15a). The traits name the tile, 128 queries by 128 keys, and four warps; the author's comments beside the choice give his reasons, and one of them is Chapter 5's register spilling by name. They are notes to himself, with no card and no arrangement stated, and are quoted here as comments and not as measurements.
+>
+> *What is not.* The third launch argument, bytes of shared memory, was a zero at Chapter 4's desk: here the array is declared without a size and sized at the launch. And a kernel must be given leave, by `cudaFuncSetAttribute`, before it may have 48 KiB or more: the constant is the source's own, and NVIDIA's page on it was not read.
+
+> **Model — Box 15.2: which kernel a call reaches**
+> ```cuda
+> // Find the number of splits that maximizes the occupancy. For example, if we have
+> // batch * n_heads = 48 and we have 108 SMs, having 2 splits (efficiency = 0.89) is
+> // better than having 3 splits (efficiency = 0.67). However, we also don't want too many
+> // splits as that would incur more HBM reads/writes.
+> // So we find the best efficiency, then find the smallest number of splits that gets 85%
+> // of the best efficiency.
+> inline int num_splits_heuristic(int batch_nheads_mblocks, int num_SMs, int num_n_blocks, int max_splits) {
+>     // If we have enough to almost fill the SMs, then just use 1 split
+>     if (batch_nheads_mblocks >= 0.8f * num_SMs) { return 1; }
+> // [...] the search over numbers of splits, for the smallest that fills the last wave of thread blocks nearly as well as the best; there the function ends, and what follows is from its caller, set_params_splitkv
+>     // Technically kBlockM = 64 only for the splitKV kernels, not the standard kernel.
+>     // In any case we don't expect seqlen_q to be larger than 64 for inference.
+>     const int num_m_blocks = (max_seqlen_q + 64 - 1) / 64;
+> // [...] an assignment and two declarations
+>     if (p_dropout == 0.0f) {  // SplitKV is not implemented for dropout
+>         if (num_splits < 1) {
+>             // We multiply number of SMs by 2 to hard-code the fact that we're using 128 threads per block.
+>             params.num_splits = num_splits_heuristic(batch_size * num_heads * num_m_blocks, num_sm * 2, num_n_blocks, 128);
+>         }
+> ```
+>
+> With no dropout, the host asks at the call whether the thread blocks will "almost fill" the device: the tiles of queries, taken here as 64 long, times batch times heads, against eight tenths of twice the number of multiprocessors. If not, it looks for a number of pieces to split the keys into; and where that is more than one, **another kernel runs**, with a second kernel to combine the pieces: Chapter 7's split K, and Chapter 10's, chosen by the host. That kernel was not read. The test of the first line is sufficient for the plain kernel and not necessary: below it the search may itself return one, as it must where the keys fill no more than one of the split kernel's tiles of 256 (lab 15a). The source says whom it is for: "we don't expect seqlen_q to be larger than 64 for inference": few queries against a long context, which is decoding. With dropout, which is training's, the question is not asked ("SplitKV is not implemented for dropout"), and the plain kernel runs with a tile of 64 keys and 32,768 bytes of shared memory. The plain kernel serves both workloads, training's forward pass and inference's prefill; the split kernel inference alone; the backward kernels training alone.
+>
+> *What follows for the example* (lab 15a, with the heuristic ported line for line, and for the number of multiprocessors the 108 of the source's own comment, which names no card and is no maker's figure): one head of one sequence of 1,024 tokens gives a product of 16 against a threshold of 172.8, and four splits; the example's 32 heads and batch of 16 give 8,192, and one. *Chapter 8 said that one long sequence fills the device by itself. As shipped, the package does not rely on it.*
+
+### 15.2 Part Two — Forward
+
+The function is `compute_attn_1rowblock`, in `flash_fwd_kernel.h`, source lines 51 to 494. The path read is the example's: every template flag for a feature false, the sizes even. Of its 444 lines 295 are printed: the path the example runs, nearly whole.
+
+**F1. What a thread is told (source lines 51–91, in part).**
+
+```cuda
+template<typename Kernel_traits, bool Is_dropout, bool Is_causal, bool Is_local, bool Has_alibi, bool Is_even_MN, bool Is_even_K, bool Is_softcap, bool Return_softmax, typename Params>
+inline __device__ void compute_attn_1rowblock(const Params &params, const int bidb, const int bidh, const int m_block) {
+
+    using Element = typename Kernel_traits::Element;
+    using ElementAccum = typename Kernel_traits::ElementAccum;
+    using index_t = typename Kernel_traits::index_t;
+
+    // Shared memory.
+    extern __shared__ char smem_[];
+
+    // The thread index.
+    const int tidx = threadIdx.x;
+
+    constexpr int kBlockM = Kernel_traits::kBlockM;
+    constexpr int kBlockN = Kernel_traits::kBlockN;
+    constexpr int kHeadDim = Kernel_traits::kHeadDim;
+    constexpr int kNWarps = Kernel_traits::kNWarps;
+
+// [...] source lines 69 to 78: the generator of dropout's random numbers, and the saving of its state for the backward pass
+    const BlockInfo</*Varlen=*/!Is_even_MN> binfo(params, bidb);
+    if (m_block * kBlockM >= binfo.actual_seqlen_q) return;
+
+    const int n_block_min = !Is_local ? 0 : std::max(0, (m_block * kBlockM + binfo.actual_seqlen_k - binfo.actual_seqlen_q - params.window_size_left) / kBlockN);
+    int n_block_max = cute::ceil_div(binfo.actual_seqlen_k, kBlockN);
+    if (Is_causal || Is_local) {
+        n_block_max = std::min(n_block_max,
+                               cute::ceil_div((m_block + 1) * kBlockM + binfo.actual_seqlen_k - binfo.actual_seqlen_q + params.window_size_right, kBlockN));
+        // if (threadIdx.x == 0 && blockIdx.y == 0 && blockIdx.z == 0) {
+        //     printf("m_block = %d, n_block_max = %d\n", m_block, n_block_max);
+        // }
+    }
+```
+
+A thread is told three things by its caller (Reading F8 has where they come from): which sequence, which head, which tile of queries. The array `smem_` is Chapter 5's shared memory, declared `__shared__` and here without a size. `tidx` is Chapter 3's thread index. The four constants are the traits': a tile of 128 queries (`kBlockM`) by 128 keys (`kBlockN`), a head dimension of 64, four warps. In this source *block* means a tile, as in the papers; this volume says *tile*, and keeps *thread block* for Chapter 3's. The tiles of keys to visit run from `n_block_min` to `n_block_max`; with a causal mask the upper bound falls, and **tiles wholly above the diagonal are never fetched and never multiplied**: 36 pairs of tiles of the example's 64 remain (lab 15a). Chapter 10 said of PyTorch's reference formulation that a mask "does not shorten the work"; in this kernel it does.
+
+**F2. Where everything lives (source lines 131–167).**
+
+```cuda
+// [...] source lines 92 to 129: an early exit, which writes zeros where no key is visible
+    // We iterate over the blocks in reverse order. This is because the last block is the only one
+    // that needs masking when we read K and V from global memory. Moreover, iterating in reverse
+    // might save us 1 register (we just need n_block instead of both n_block and n_block_max).
+
+    const index_t row_offset_p = ((bidb * params.h + bidh) * params.seqlen_q_rounded
+        + m_block * kBlockM) * params.seqlen_k_rounded + (n_block_max - 1) * kBlockN;
+
+    Tensor mQ = make_tensor(make_gmem_ptr(reinterpret_cast<Element*>(params.q_ptr)
+                                          + binfo.q_offset(params.q_batch_stride, params.q_row_stride, bidb)),
+                            make_shape(binfo.actual_seqlen_q, params.h, params.d),
+                            make_stride(params.q_row_stride, params.q_head_stride, _1{}));
+    Tensor gQ = local_tile(mQ(_, bidh, _), Shape<Int<kBlockM>, Int<kHeadDim>>{},
+                           make_coord(m_block, 0));  // (kBlockM, kHeadDim)
+    Tensor mK = make_tensor(make_gmem_ptr(reinterpret_cast<Element*>(params.k_ptr)
+                                          + binfo.k_offset(params.k_batch_stride, params.k_row_stride, bidb)),
+                            make_shape(binfo.actual_seqlen_k, params.h_k, params.d),
+                            make_stride(params.k_row_stride, params.k_head_stride, _1{}));
+    Tensor gK = local_tile(mK(_, bidh / params.h_h_k_ratio, _), Shape<Int<kBlockN>, Int<kHeadDim>>{},
+                           make_coord(_, 0));  // (kBlockN, kHeadDim, nblocksN)
+    Tensor mV = make_tensor(make_gmem_ptr(reinterpret_cast<Element*>(params.v_ptr)
+                                          + binfo.k_offset(params.v_batch_stride, params.v_row_stride, bidb)),
+                            make_shape(binfo.actual_seqlen_k, params.h_k, params.d),
+                            make_stride(params.v_row_stride, params.v_head_stride, _1{}));
+    Tensor gV = local_tile(mV(_, bidh / params.h_h_k_ratio, _), Shape<Int<kBlockN>, Int<kHeadDim>>{},
+                           make_coord(_, 0));  // (kBlockN, kHeadDim, nblocksN)
+    Tensor gP = make_tensor(make_gmem_ptr(reinterpret_cast<Element *>(params.p_ptr) + row_offset_p),
+                            Shape<Int<kBlockM>, Int<kBlockN>>{},
+                            make_stride(params.seqlen_k_rounded, _1{}));
+
+    Tensor sQ = make_tensor(make_smem_ptr(reinterpret_cast<Element *>(smem_)),
+                            typename Kernel_traits::SmemLayoutQ{});
+    // Careful we're using the same smem for sQ and sK | sV if Share_Q_K_smem;
+    Tensor sK = make_tensor(sQ.data() + (Kernel_traits::Share_Q_K_smem ? 0 : size(sQ)),
+                            typename Kernel_traits::SmemLayoutKV{});
+    Tensor sV = make_tensor(sK.data() + size(sK), typename Kernel_traits::SmemLayoutKV{});
+    Tensor sVt = make_tensor(sV.data(), typename Kernel_traits::SmemLayoutVtransposed{});
+    Tensor sVtNoSwizzle = make_tensor(sV.data().get(), typename Kernel_traits::SmemLayoutVtransposedNoSwizzle{});
+```
+
+The comment gives the order: the tiles of keys are visited *last to first*, so that only the first visit can meet a ragged end. Then Chapter 5 in thirteen statements. `mQ`, `mK`, `mV` are the three inputs in **global memory**, each built from a pointer, a shape and strides: Chapter 12's layout, a shape and a stride. `gQ` is this thread block's tile of queries; `gK` and `gV` keep one mode more, the tile number, to be chosen at each load. (`gP` is for the weights, written out only on request; `h_h_k_ratio` is Chapter 10's grouped-query attention.) `sQ`, `sK`, `sV` are carved out of **shared memory** by pointer arithmetic, one after another: a tile each. `sVt` is the same bytes as `sV` under a second, transposed layout: one array, two views.
+
+| Thing | Where | Size, for the example |
+| --- | --- | --- |
+| `gQ`: the tile of queries | global memory, half | $128 \times 64 \times 2 = 16{,}384$ bytes |
+| `gK`, `gV`: the head's keys and values | global memory, half | eight tiles of 16,384 bytes each |
+| `sQ`, `sK`, `sV` | shared memory | $3 \times 16{,}384 = 49{,}152$ bytes |
+| `acc_s`: a tile of scores, then of weights | registers, single | 128 numbers a thread |
+| `acc_o`: the partial output | registers, single | 64 numbers a thread |
+| the row maximum and row sum | registers, single | 4 and 4 a thread |
+| `sO`: the output tile, staged | shared memory, the bytes that held `sQ` | 16,384 bytes |
+| the output; the log-sum-exp | global memory; half, single | 16,384 bytes; $128 \times 4 = 512$ bytes |
+
+**Exhibit 15.2.** The forward kernel's cast, and where each thing lives (lab 15a for the sums). Shared memory is $49{,}152$ bytes, exactly 48 KiB: exactly the size at which the launch of Box 15.1 must ask leave. The three things Chapter 8 said a query carries from tile to tile, a maximum, a sum and a partial output, are the last two rows of registers, and they do not leave the registers until the epilogue. With dropout the tile of keys is 64 and shared memory 32,768 bytes.
+
+**F3. Who does what: the partitions (source lines 169–205).**
+
+```cuda
+    typename Kernel_traits::GmemTiledCopyQKV gmem_tiled_copy_QKV;
+    auto gmem_thr_copy_QKV = gmem_tiled_copy_QKV.get_thread_slice(tidx);
+
+    Tensor tQgQ = gmem_thr_copy_QKV.partition_S(gQ);
+    Tensor tQsQ = gmem_thr_copy_QKV.partition_D(sQ);
+    Tensor tKgK = gmem_thr_copy_QKV.partition_S(gK);  // (KCPY, KCPY_N, KCPY_K, nblocksN)
+    Tensor tKsK = gmem_thr_copy_QKV.partition_D(sK);
+    Tensor tVgV = gmem_thr_copy_QKV.partition_S(gV);  // (VCPY, VCPY_N, VCPY_K, nblocksN)
+    Tensor tVsV = gmem_thr_copy_QKV.partition_D(sV);
+
+    typename Kernel_traits::TiledMma tiled_mma;
+    auto thr_mma = tiled_mma.get_thread_slice(tidx);
+    Tensor tSrQ  = thr_mma.partition_fragment_A(sQ);                           // (MMA,MMA_M,MMA_K)
+    Tensor tSrK  = thr_mma.partition_fragment_B(sK);                           // (MMA,MMA_N,MMA_K)
+    Tensor tOrVt  = thr_mma.partition_fragment_B(sVtNoSwizzle);                // (MMA, MMA_K,MMA_N)
+
+    Tensor tSgS  = thr_mma.partition_C(gP);
+
+    Tensor acc_o = partition_fragment_C(tiled_mma, Shape<Int<kBlockM>, Int<kHeadDim>>{});  // MMA, MMA_M, MMA_K
+
+    //
+    // Copy Atom retiling
+    //
+
+    auto smem_tiled_copy_Q = make_tiled_copy_A(typename Kernel_traits::SmemCopyAtom{}, tiled_mma);
+    auto smem_thr_copy_Q = smem_tiled_copy_Q.get_thread_slice(tidx);
+    // if (cute::thread0()) {smem_thr_copy_Q.print_all();}
+    Tensor tSsQ = smem_thr_copy_Q.partition_S(sQ);
+    // if (cute::thread0()) {print(tSsQ.layout()); printf("\n");}
+
+    auto smem_tiled_copy_K = make_tiled_copy_B(typename Kernel_traits::SmemCopyAtom{}, tiled_mma);
+    auto smem_thr_copy_K = smem_tiled_copy_K.get_thread_slice(tidx);
+    Tensor tSsK = smem_thr_copy_K.partition_S(sK);
+
+    auto smem_tiled_copy_V = make_tiled_copy_B(typename Kernel_traits::SmemCopyAtomTransposed{}, tiled_mma);
+    auto smem_thr_copy_V = smem_tiled_copy_V.get_thread_slice(tidx);
+    Tensor tOsVt = smem_thr_copy_V.partition_S(sVt);
+```
+
+No instruction here moves a byte. These lines say, for each thread, which elements of each tensor are its own. A *tiled copy* is a pattern for copying by many threads at once; `get_thread_slice(tidx)`, on this volume's reading of its name, takes this thread's part of the pattern; `partition_S` and `partition_D` apply it to a source and a destination. The names follow CuTe's rule, in its tutorial's words "Partitioning pattern `tA` applied to tensor `sA`": `tQgQ` is the copy's pattern on Q in global memory, `tSrQ` the multiplier's pattern on Q in registers. `tiled_mma` is the multiplier: Chapter 7's tensor cores, driven a warp at a time, arranged by the traits (Reading T1) so that, on this volume's reading of them and of the mask's arithmetic, **each of the four warps takes a quarter of the tile's queries against all of its keys**: Chapter 8's third change, in one line of a traits file. `acc_o` is Chapter 7's fragment of accumulators. This is Chapter 12's sentence made flesh: CuTe "keeps the thread, and takes away its arithmetic". Most of these calls were named by no chapter and are defined on no page read (Exhibit 15.5).
+
+**F4. Before the loop (source lines 247–285, in part).**
+
+```cuda
+// [...] source lines 207 to 245: tensors that tell a thread which row and column it holds, so that loads beyond a ragged end can be skipped
+    // Prologue
+
+    // We don't need to clear the sQ smem tiles since we'll only write out the valid outputs
+    FLASH_NAMESPACE::copy<Is_even_MN, Is_even_K>(gmem_tiled_copy_QKV, tQgQ, tQsQ, tQcQ, tQpQ,
+                                       binfo.actual_seqlen_q - m_block * kBlockM);
+    if (Kernel_traits::Is_Q_in_regs) { cute::cp_async_fence(); }
+// [...] source lines 254 to 265: debugging, and a branch for traits that share one buffer between Q and K
+    int n_block = n_block_max - 1;
+    // We don't need to clear the sK smem tiles since we'll mask out the scores anyway.
+    FLASH_NAMESPACE::copy<Is_even_MN, Is_even_K>(gmem_tiled_copy_QKV, tKgK(_, _, _, n_block), tKsK, tKVcKV, tKVpKV,
+                                       binfo.actual_seqlen_k - n_block * kBlockN);
+    cute::cp_async_fence();
+// [...] source lines 272 to 281: a branch for traits that keep Q in registers
+    clear(acc_o);
+
+    FLASH_NAMESPACE::Softmax<2 * size<1>(acc_o)> softmax;
+```
+
+**The first loads, and they do not wait.** `copy` here is the file's own loop (Reading G2) over a copy whose instruction, by the traits, is an *asynchronous* copy from global to shared memory: the thread issues it and goes on. `cp_async_fence` closes a group of such copies, in CuTe's comment "Establishes an ordering w.r.t previously issued cp.async instructions. Does not block." So the tile of queries and the last tile of keys are on their way, and nobody has waited. Each thread asks for 16 bytes at a time, eight threads side by side along a row of 64 numbers: Chapter 5's coalescing, arranged by a layout. `clear(acc_o)` sets the partial output to zero. *No chapter taught an asynchronous copy on the device before the H100's generation*; Chapter 8 left the listener thinking it arrived there (Exhibit 15.6).
+
+**F5. The first tile visited, which is the last of the keys (source lines 290–375).**
+
+```cuda
+    // For performance reason, we separate out two kinds of iterations:
+    // those that need masking on S, and those that don't.
+    // We need masking on S for the very last block when K and V has length not multiple of kBlockN.
+    // We also need masking on S if it's causal, for the last ceil_div(kBlockM, kBlockN) blocks.
+    // We will have at least 1 "masking" iteration.
+
+    // If not even_N, then seqlen_k might end in the middle of a block. In that case we need to
+    // mask 2 blocks (e.g. when kBlockM == kBlockN), not just 1.
+    constexpr int n_masking_steps = (!Is_causal && !Is_local)
+        ? 1
+        : ((Is_even_MN && Is_causal) ? cute::ceil_div(kBlockM, kBlockN) : cute::ceil_div(kBlockM, kBlockN) + 1);
+    #pragma unroll
+    for (int masking_step = 0; masking_step < n_masking_steps; ++masking_step, --n_block) {
+        Tensor acc_s = partition_fragment_C(tiled_mma, Shape<Int<kBlockM>, Int<kBlockN>>{});  // (MMA=4, MMA_M, MMA_N)
+        clear(acc_s);
+        FLASH_NAMESPACE::cp_async_wait<0>();
+        __syncthreads();
+
+        // Advance gV
+        if (masking_step > 0) {
+            FLASH_NAMESPACE::copy</*Is_even_MN=*/true, Is_even_K>(gmem_tiled_copy_QKV, tVgV(_, _, _, n_block), tVsV, tKVcKV, tKVpKV);
+        } else {
+            // Clear the smem tiles to account for predicated off loads
+            FLASH_NAMESPACE::copy<Is_even_MN, Is_even_K, /*Clear_OOB_MN=*/true>(
+                gmem_tiled_copy_QKV, tVgV(_, _, _, n_block), tVsV, tKVcKV, tKVpKV, binfo.actual_seqlen_k - n_block * kBlockN
+            );
+        }
+        cute::cp_async_fence();
+
+        FLASH_NAMESPACE::gemm</*A_in_regs=*/Kernel_traits::Is_Q_in_regs>(
+            acc_s, tSrQ, tSrK, tSsQ, tSsK, tiled_mma, smem_tiled_copy_Q, smem_tiled_copy_K,
+            smem_thr_copy_Q, smem_thr_copy_K
+        );
+        // if (cute::thread0()) { print(acc_s); }
+        if constexpr (Is_softcap){
+            FLASH_NAMESPACE::apply_softcap(acc_s, params.softcap);
+        }
+
+        mask.template apply_mask<Is_causal, Is_even_MN>(
+            acc_s, n_block * kBlockN, m_block * kBlockM + (tidx / 32) * 16 + (tidx % 32) / 4, kNWarps * 16
+        );
+
+        FLASH_NAMESPACE::cp_async_wait<0>();
+        __syncthreads();
+        if (n_block > n_block_min) {
+            FLASH_NAMESPACE::copy</*Is_even_MN=*/true, Is_even_K>(gmem_tiled_copy_QKV, tKgK(_, _, _, n_block - 1), tKsK, tKVcKV, tKVpKV);
+            // This cp_async_fence needs to be in the if block, otherwise the synchronization
+            // isn't right and we get race conditions.
+            cute::cp_async_fence();
+        }
+
+        // TODO: when we have key_padding_mask we'll need to Check_inf
+        masking_step == 0
+            ? softmax.template softmax_rescale_o</*Is_first=*/true,  /*Check_inf=*/Is_causal || Is_local>(acc_s, acc_o, params.scale_softmax_log2)
+            : softmax.template softmax_rescale_o</*Is_first=*/false, /*Check_inf=*/Is_causal || Is_local>(acc_s, acc_o, params.scale_softmax_log2);
+
+        // Convert acc_s from fp32 to fp16/bf16
+        Tensor rP = FLASH_NAMESPACE::convert_type<Element>(acc_s);
+        int block_row_idx = m_block * (kBlockM / 16) + tidx / 32;
+        int block_col_idx = n_block * (kBlockN / 32);
+// [...] source lines 350 to 361: the weights written out on request; dropout
+        // Reshape rP from (MMA=4, MMA_M, MMA_N) to ((4, 2), MMA_M, MMA_N / 2)
+        // if using m16n8k16 or (4, MMA_M, MMA_N) if using m16n8k8.
+        Tensor tOrP = make_tensor(rP.data(), FLASH_NAMESPACE::convert_layout_acc_Aregs<typename Kernel_traits::TiledMma>(rP.layout()));
+        // if (cute::thread0()) { print(tOrP); }
+        FLASH_NAMESPACE::gemm_rs(acc_o, tOrP, tOrVt, tOsVt, tiled_mma, smem_tiled_copy_V, smem_thr_copy_V);
+        // if (cute::thread0()) { print(scores); }
+
+        // This check is at the end of the loop since we always have at least 1 iteration
+        if (n_masking_steps > 1 && n_block <= n_block_min) {
+            --n_block;
+            break;
+        }
+    }
+```
+
+This is the loop's body, once, for the last tile of keys. Read it in order.
+
+> **Trace — Box 15.3: one tile of keys, in the order the source does it**
+> 1. `cp_async_wait`, then `__syncthreads()`: wait for the copies committed so far (Q, and this tile of K), then Chapter 5's barrier, so that every thread sees them.
+> 1. **Issue the load of this tile of V**, and close the group. Not waited for.
+> 1. **The first multiplication**, `gemm`: the scores, $S = QK^{T}$, on the tensor cores, into `acc_s` (Reading G1).
+> 1. The mask (nothing, on this path).
+> 1. Wait, and the barrier: V has arrived, and every thread has done with K.
+> 1. **Issue the load of the next tile of K**, over the one just used.
+> 1. **The online softmax**, in registers: `softmax_rescale_o` (Reading S2).
+> 1. The weights converted from single precision to half, in registers.
+> 1. **The second multiplication**, `gemm_rs`: the output gains $PV$, the weights already in registers, V from shared memory.
+>
+> *The fetch of V rides under the first multiplication; the fetch of the next K rides under the softmax and the second multiplication.* Two barriers a tile. One buffer for K and one for V: the pipelining is by starting the copy early, and nothing is kept twice.
+
+Five earlier chapters are in those nine steps. The barrier is Chapter 5's and its reason Chapter 7's hazards. The comment in the source is about the line after it: the closing of a group of copies must stand inside the `if`, "otherwise the synchronization isn't right and we get race conditions", which is Chapter 6's data race met in the bookkeeping of an asynchronous copy. The two multiplications are Chapter 7's, and they are *two calls*. Between them the scores become weights without leaving the registers (the weights go from the registers straight to the tensor cores; only the next tile of keys is on its way into shared memory): Chapter 6's fusion, and Chapter 8's "there is no need for communication between warps". The conversion to half is Chapter 11: operands in sixteen bits, sums in thirty-two. And starting a load before the arithmetic that hides it is Chapter 7's software pipelining. What Chapter 8 said of this kernel, after its successor's authors, was "load a tile, wait at the barrier, multiply, do the softmax, load the next". That is not the order above. What stands of it: every thread takes its turn at everything, and the multiplication itself is synchronous.
+
+**F6. Every later tile of keys (source lines 377–429).**
+
+```cuda
+    // These are the iterations where we don't need masking on S
+    for (; n_block >= n_block_min; --n_block) {
+        Tensor acc_s = partition_fragment_C(tiled_mma, Shape<Int<kBlockM>, Int<kBlockN>>{});  // (MMA=4, MMA_M, MMA_N)
+        clear(acc_s);
+        FLASH_NAMESPACE::cp_async_wait<0>();
+        __syncthreads();
+        FLASH_NAMESPACE::copy</*Is_even_MN=*/true, Is_even_K>(gmem_tiled_copy_QKV, tVgV(_, _, _, n_block), tVsV, tKVcKV, tKVpKV);
+        cute::cp_async_fence();
+
+        FLASH_NAMESPACE::gemm</*A_in_regs=*/Kernel_traits::Is_Q_in_regs>(
+            acc_s, tSrQ, tSrK, tSsQ, tSsK, tiled_mma, smem_tiled_copy_Q, smem_tiled_copy_K,
+            smem_thr_copy_Q, smem_thr_copy_K
+        );
+        if constexpr (Is_softcap){
+            FLASH_NAMESPACE::apply_softcap(acc_s, params.softcap);
+        }
+
+        FLASH_NAMESPACE::cp_async_wait<0>();
+        __syncthreads();
+        if (n_block > n_block_min) {
+            FLASH_NAMESPACE::copy</*Is_even_MN=*/true, Is_even_K>(gmem_tiled_copy_QKV, tKgK(_, _, _, n_block - 1), tKsK, tKVcKV, tKVpKV);
+            // This cp_async_fence needs to be in the if block, otherwise the synchronization
+            // isn't right and we get race conditions.
+            cute::cp_async_fence();
+        }
+
+        mask.template apply_mask</*Causal_mask=*/false>(
+            acc_s, n_block * kBlockN, m_block * kBlockM + (tidx / 32) * 16 + (tidx % 32) / 4, kNWarps * 16
+        );
+
+        softmax.template softmax_rescale_o</*Is_first=*/false, /*Check_inf=*/Is_local>(acc_s, acc_o, params.scale_softmax_log2);
+
+        Tensor rP = FLASH_NAMESPACE::convert_type<Element>(acc_s);
+        int block_row_idx = m_block * (kBlockM / 16) + tidx / 32;
+        int block_col_idx = n_block * (kBlockN / 32);
+// [...] source lines 412 to 423: the weights written out on request; dropout
+        // Reshape rP from (MMA=4, MMA_M, MMA_N) to ((4, 2), MMA_M, MMA_N / 2)
+        // if using m16n8k16 or (4, MMA_M, MMA_N) if using m16n8k8.
+        Tensor tOrP = make_tensor(rP.data(), FLASH_NAMESPACE::convert_layout_acc_Aregs<typename Kernel_traits::TiledMma>(rP.layout()));
+        FLASH_NAMESPACE::gemm_rs(acc_o, tOrP, tOrVt, tOsVt, tiled_mma, smem_tiled_copy_V, smem_thr_copy_V);
+    }
+```
+
+The same nine steps with one moved (the mask, nothing on this path, now follows the second wait), and with the first tile's special cases gone: the softmax is called with `Is_first` false, so it now rescales (Reading S2). For the example this loop runs seven times.
+
+**F7. The epilogue (source lines 431–494).**
+
+```cuda
+    // Epilogue
+
+    Tensor lse = softmax.template normalize_softmax_lse<Is_dropout>(acc_o, params.scale_softmax, params.rp_dropout);
+
+    // Convert acc_o from fp32 to fp16/bf16
+    Tensor rO = FLASH_NAMESPACE::convert_type<Element>(acc_o);
+    Tensor sO = make_tensor(sQ.data(), typename Kernel_traits::SmemLayoutO{});    // (SMEM_M,SMEM_N)
+    // Partition sO to match the accumulator partitioning
+    auto smem_tiled_copy_O = make_tiled_copy_C(typename Kernel_traits::SmemCopyAtomO{}, tiled_mma);
+    auto smem_thr_copy_O = smem_tiled_copy_O.get_thread_slice(tidx);
+    Tensor taccOrO = smem_thr_copy_O.retile_S(rO);        // ((Atom,AtomNum), MMA_M, MMA_N)
+    Tensor taccOsO = smem_thr_copy_O.partition_D(sO);     // ((Atom,AtomNum),PIPE_M,PIPE_N)
+
+    // sO has the same size as sQ, so we don't need to sync here.
+    if (Kernel_traits::Share_Q_K_smem) { __syncthreads(); }
+
+    cute::copy(smem_tiled_copy_O, taccOrO, taccOsO);
+
+    Tensor mO = make_tensor(make_gmem_ptr(reinterpret_cast<Element*>(params.o_ptr)
+                                          + binfo.q_offset(params.o_batch_stride, params.o_row_stride, bidb)),
+                            make_shape(binfo.actual_seqlen_q, params.h, params.d),
+                            make_stride(params.o_row_stride, params.o_head_stride, _1{}));
+    Tensor gO = local_tile(mO(_, bidh, _), Shape<Int<kBlockM>, Int<kHeadDim>>{},
+                           make_coord(m_block, 0));  // (kBlockM, kHeadDim)
+    Tensor gLSE = get_lse_tile<ElementAccum, Params, kBlockM, Is_even_MN>(params, bidb, bidh, m_block, binfo);
+
+    typename Kernel_traits::GmemTiledCopyO gmem_tiled_copy_O;
+    auto gmem_thr_copy_O = gmem_tiled_copy_O.get_thread_slice(tidx);
+    Tensor tOsO = gmem_thr_copy_O.partition_S(sO);        // ((Atom,AtomNum),ATOM_M,ATOM_N)
+    Tensor tOgO = gmem_thr_copy_O.partition_D(gO);
+
+    __syncthreads();
+
+    Tensor tOrO = make_tensor<Element>(shape(tOgO));
+    cute::copy(gmem_tiled_copy_O, tOsO, tOrO);
+
+    Tensor caccO = make_identity_tensor(Shape<Int<kBlockM>, Int<kHeadDim>>{});    // (BLK_M,BLK_K) -> (blk_m,blk_k)
+    Tensor taccOcO = thr_mma.partition_C(caccO);                           // (MMA,MMA_M,MMA_K)
+    static_assert(decltype(size<0>(taccOcO))::value == 4);
+    // Convert to ((2, 2), MMA_M, MMA_K) then take only the row indices.
+    Tensor taccOcO_row = logical_divide(taccOcO, Shape<_2>{})(make_coord(0, _), _, 0);
+    CUTE_STATIC_ASSERT_V(size(lse) == size(taccOcO_row));                     // MMA_M
+    if (get<1>(taccOcO_row(0)) == 0) {
+        #pragma unroll
+        for (int mi = 0; mi < size(lse); ++mi) {
+            const int row = get<0>(taccOcO_row(mi));
+            if (row < binfo.actual_seqlen_q - m_block * kBlockM) { gLSE(row) = lse(mi); }
+        }
+    }
+
+    // Construct identity layout for sO
+    Tensor cO = make_identity_tensor(make_shape(size<0>(sO), size<1>(sO)));    // (BLK_M,BLK_K) -> (blk_m,blk_k)
+    // Repeat the partitioning with identity layouts
+    Tensor tOcO = gmem_thr_copy_O.partition_D(cO);                           // (ACPY,ACPY_M,ACPY_K) -> (blk_m,blk_k)
+    Tensor tOpO = make_tensor<bool>(make_shape(size<2>(tOgO)));
+    if (!Is_even_K) {
+        #pragma unroll
+        for (int k = 0; k < size(tOpO); ++k) { tOpO(k) = get<1>(tOcO(0, 0, k)) < params.d; }
+    }
+    // Clear_OOB_K must be false since we don't want to write zeros to gmem
+    FLASH_NAMESPACE::copy<Is_even_MN, Is_even_K, /*Clear_OOB_MN=*/false, /*Clear_OOB_K=*/false>(
+        gmem_tiled_copy_O, tOrO, tOgO, tOcO, tOpO, binfo.actual_seqlen_q - m_block * kBlockM
+    );
+}
+```
+
+*Epilogue* is the source's word, and Chapter 7's. In order: the one division a row, and the log-sum-exp (`normalize_softmax_lse`, Reading S2); the output converted to half; the output tile written *from registers to shared memory*, into the bytes that held Q ("sO has the same size as sQ, so we don't need to sync here"); a barrier; the tile read back from shared memory in the arrangement of the copy to global memory, eight threads along a row; **the log-sum-exp written**, one number a row, by the one thread of each four that holds column zero; and **the output written**, by plain stores of 16 bytes. That is the last write. It is Chapter 7's epilogue to the letter: the accumulators are not arranged as global memory wants them, so the threads "exchange data through shared memory then cooperatively access global memory". The `static_assert` on the number 4, and the test for column zero, are the kernel asking *which thread holds which element*, here from a tensor of coordinates partitioned as the data is, and in the loop from the lane's number where the mask is applied: Chapter 7 said a kernel never asks. This one must (Exhibit 15.6). The log-sum-exp is the maximum *times the scale* plus the logarithm of the sum: the maximum carried is of the unscaled scores.
+
+**F8. The wrapper (the end of the file's forward part).**
+
+```cuda
+template<typename Kernel_traits, bool Is_dropout, bool Is_causal, bool Is_local, bool Has_alibi, bool Is_even_MN, bool Is_even_K, bool Is_softcap, bool Return_softmax, typename Params>
+inline __device__ void compute_attn(const Params &params) {
+    const int m_block = blockIdx.x;
+    // The block index for the batch.
+    const int bidb = blockIdx.y;
+    // The block index for the head.
+    const int bidh = blockIdx.z;
+
+    // We want the fwd and bwd to generate the same dropout pattern (RNG), without restricting
+    // them to have the same number of threads or have to traverse the attention matrix
+    // in the same order.
+    // In the Philox RNG, we use the offset to store the batch, head, and the lane id
+    // (within a warp). We use the subsequence to store the location of the 16 x 32 blocks within
+    // the attention matrix. This way, as long as we have the batch, head, and the location of
+    // the 16 x 32 block within the attention matrix, we can generate the exact same dropout pattern.
+
+    FLASH_NAMESPACE::compute_attn_1rowblock<Kernel_traits, Is_dropout, Is_causal, Is_local, Has_alibi, Is_even_MN, Is_even_K, Is_softcap, Return_softmax>(params, bidb, bidh, m_block);
+}
+```
+
+Chapter 3's four things a thread is told, and one of them used here in all three of its dimensions: the block index is the tile, the sequence and the head. (The thread index was Reading F1's `tidx`; the backward wrapper, Reading B8, uses the grid dimensions as well.) The comment is about dropout and is Chapter 9's rule for a recomputed segment, kept by construction: the random numbers are a function of position, so the backward pass can draw the same ones in another order.
+
+**T1. The traits (`kernel_traits.h`).**
+
+```cuda
+    static constexpr bool Share_Q_K_smem = Share_Q_K_smem_;
+    static constexpr bool Is_Q_in_regs = Is_Q_in_regs_ || Share_Q_K_smem;
+
+    // The number of threads.
+    static constexpr int kNWarps = kNWarps_;
+    static constexpr int kNThreads = kNWarps * 32;
+
+    static constexpr int kBlockM = kBlockM_;
+    static constexpr int kBlockN = kBlockN_;
+    static constexpr int kHeadDim = kHeadDim_;
+    static_assert(kHeadDim % 32 == 0);
+    static constexpr int kBlockKSmem = kHeadDim % 64 == 0 ? 64 : 32;
+    static constexpr int kBlockKGmem = kHeadDim % 128 == 0 ? 128 : (kHeadDim % 64 == 0 ? 64 : 32);
+    static constexpr int kSwizzle = kBlockKSmem == 32 ? 2 : 3;
+
+    using TiledMma = TiledMMA<
+        typename Base::MMA_Atom_Arch,
+        Layout<Shape<Int<kNWarps>,_1,_1>>,  // 4x1x1 or 8x1x1 thread group
+        Tile<Int<16 * kNWarps>, _16, _16>>;
+// [...] the layouts of the three tiles in shared memory, each a swizzled layout
+    static constexpr int kSmemQSize = size(SmemLayoutQ{}) * sizeof(Element);
+    static constexpr int kSmemKVSize = size(SmemLayoutKV{}) * 2 * sizeof(Element);
+    static constexpr int kSmemSize = Share_Q_K_smem ? std::max(kSmemQSize, kSmemKVSize) : kSmemQSize + kSmemKVSize;
+
+    static constexpr int kGmemElemsPerLoad = sizeof(cute::uint128_t) / sizeof(Element);
+    static_assert(kHeadDim % kGmemElemsPerLoad == 0, "kHeadDim must be a multiple of kGmemElemsPerLoad");
+    // Using kBlockKSmem here is 6-10% faster than kBlockKGmem for d=128 because of bank conflicts.
+    // For example, for d=128, smem is split into 2 "pages", each page takes care of columns
+    // 0-63 and 64-127. If we have 16 threads per row for gmem read, when we write to smem,
+    // thread 0 - 7 will write to the first page and thread 8 - 15 will write to the second page,
+    // to the same banks.
+    static constexpr int kGmemThreadsPerRow = kBlockKSmem / kGmemElemsPerLoad;
+    static_assert(kNThreads % kGmemThreadsPerRow == 0, "kNThreads must be a multiple of kGmemThreadsPerRow");
+    using GmemLayoutAtom = Layout<Shape <Int<kNThreads / kGmemThreadsPerRow>, Int<kGmemThreadsPerRow>>,
+                                  Stride<Int<kGmemThreadsPerRow>, _1>>;
+
+    // We use CACHEGLOBAL instead of CACHEALWAYS for both Q and K/V, since we won't be reading
+    // from the same address by the same threadblock. This is slightly faster.
+    using Gmem_copy_struct = std::conditional_t<
+        Has_cp_async,
+        SM80_CP_ASYNC_CACHEGLOBAL<cute::uint128_t>,
+        AutoVectorizingCopyWithAssumedAlignment<128>
+    >;
+    using GmemTiledCopyQKV = decltype(
+        make_tiled_copy(Copy_Atom<Gmem_copy_struct, Element>{},
+                        GmemLayoutAtom{},
+                        Layout<Shape<_1, _8>>{}));  // Val layout, 8 vals per read
+    using GmemTiledCopyO = decltype(
+        make_tiled_copy(Copy_Atom<AutoVectorizingCopyWithAssumedAlignment<128>, Element>{},
+                        GmemLayoutAtom{},
+                        Layout<Shape<_1, _8>>{}));  // Val layout, 8 vals per store
+```
+
+The numbers behind the readings above. `kNThreads` is warps times thirty-two: Chapter 3. `TiledMma` lays the warps "4x1x1", along the queries. The sizes of shared memory are sums of products, and for the example they come to 16,384 and 32,768. The comment on `kGmemThreadsPerRow`, the number of threads to a row in the copy from global memory, gives a reason in Chapter 5's words: "because of bank conflicts". (It speaks of a head dimension of 128; at 64 the two candidates are the same number.) The layouts left out are *swizzled*: what a swizzle does to an address, and what it is for, was read at no page, and no comment in the source says. The struct's name says what the copy is, a copy by `cp.async`; its comments say why this variant, and "8 vals per read".
+
+**S1. The reductions (`softmax.h`; `utils.h`).**
+
+```cuda
+template<typename Engine0, typename Layout0, typename Engine1, typename Layout1, typename Operator>
+__device__ __forceinline__ void quad_allreduce_(Tensor<Engine0, Layout0> &dst, Tensor<Engine1, Layout1> &src, Operator &op) {
+    CUTE_STATIC_ASSERT_V(size(dst) == size(src));
+    #pragma unroll
+    for (int i = 0; i < size(dst); i++){
+        dst(i) = Allreduce<4>::run(src(i), op);
+    }
+}
+
+template<bool zero_init=true, typename Engine0, typename Layout0, typename Engine1, typename Layout1, typename Operator>
+__device__ __forceinline__ void reduce_(Tensor<Engine0, Layout0> const& tensor, Tensor<Engine1, Layout1> &summary, Operator &op) {
+    thread_reduce_<zero_init>(tensor, summary, op);
+    quad_allreduce_(summary, summary, op);
+}
+
+template<bool zero_init=true, typename Engine0, typename Layout0, typename Engine1, typename Layout1>
+__device__ __forceinline__ void reduce_max(Tensor<Engine0, Layout0> const& tensor, Tensor<Engine1, Layout1> &max){
+    MaxOp<float> max_op;
+    reduce_<zero_init>(tensor, max, max_op);
+}
+
+template<bool zero_init=true, typename Engine0, typename Layout0, typename Engine1, typename Layout1>
+__device__ __forceinline__ void reduce_sum(Tensor<Engine0, Layout0> const& tensor, Tensor<Engine1, Layout1> &sum){
+    SumOp<float> sum_op;
+    thread_reduce_<zero_init>(tensor, sum, sum_op);
+}
+```
+
+```cuda
+template<int THREADS>
+struct Allreduce {
+    static_assert(THREADS == 32 || THREADS == 16 || THREADS == 8 || THREADS == 4);
+    template<typename T, typename Operator>
+    static __device__ __forceinline__ T run(T x, Operator &op) {
+        constexpr int OFFSET = THREADS / 2;
+        x = op(x, __shfl_xor_sync(uint32_t(-1), x, OFFSET));
+        return Allreduce<OFFSET>::run(x, op);
+    }
+};
+template<>
+struct Allreduce<2> {
+template<typename T, typename Operator>
+static __device__ __forceinline__ T run(T x, Operator &op) {
+    x = op(x, __shfl_xor_sync(uint32_t(-1), x, 1));
+    return x;
+}
+};
+```
+
+A row of the tile is spread over four neighbouring lanes of a warp. So its maximum is found in two stages: each thread reduces its own columns (`thread_reduce_`), then the four lanes reduce among themselves (`quad_allreduce_`). `Allreduce` is Chapter 6's tree inside a warp, through the shuffle: `__shfl_xor_sync`, two rounds for four lanes. The maximum is associative and commutative, so the order is of no account. **The sum is not reduced across the four lanes here**: `reduce_sum` stops at the thread. (The name *Allreduce* is the author's and is Chapter 13's word used of four lanes of one warp, not of ranks.)
+
+**S2. The online softmax (`softmax.h`).**
+
+```cuda
+// Apply the exp to all the elements.
+template <bool Scale_max=true, typename Engine0, typename Layout0, typename Engine1, typename Layout1>
+__forceinline__ __device__ void scale_apply_exp2(Tensor<Engine0, Layout0> &tensor, Tensor<Engine1, Layout1> const &max, const float scale) {
+    static_assert(Layout0::rank == 2, "Only support 2D Tensor");
+    static_assert(Layout1::rank == 1, "Only support 1D Tensor");
+    CUTE_STATIC_ASSERT_V(size<0>(max) == size<0>(tensor));
+    #pragma unroll
+    for (int mi = 0; mi < size<0>(tensor); ++mi) {
+        // If max is -inf, then all elements must have been -inf (possibly due to masking).
+        // We don't want (-inf - (-inf)) since that would give NaN.
+        // If we don't have float around M_LOG2E the multiplication is done in fp64.
+        const float max_scaled = max(mi) == -INFINITY ? 0.f : max(mi) * (Scale_max ? scale : float(M_LOG2E));
+        #pragma unroll
+        for (int ni = 0; ni < size<1>(tensor); ++ni)  {
+            // Instead of computing exp(x - max), we compute exp2(x * log_2(e) -
+            // max * log_2(e)) This allows the compiler to use the ffma
+            // instruction instead of fadd and fmul separately.
+            // The following macro will disable the use of fma.
+            // See: https://github.com/pytorch/pytorch/issues/121558 for more details
+            // This macro is set in PyTorch and not FlashAttention
+            #ifdef UNFUSE_FMA
+                tensor(mi, ni) = exp2f(__fmul_rn(tensor(mi, ni), scale) - max_scaled);
+            #else
+                tensor(mi, ni) = exp2f(tensor(mi, ni) * scale - max_scaled);
+            #endif
+        }
+    }
+}
+// [...] a variant that takes the maximum, the exponentials and the sum in one pass, not called on this path
+template <int kNRows>
+struct Softmax {
+
+    using TensorT = decltype(make_tensor<float>(Shape<Int<kNRows>>{}));
+    TensorT row_max, row_sum;
+
+    __forceinline__ __device__ Softmax() {};
+
+    template<bool Is_first, bool Check_inf=false, typename Tensor0, typename Tensor1>
+    __forceinline__ __device__ void softmax_rescale_o(Tensor0 &acc_s, Tensor1 &acc_o, float softmax_scale_log2) {
+        // Reshape acc_s from (MMA=4, MMA_M, MMA_N) to (nrow=(2, MMA_M), ncol=(2, MMA_N))
+        Tensor scores = make_tensor(acc_s.data(), FLASH_NAMESPACE::convert_layout_acc_rowcol(acc_s.layout()));
+        static_assert(decltype(size<0>(scores))::value == kNRows);
+        if (Is_first) {
+            FLASH_NAMESPACE::template reduce_max</*zero_init=*/true>(scores, row_max);
+            FLASH_NAMESPACE::scale_apply_exp2(scores, row_max, softmax_scale_log2);
+            FLASH_NAMESPACE::reduce_sum</*zero_init=*/true>(scores, row_sum);
+        } else {
+            Tensor scores_max_prev = make_fragment_like(row_max);
+            cute::copy(row_max, scores_max_prev);
+            FLASH_NAMESPACE::template reduce_max</*zero_init=*/false>(scores, row_max);
+            // Reshape acc_o from (MMA=4, MMA_M, MMA_K) to (nrow=(2, MMA_M), ncol=(2, MMA_K))
+            Tensor acc_o_rowcol = make_tensor(acc_o.data(), FLASH_NAMESPACE::convert_layout_acc_rowcol(acc_o.layout()));
+            static_assert(decltype(size<0>(acc_o_rowcol))::value == kNRows);
+            #pragma unroll
+            for (int mi = 0; mi < size(row_max); ++mi) {
+                float scores_max_cur = !Check_inf
+                    ? row_max(mi)
+                    : (row_max(mi) == -INFINITY ? 0.0f : row_max(mi));
+                float scores_scale = exp2f((scores_max_prev(mi) - scores_max_cur) * softmax_scale_log2);
+                row_sum(mi) *= scores_scale;
+                #pragma unroll
+                for (int ni = 0; ni < size<1>(acc_o_rowcol); ++ni) { acc_o_rowcol(mi, ni) *= scores_scale; }
+            }
+            FLASH_NAMESPACE::scale_apply_exp2(scores, row_max, softmax_scale_log2);
+            // We don't do the reduce across threads here since we don't need to use the row_sum.
+            // We do that reduce at the end when we need to normalize the softmax.
+            FLASH_NAMESPACE::reduce_sum</*zero_init=*/false>(scores, row_sum);
+        }
+    };
+
+    template<bool Is_dropout=false, bool Split=false, typename Tensor0>
+    __forceinline__ __device__ TensorT normalize_softmax_lse(Tensor0 &acc_o, float softmax_scale, float rp_dropout=1.0) {
+        SumOp<float> sum_op;
+        quad_allreduce_(row_sum, row_sum, sum_op);
+        TensorT lse = make_fragment_like(row_sum);
+        Tensor acc_o_rowcol = make_tensor(acc_o.data(), FLASH_NAMESPACE::convert_layout_acc_rowcol(acc_o.layout()));
+        static_assert(decltype(size<0>(acc_o_rowcol))::value == kNRows);
+        #pragma unroll
+        for (int mi = 0; mi < size<0>(acc_o_rowcol); ++mi) {
+            float sum = row_sum(mi);
+            float inv_sum = (sum == 0.f || sum != sum) ? 1.f : 1.f / sum;
+            lse(mi) = (sum == 0.f || sum != sum) ? (Split ? -INFINITY : INFINITY) : row_max(mi) * softmax_scale + __logf(sum);
+            float scale = !Is_dropout ? inv_sum : inv_sum * rp_dropout;
+            #pragma unroll
+            for (int ni = 0; ni < size<1>(acc_o_rowcol); ++ni) { acc_o_rowcol(mi, ni) *= scale; }
+        }
+        return lse;
+    };
+};
+```
+
+Chapter 6's online normalizer and Chapter 8's four moves, as shipped. *The first tile*: the maximum, the exponentials, the sum; nothing to rescale. *Every later tile*: keep the old maximum; raise it if this tile has a larger; then for each row one factor, `scores_scale`, by which the running sum and every accumulator of that row of the output are multiplied; then the exponentials; then the sum. *At the end*: the four lanes join their pieces of the sum; one division a row; and the log-sum-exp, the maximum times the scale plus the logarithm of the sum, which is Chapter 8's "one number a row". Three things differ from what earlier chapters said. The exponential is computed as a power of two with the scale folded into the exponent, so that, in the comment's words, the compiler may "use the ffma instruction instead of fadd and fmul separately": there is no separate division of the scores by the square root of the head dimension anywhere in the kernel. The sum is carried in four pieces until the end, the comment saying why. And "the maximum begins at minus infinity" is, in code, a first step of its own.
+
+**G1. The multiplication (`utils.h`).**
+
+```cuda
+template<bool A_in_regs=false, bool B_in_regs=false, typename Tensor0, typename Tensor1,
+         typename Tensor2, typename Tensor3, typename Tensor4,
+         typename TiledMma, typename TiledCopyA, typename TiledCopyB,
+         typename ThrCopyA, typename ThrCopyB>
+__forceinline__ __device__ void gemm(Tensor0 &acc, Tensor1 &tCrA, Tensor2 &tCrB, Tensor3 const& tCsA,
+                            Tensor4 const& tCsB, TiledMma tiled_mma,
+                            TiledCopyA smem_tiled_copy_A, TiledCopyB smem_tiled_copy_B,
+                            ThrCopyA smem_thr_copy_A, ThrCopyB smem_thr_copy_B) {
+    CUTE_STATIC_ASSERT_V(size<1>(tCrA) == size<1>(acc));                     // MMA_M
+    CUTE_STATIC_ASSERT_V(size<1>(tCrB) == size<2>(acc));                     // MMA_N
+    CUTE_STATIC_ASSERT_V(size<2>(tCrA) == size<2>(tCrB));                     // MMA_K
+    Tensor tCrA_copy_view = smem_thr_copy_A.retile_D(tCrA);
+    CUTE_STATIC_ASSERT_V(size<1>(tCsA) == size<1>(tCrA_copy_view));            // M
+    Tensor tCrB_copy_view = smem_thr_copy_B.retile_D(tCrB);
+    CUTE_STATIC_ASSERT_V(size<1>(tCsB) == size<1>(tCrB_copy_view));            // N
+    if (!A_in_regs) { cute::copy(smem_tiled_copy_A, tCsA(_, _, _0{}), tCrA_copy_view(_, _, _0{})); }
+    if (!B_in_regs) { cute::copy(smem_tiled_copy_B, tCsB(_, _, _0{}), tCrB_copy_view(_, _, _0{})); }
+    #pragma unroll
+    for (int i = 0; i < size<2>(tCrA); ++i) {
+        if (i < size<2>(tCrA) - 1) {
+            if (!A_in_regs) { cute::copy(smem_tiled_copy_A, tCsA(_, _, i + 1), tCrA_copy_view(_, _, i + 1)); }
+            if (!B_in_regs) { cute::copy(smem_tiled_copy_B, tCsB(_, _, i + 1), tCrB_copy_view(_, _, i + 1)); }
+        }
+        cute::gemm(tiled_mma, tCrA(_, _, i), tCrB(_, _, i), acc);
+    }
+}
+template<typename Tensor0, typename Tensor1, typename Tensor2, typename Tensor3,
+         typename TiledMma, typename TiledCopy, typename ThrCopy>
+__forceinline__ __device__ void gemm_rs(Tensor0 &acc, Tensor1 &tCrA, Tensor2 &tCrB, Tensor3 const& tCsB,
+                               TiledMma tiled_mma, TiledCopy smem_tiled_copy_B,
+                               ThrCopy smem_thr_copy_B) {
+    CUTE_STATIC_ASSERT_V(size<1>(tCrA) == size<1>(acc));                     // MMA_M
+    CUTE_STATIC_ASSERT_V(size<1>(tCrB) == size<2>(acc));                     // MMA_N
+    CUTE_STATIC_ASSERT_V(size<2>(tCrA) == size<2>(tCrB));                     // MMA_K
+    Tensor tCrB_copy_view = smem_thr_copy_B.retile_D(tCrB);
+    CUTE_STATIC_ASSERT_V(size<1>(tCsB) == size<1>(tCrB_copy_view));            // N
+    cute::copy(smem_tiled_copy_B, tCsB(_, _, _0{}), tCrB_copy_view(_, _, _0{}));
+    #pragma unroll
+    for (int i = 0; i < size<2>(tCrA); ++i) {
+        if (i < size<2>(tCrA) - 1) {
+            cute::copy(smem_tiled_copy_B, tCsB(_, _, i + 1), tCrB_copy_view(_, _, i + 1));
+        }
+        cute::gemm(tiled_mma, tCrA(_, _, i), tCrB(_, _, i), acc);
+    }
+}
+```
+
+Here is the solved part, and inside each helper it is one line: `cute::gemm(tiled_mma, ...)`, which CuTe turns into the tensor cores' instruction. Everything else in `gemm` is about bytes: for each slice of the head dimension, copy the slice of each operand from shared memory to registers, and *issue the next slice's copy before this slice's multiplication*. That is Chapter 7's warp tile and its pipelining. `gemm_rs` is the same with the first operand already in registers: it is the second multiplication, whose first operand is the weights.
+
+**G2. The copy, and the wait (`utils.h`).**
+
+```cuda
+// Blocks until all but N previous cp.async.commit_group operations have committed.
+// This differs from cute::cp_async_wait in that when N = 0 we don't call cp.async.wait_all
+// (which is equivalent to commit_group then wait_group 0).
+// Instead we just call cp.async.wait_group 0, which is slightly faster.
+// https://github.com/NVIDIA/cutlass/blob/master/include/cute/arch/copy_sm80.hpp#L113
+template <int N>
+CUTE_HOST_DEVICE
+void cp_async_wait() {
+#if defined(CUTE_ARCH_CP_ASYNC_SM80_ENABLED)
+    asm volatile("cp.async.wait_group %0;\n" :: "n"(N));
+#endif
+}
+template <bool Is_even_MN=true, bool Is_even_K=true, bool Clear_OOB_MN=false, bool Clear_OOB_K=true,
+          typename TiledCopy, typename Engine0, typename Layout0, typename Engine1, typename Layout1,
+          typename Engine2, typename Layout2, typename Engine3, typename Layout3>
+__forceinline__ __device__ void copy(TiledCopy tiled_copy, Tensor<Engine0, Layout0> const &S,
+                            Tensor<Engine1, Layout1> &D, Tensor<Engine2, Layout2> const &identity_MN,
+                            Tensor<Engine3, Layout3> const &predicate_K, const int max_MN=0) {
+    CUTE_STATIC_ASSERT_V(rank(S) == Int<3>{});
+    CUTE_STATIC_ASSERT_V(rank(D) == Int<3>{});
+    CUTE_STATIC_ASSERT_V(size<0>(S) == size<0>(D));                     // MMA
+    CUTE_STATIC_ASSERT_V(size<1>(S) == size<1>(D));                     // MMA_M
+    CUTE_STATIC_ASSERT_V(size<2>(S) == size<2>(D));                     // MMA_K
+    // There's no case where !Clear_OOB_K && Clear_OOB_MN
+    static_assert(!(Clear_OOB_MN && !Clear_OOB_K));
+    #pragma unroll
+    for (int m = 0; m < size<1>(S); ++m) {
+        if (Is_even_MN || get<0>(identity_MN(0, m, 0)) < max_MN) {
+            #pragma unroll
+            for (int k = 0; k < size<2>(S); ++k) {
+                if (Is_even_K || predicate_K(k)) {
+                    cute::copy(tiled_copy, S(_, m, k), D(_, m, k));
+                } else if (Clear_OOB_K) {
+                    cute::clear(D(_, m, k));
+                }
+            }
+        } else if (Clear_OOB_MN) {
+            cute::clear(D(_, m, _));
+        }
+    }
+// [...] the rest of the function: an earlier form of the loop, commented out, under the author's note that it "can cause race condition"
+```
+
+The wait is one line of assembly, and the comment is a tuning note: this version waits for the groups already closed and is "slightly faster" than CuTe's own. The copy is a loop with a guard on each row and each column, for sizes that do not fill a tile: Chapter 12's guard.
+
+### 15.3 Part Three — Backward
+
+> **Kernel — Box 15.4: three launches**
+> ```cuda
+> template<typename Kernel_traits, bool Is_dropout, bool Is_causal>
+> void run_flash_bwd_seqk_parallel(Flash_bwd_params &params, cudaStream_t stream) {
+>     const int num_m_block = (params.seqlen_q + Kernel_traits::kBlockM - 1) / Kernel_traits::kBlockM;
+>     dim3 grid_m(num_m_block, params.b, params.h);
+>     const int num_n_block = (params.seqlen_k + Kernel_traits::kBlockN - 1) / Kernel_traits::kBlockN;
+>     int gridDimx = num_n_block;
+>     if (params.deterministic) {
+>         int num_sm = get_num_sm(get_current_device());
+>         gridDimx = (num_sm + params.b * params.h - 1) / (params.b * params.h);
+>     }
+>     dim3 grid_n(gridDimx, params.b, params.h);
+>
+>     if (!params.deterministic) {
+>         flash_bwd_dot_do_o_kernel<true, Kernel_traits><<<grid_m, Kernel_traits::kNThreads, 0, stream>>>(params);
+>     } else {
+>         flash_bwd_dot_do_o_kernel<false, Kernel_traits><<<grid_m, Kernel_traits::kNThreads, 0, stream>>>(params);
+>     }
+>     C10_CUDA_KERNEL_LAUNCH_CHECK();
+> // [...] comments, and the two tests of evenness
+>     constexpr int smem_size_dq_dk_dv = Kernel_traits::kSmemSize1colblock;
+> // [...] a commented-out print, and five of the forward launch's six switches
+>                         auto kernel = &flash_bwd_dq_dk_dv_loop_seqk_parallel_kernel<Kernel_traits, Is_dropout && !Is_softcap, Is_causal, Is_local && !Is_causal, Has_alibi, IsEvenMNConst && IsEvenKConst && !Is_local && !Has_alibi && Kernel_traits::kHeadDim <= 128, IsEvenKConst && !Has_alibi, Is_softcap>;
+> // [...] a commented-out alternative
+>                         if (smem_size_dq_dk_dv >= 48 * 1024)  {
+>                             C10_CUDA_CHECK(cudaFuncSetAttribute(
+>                                 kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, smem_size_dq_dk_dv));
+>                         }
+>                         kernel<<<grid_n, Kernel_traits::kNThreads, smem_size_dq_dk_dv, stream>>>(params);
+>                         C10_CUDA_KERNEL_LAUNCH_CHECK();
+> // [...] the switches closed
+>     auto kernel_dq = &flash_bwd_convert_dq_kernel<Kernel_traits>;
+>     if (Kernel_traits::kSmemdQSize >= 48 * 1024)  {
+>         C10_CUDA_CHECK(cudaFuncSetAttribute(
+>             kernel_dq, cudaFuncAttributeMaxDynamicSharedMemorySize, Kernel_traits::kSmemdQSize));
+>     }
+>     kernel_dq<<<grid_m, Kernel_traits::kNThreads, Kernel_traits::kSmemdQSize, stream>>>(params, !params.deterministic ? 1 : gridDimx);
+>     C10_CUDA_KERNEL_LAUNCH_CHECK();
+> }
+> ```
+>
+> Autograd calls the backward function with the gradient of the output. The host allocates the three gradients and a scratch array for the queries' gradient, `dq_accum`, in single precision and so twice the size of `q`; and then launches **three kernels on one stream**, which therefore run in order (Chapter 4). The first has a grid of tiles of queries and no shared memory; the second, a grid of tiles of *keys*; the third, tiles of queries again. Chapter 8 said the backward pass gives "one block to each tile of keys": that is `grid_n`.
+
+**B0. Kernel 1: a dot product a row (`flash_bwd_preprocess_kernel.h`).**
+
+```cuda
+template <int THREADS_PER_ROW, typename Engine0, typename Layout0, typename Engine1, typename Layout1>
+inline __device__ void dot_do_o(Tensor<Engine0, Layout0> const &do_, Tensor<Engine0, Layout0> const &o,
+                                Tensor<Engine1, Layout1> &dP_sum, const int gdP_col_stride, const float scale) {
+    static_assert(Layout0::rank == 3, "Only support 3D Tensor");
+    static_assert(Layout1::rank == 1, "Only support 1D Tensor");
+    CUTE_STATIC_ASSERT_V(do_.layout() == o.layout());
+    // Reshape do_ and o from (8, kBlockM / 32, kHeadDim / 64) to (kBlockM / 32, 8 * kHeadDim / 64)
+    // The last coordinate is the "page".
+    Tensor do_reshaped = make_tensor(do_.data(), make_layout(get<1>(do_.layout()),
+                                                             make_layout(get<0>(do_.layout()),
+                                                                         get<2>(do_.layout()))));
+    Tensor o_reshaped = make_tensor(o.data(), do_reshaped.layout());
+    Tensor do_fp32 = FLASH_NAMESPACE::convert_type<float>(do_reshaped);
+    Tensor o_fp32 = FLASH_NAMESPACE::convert_type<float>(o_reshaped);
+    #pragma unroll
+    for (int mi = 0; mi < size<0>(do_reshaped); ++mi) {
+        float dP_sum_cur = do_fp32(mi, 0) * o_fp32(mi, 0);
+        #pragma unroll
+        for (int ni = 1; ni < size<1>(do_reshaped); ni++) {
+            dP_sum_cur += do_fp32(mi, ni) * o_fp32(mi, ni);
+        }
+        FLASH_NAMESPACE::SumOp<float> sum_op;
+        dP_sum_cur = FLASH_NAMESPACE::Allreduce<THREADS_PER_ROW>::run(dP_sum_cur, sum_op) * scale;
+        if (threadIdx.x % THREADS_PER_ROW == 0) {
+            dP_sum(mi * gdP_col_stride + threadIdx.x / THREADS_PER_ROW) = dP_sum_cur;
+        }
+    }
+}
+```
+
+For each row, the dot product of the output with the output's gradient: Chapter 8's "it can be had before the tiles are ever visited", had by a kernel of its own, launched first. It reads **the output the forward pass wrote**: so what the forward pass keeps for the backward is not only one number a row. The eight threads of a row join their partial sums by the warp shuffle; one of them writes one number. The same kernel then writes zeros over its tile of `dq_accum`.
+
+**B1. Kernel 2: what a thread is told (source lines 80–125, in part).**
+
+```cuda
+template<typename Kernel_traits, bool Is_dropout, bool Is_causal, bool Is_local, bool Has_alibi, bool Is_even_MN, bool Is_even_K, bool Is_softcap, bool Is_first, bool Is_last, bool Seq_parallel=false, typename Params>
+inline __device__ void compute_dq_dk_dv_1colblock(const Params &params, const int bidb, const int bidh, const int n_block) {
+
+    using Element = typename Kernel_traits::Element;
+    using ElementAccum = typename Kernel_traits::ElementAccum;
+    using index_t = typename Kernel_traits::index_t;
+
+    // Shared memory.
+    extern __shared__ char smem_[];
+
+    // The thread index.
+    const int tidx = threadIdx.x;
+
+    constexpr int kBlockM = Kernel_traits::kBlockM;
+    constexpr int kBlockN = Kernel_traits::kBlockN;
+    constexpr int kHeadDim = Kernel_traits::kHeadDim;
+    constexpr int MMA_N_SdP = kBlockN / decltype(typename Kernel_traits::TiledMmaSdP{}.template tile_size_mnk<1>())::value;
+    constexpr int AtomLayoutMS = Kernel_traits::AtomLayoutMSdP;
+    constexpr bool Double_buffer = !Kernel_traits::No_double_buffer;
+
+    const BlockInfo</*Varlen=*/!Is_even_MN> binfo(params, bidb);
+    if (n_block * kBlockN >= binfo.actual_seqlen_k) return;
+// [...] source lines 102 to 119: the last tile of queries, and where this thread block's tiles begin in each array
+    const index_t dq_accum_batch_stride = static_cast<index_t>(params.seqlen_q_rounded) * params.h * params.d_rounded;
+    const index_t dq_accum_row_stride = static_cast<index_t>(params.h) * params.d_rounded;
+    const index_t row_offset_dq_accum = binfo.q_offset(dq_accum_batch_stride, dq_accum_row_stride, bidb)
+        + ((m_block_max - 1) * kBlockM + (params.cu_seqlens_q == nullptr ? 0 : 128ll * bidb)) * dq_accum_row_stride + bidh * params.d_rounded
+        // If deterministic, each thread block will do atomicAdd to a different dQ_accum buffer.
+        + (!params.deterministic ? 0 : blockIdx.x * params.dq_accum_split_stride);
+// [...] source lines 126 to 129: where the saved log-sum-exp and the dot products begin
+```
+
+The function is `compute_dq_dk_dv_1colblock`, in `flash_bwd_kernel.h`, source lines 80 to 795; 293 of its 716 lines are printed. It is launched with three flags fixed (Reading B8), so that whole branches of it never run; with the traits' flags for this head dimension they are the lines left out. A thread block here owns one tile of the *keys and values* and visits every tile of the queries. The lines kept from the offsets are the scratch array's, and the comment is the deterministic mode in a sentence (the end of this Part). The products in sixty-four bits on those lines are the one change to the kernels between this tag and the last, made twice more in the first and third kernels' file: three `int`s multiplied had overflowed. (Two other commits between the tags touch no kernel.)
+
+**B2. Where everything lives (source lines 130–177).**
+
+```cuda
+    Tensor gQ = make_tensor(make_gmem_ptr(reinterpret_cast<Element *>(params.q_ptr) + row_offset_q),
+                            Shape<Int<kBlockM>, Int<kHeadDim>>{},
+                            make_stride(params.q_row_stride, _1{}));
+    Tensor gK = make_tensor(make_gmem_ptr(reinterpret_cast<Element *>(params.k_ptr) + row_offset_k),
+                            Shape<Int<kBlockN>, Int<kHeadDim>>{},
+                            make_stride(params.k_row_stride, _1{}));
+    Tensor gV = make_tensor(make_gmem_ptr(reinterpret_cast<Element *>(params.v_ptr) + row_offset_v),
+                            Shape<Int<kBlockN>, Int<kHeadDim>>{},
+                            make_stride(params.v_row_stride, _1{}));
+    Tensor gdO = make_tensor(make_gmem_ptr(reinterpret_cast<Element *>(params.do_ptr) + row_offset_do),
+                             Shape<Int<kBlockM>, Int<kHeadDim>>{},
+                             make_stride(params.do_row_stride, _1{}));
+    Tensor gO = make_tensor(make_gmem_ptr(reinterpret_cast<Element *>(params.o_ptr) + row_offset_o),
+                            Shape<Int<kBlockM>, Int<kHeadDim>>{},
+                            make_stride(params.o_row_stride, _1{}));
+    Tensor gdQ = make_tensor(make_gmem_ptr(reinterpret_cast<Element *>(params.dq_ptr) + row_offset_dq),
+                             Shape<Int<kBlockM>, Int<kHeadDim>>{},
+                             make_stride(params.dq_row_stride, _1{}));
+    Tensor gdQaccum = make_tensor(make_gmem_ptr(reinterpret_cast<ElementAccum *>(params.dq_accum_ptr) + row_offset_dq_accum),
+                                  Shape<Int<kBlockM>, Int<kHeadDim>>{},
+                                  make_stride(params.h * params.d_rounded, _1{}));
+    Tensor gLSE = make_tensor(make_gmem_ptr(reinterpret_cast<ElementAccum *>(params.softmax_lse_ptr) + row_offset_lse),
+                              Shape<Int<kBlockM>>{}, Stride<_1>{});
+    Tensor gdPsum = make_tensor(make_gmem_ptr(reinterpret_cast<ElementAccum *>(params.dsoftmax_sum) + row_offset_dpsum),
+                                Shape<Int<kBlockM>>{}, Stride<_1>{});
+
+    Tensor sQ = make_tensor(make_smem_ptr(reinterpret_cast<Element *>(smem_)),
+                            typename Kernel_traits::SmemLayoutQdO{});
+    Tensor sQt = make_tensor(sQ.data(), typename Kernel_traits::SmemLayoutQdOtransposed{});
+    Tensor sQtNoSwizzle = make_tensor(sQ.data(), typename Kernel_traits::SmemLayoutQdOtransposedNoSwizzle{});
+    // Double buffer for sQ
+    Tensor sdO = make_tensor(sQ.data() + (Double_buffer ? 2 : 1) * size(sQ), typename Kernel_traits::SmemLayoutQdO{});
+    Tensor sdOt = make_tensor(sdO.data(), typename Kernel_traits::SmemLayoutQdOtransposed{});
+    Tensor sdOtransposedNoSwizzle = make_tensor(sdO.data(),
+                                                typename Kernel_traits::SmemLayoutQdOtransposedNoSwizzle{});
+    Tensor sK = make_tensor(sdO.data() + size(sdO), typename Kernel_traits::SmemLayoutKV{});
+    Tensor sV = make_tensor(sK.data() + size(sK), typename Kernel_traits::SmemLayoutKV{});
+    Tensor sKt = make_tensor(sK.data(), typename Kernel_traits::SmemLayoutKtransposed{});
+    Tensor sKtNoSwizzle = make_tensor(sK.data(), typename Kernel_traits::SmemLayoutKtransposedNoSwizzle{});
+    Tensor sdS = make_tensor(!Kernel_traits::Is_V_in_regs ? sV.data() + size(sV) : sK.data() + size(sK),
+                             typename Kernel_traits::SmemLayoutPdS{});
+    Tensor sdSt = make_tensor(sdS.data(), typename Kernel_traits::SmemLayoutPdStransposed{});
+    Tensor sdStNoSwizzle = make_tensor(sdS.data(), typename Kernel_traits::SmemLayoutPdStransposedNoSwizzle{});
+    Tensor sP = make_tensor(sdS.data() + size(sdS), typename Kernel_traits::SmemLayoutPdS{});
+    Tensor sPt = make_tensor(sP.data(), typename Kernel_traits::SmemLayoutPdStransposed{});
+    Tensor sPtNoSwizzle = make_tensor(sP.data(), typename Kernel_traits::SmemLayoutPdStransposedNoSwizzle{});
+    // sP and sdQ share the same memory so be careful
+    Tensor sdQ = make_tensor(sP.data(), typename Kernel_traits::SmemLayoutdQ{});
+```
+
+Nine tensors over global memory: the three inputs, the output and its gradient, the queries' gradient, the scratch array, **the saved log-sum-exp**, and the dot products kernel 1 wrote. Then shared memory, and it is three times the forward's:
+
+| In shared memory | Bytes | What |
+| --- | --- | --- |
+| `sQ`, twice | $2 \times 16{,}384$ | this tile of queries and the next: "Double buffer for sQ" |
+| `sdO` | 16,384 | this tile of the output's gradient |
+| `sK`, `sV` | $2 \times 16{,}384$ | the thread block's own keys and values, loaded once |
+| `sdS` | 32,768 | the gradient of the scores, a tile of $128 \times 128$ in half |
+| `sP` | 32,768 | **the weights**, a tile of $128 \times 128$ in half |
+| in all | 147,456 | exactly 144 KiB, the figure the launch tests the device for; a device that allows less gets tiles of 64 queries and 73,728 bytes |
+
+**Exhibit 15.3.** Shared memory in the backward kernel, for the example (lab 15a). *Here a tile of the weights is set down*: not in global memory, where Chapter 8's "has never existed" still holds, but in shared memory, and read back.
+
+**B3. Three multipliers (source lines 216–236).**
+
+```cuda
+    typename Kernel_traits::TiledMmaSdP tiled_mma_sdp;
+    auto thr_mma_sdp = tiled_mma_sdp.get_thread_slice(tidx);
+    Tensor tSrQ = thr_mma_sdp.partition_fragment_A(sQ);         // (MMA,MMA_N,MMA_K)
+    Tensor tSrK = thr_mma_sdp.partition_fragment_B(sK);         // (MMA,MMA_N,MMA_K)
+    Tensor tdPrdO = thr_mma_sdp.partition_fragment_A(sdO);      // (MMA,MMA_N,MMA_K)
+    Tensor tdPrV = thr_mma_sdp.partition_fragment_B(sV);        // (MMA,MMA_N,MMA_K)
+
+    typename Kernel_traits::TiledMmadKV tiled_mma_dkv;
+    auto thr_mma_dkv = tiled_mma_dkv.get_thread_slice(tidx);
+    Tensor tdKrdSt = thr_mma_dkv.partition_fragment_A(sdStNoSwizzle); // (MMA, MMA_N, MMA_N)
+    Tensor tdKrQt = thr_mma_dkv.partition_fragment_B(sQtNoSwizzle);   // (MMA, MMA_K, MMA_N)
+    Tensor tdVrPt = thr_mma_dkv.partition_fragment_A(sPtNoSwizzle);   // (MMA, MMA_N, MMA_N)
+    Tensor tdVrdO = thr_mma_dkv.partition_fragment_B(sdOtransposedNoSwizzle); // (MMA, MMA_K, MMA_N)
+
+    typename Kernel_traits::TiledMmadQ tiled_mma_dq;
+    auto thr_mma_dq = tiled_mma_dq.get_thread_slice(tidx);
+    Tensor tdQrdS = thr_mma_dq.partition_fragment_A(sdS);                      // (MMA, MMA_N, MMA_N)
+    Tensor tdQrKt = thr_mma_dq.partition_fragment_B(sKtNoSwizzle);    // (MMA, MMA_K, MMA_N)
+
+    Tensor acc_dk = partition_fragment_C(tiled_mma_dkv, Shape<Int<kBlockN>, Int<kHeadDim>>{});  // MMA, MMA_N, MMA_K
+    Tensor acc_dv = partition_fragment_C(tiled_mma_dkv, Shape<Int<kBlockN>, Int<kHeadDim>>{});  // MMA, MMA_N, MMA_K
+```
+
+Eight warps, and three multipliers, each arranged four warps by two over a different product: the scores and dP (queries by keys), dK and dV, dQ. On this volume's reading of the backward traits (`TiledMmaSdP`, not printed), in the first the warps divide the keys as well as the queries; so what one warp computes another needs, and that is why `sP` and `sdS` exist. *Chapter 8's "no need for communication between warps" was said of the forward pass, and is true of it alone.* `acc_dk` and `acc_dv` are accumulators held through the whole loop: they are this thread block's own keys' and values' gradients.
+
+**B4. Before the loop (source lines 311–452, in part).**
+
+```cuda
+    // Prologue
+
+    // We'll advance gdQ and gdQaccum before the 1st read/write.
+    tdQgdQ.data() = tdQgdQ.data() + kBlockM * params.dq_row_stride;
+    tdQgdQaccum.data() = tdQgdQaccum.data() + kBlockM * params.h * params.d_rounded;
+
+    int m_block = m_block_max - 1;
+    int m_block_min = (!Is_causal && !Is_local)
+        ? 0
+        : std::max(0, (n_block * kBlockN + binfo.actual_seqlen_q - binfo.actual_seqlen_k - params.window_size_right) / kBlockM);
+// [...] source lines 321 to 365: a comment on the bounds, and an early exit that writes zero gradients
+    if (Double_buffer && m_block % 2 == 1) {  // Double buffer for sQ
+        tQsQ.data() = tQsQ.data() + size(sQ);
+        tSsQ.data() = tSsQ.data() + size(sQ);
+        tdKsQt.data() = tdKsQt.data() + size(sQ);
+    }
+// [...] source lines 372 to 384: a barrier that is passed only in the deterministic mode; branches for flags that are false here; two declarations
+    if (!Is_first) {
+        // Clear the smem tiles to account for predicated off loads
+        FLASH_NAMESPACE::copy<Is_even_MN, Is_even_K, /*Clear_OOB_MN=*/true>(
+            gmem_tiled_copy_dO, tdOgdO, tdOsdO, tQcQ, tQpQ, binfo.actual_seqlen_q - m_block * kBlockM
+        );
+// [...] source lines 390 to 397: the other branch, for a wrapper that is never launched
+    FLASH_NAMESPACE::copy<Is_even_MN, Is_even_K, /*Clear_OOB_MN=*/true>(
+        gmem_tiled_copy_QKV, tQgQ, tQsQ, tQcQ, tQpQ, binfo.actual_seqlen_q - m_block * kBlockM
+    );
+
+    Tensor caccS = make_identity_tensor(Shape<Int<kBlockM>, Int<kBlockN>>{});    // (BLK_M,BLK_N) -> (blk_m,blk_n)
+    Tensor taccScS = thr_mma_sdp.partition_C(caccS);                           // (MMA,MMA_N,MMA_N)
+    static_assert(decltype(size<0>(taccScS))::value == 4);
+    // Convert to ((2, 2), MMA_N, MMA_N) then take only the row indices.
+    Tensor taccScS_row = logical_divide(taccScS, Shape<_2>{})(make_coord(0, _), _, 0);
+    Tensor lse = make_tensor<ElementAccum>(Shape<Int<decltype(size(taccScS_row))::value>>{});
+    #pragma unroll
+    for (int mi = 0; mi < size(lse); ++mi) {
+        const int row = get<0>(taccScS_row(mi));
+        lse(mi) = Is_even_MN || row < binfo.actual_seqlen_q - m_block * kBlockM ? gLSE(row) : INFINITY;
+    }
+// [...] source lines 413 to 422: a comment, and commented-out code
+    FLASH_NAMESPACE::copy<Is_even_MN, Is_even_K, /*Clear_OOB_MN=*/true>(
+        gmem_tiled_copy_QKV, tKgK, tKsK, tKVcKV, tKVpKV, binfo.actual_seqlen_k - n_block * kBlockN
+    );
+    if (!Kernel_traits::Is_V_in_regs) {
+        FLASH_NAMESPACE::copy<Is_even_MN, Is_even_K, /*Clear_OOB_MN=*/true>(
+            gmem_tiled_copy_QKV, tVgV, tVsV, tKVcKV, tKVpKV, binfo.actual_seqlen_k - n_block * kBlockN
+        );
+    }
+    FLASH_NAMESPACE::cp_async_fence();
+// [...] source lines 432 to 450: branches for flags that are false here; dropout's generator
+    clear(acc_dv);
+    clear(acc_dk);
+```
+
+Loads issued and not waited for: the last tile of the output's gradient, the last tile of queries, the thread block's keys and values. And one read that is not a tile at all: **the saved log-sum-exp**, for the rows this thread holds, from global memory straight into registers. That number is all the forward pass's softmax left behind.
+
+**B5. The loop, first half: the weights again (source lines 457–595, in part).**
+
+```cuda
+    for (; m_block >= m_block_min; --m_block) {
+        Tensor acc_s = partition_fragment_C(tiled_mma_sdp, Shape<Int<kBlockM>, Int<kBlockN>>{});  // (MMA=4, MMA_N, MMA_N)
+        clear(acc_s);
+        cute::cp_async_wait<0>();
+        __syncthreads();
+
+        Tensor dP_sum = make_fragment_like(lse);
+        #pragma unroll
+        for (int mi = 0; mi < size(lse); ++mi) { dP_sum(mi) = gdPsum(get<0>(taccScS_row(mi))); }
+// [...] source lines 467 to 473: commented-out code
+        FLASH_NAMESPACE::gemm(acc_s, tSrQ, tSrK, tSsQ, tSsK, tiled_mma_sdp,
+                    smem_tiled_copy_QdO, smem_tiled_copy_KV, smem_thr_copy_QdO, smem_thr_copy_KV);
+// [...] source lines 476 to 480: softcapping
+        // Reshape acc_s from (MMA=4, MMA_N, MMA_N) to (row=(2, MMA_N), col=(2, MMA_N))
+        Tensor scores = make_tensor(acc_s.data(), FLASH_NAMESPACE::convert_layout_acc_rowcol(acc_s.layout()));
+// [...] source lines 483 to 534: softcapping, ALiBi, and the masks
+        // Compute the exponential value.
+        FLASH_NAMESPACE::scale_apply_exp2</*scale_max=*/false>(scores, lse, params.scale_softmax_log2);
+// [...] source lines 537 to 546: dropout
+        // Convert scores from fp32 to fp16/bf16
+        Tensor rP = !Is_dropout
+            ? FLASH_NAMESPACE::convert_type<Element>(acc_s)
+            : FLASH_NAMESPACE::convert_type_relu<Element>(acc_s);
+        // Reshape rP from (MMA=4, MMA_M, MMA_N) to ((4, 2), MMA_N, MMA_N / 2)
+        // if using m16n8k16 or (4, MMA_N, MMA_N) if using m16n8k8.
+        Tensor tPrP = make_tensor(rP.data(), FLASH_NAMESPACE::convert_layout_acc_Aregs<Kernel_traits::TiledMmaSdP>(rP.layout()));
+        Tensor tPaP = smem_thr_copy_PdS.retile_S(tPrP);     // ((Atom,AtomNum), MMA_N, MMA_N)
+        cute::copy(smem_tiled_copy_PdS, tPaP, tPsP);
+// [...] source lines 556 to 558: commented-out code
+        Tensor acc_dp = partition_fragment_C(tiled_mma_sdp, Shape<Int<kBlockM>, Int<kBlockN>>{});  // (MMA=4, MMA_N, MMA_N)
+// [...] source lines 561 to 564: three assertions
+        clear(acc_dp);
+// [...] source lines 566 to 575: commented-out code
+        FLASH_NAMESPACE::gemm</*A_in_regs=*/false, /*B_in_regs=*/Kernel_traits::Is_V_in_regs>(
+            acc_dp, tdPrdO, tdPrV, tdPsdO, tdPsV, tiled_mma_sdp,
+            smem_tiled_copy_QdO, smem_tiled_copy_KV, smem_thr_copy_QdO, smem_thr_copy_KV
+        );
+
+        // Reshape acc_dp from (MMA=4, MMA_N, MMA_N) to (row=(2, MMA_N), col=(2, MMA_N))
+        Tensor dS = make_tensor(acc_dp.data(), scores.layout());
+        auto pointwise_mult = [](float p, float dp, float d) {
+            return p * (!Is_dropout || p >= 0 ? dp - d : d);
+        };
+        #pragma unroll
+        for (int mi = 0; mi < size<0>(dS); ++mi) {
+            #pragma unroll
+            for (int ni = 0; ni < size<1>(dS); ++ni) {
+                float scaled_ds = pointwise_mult(scores(mi, ni), dS(mi, ni), dP_sum(mi));
+                if constexpr (Is_softcap) { scaled_ds *= dtanh(mi, ni); }
+                dS(mi, ni) = scaled_ds;
+            }
+        }
+```
+
+Chapter 9's rule, executed: *compute again what is large and cheap*. (The wait at the head of the loop is CuTe's own and not the file's: the source uses both.) The first `gemm` is the scores, **again**. Then `scale_apply_exp2` with the saved log-sum-exp in the place where the forward pass had its running maximum: one exponential a score gives each weight directly, with no maximum sought, nothing rescaled and no sum taken. The weights are converted to half and *written to shared memory* (`sP`). The second `gemm` is dP. Then, element by element in registers, the gradient through the softmax: the weight times dP less the row's dot product from kernel 1.
+
+**B6. The loop, second half: the gradients (source lines 598–724, in part).**
+
+```cuda
+        Tensor acc_dq = partition_fragment_C(tiled_mma_dq, Shape<Int<kBlockM>, Int<kHeadDim>>{});  // MMA, MMA_N, MMA_K
+        tdQgdQaccum.data() = tdQgdQaccum.data() + (-int(kBlockM * params.h * params.d_rounded));
+        if (Is_first || Seq_parallel) {
+            clear(acc_dq);
+// [...] source lines 602 to 609: the other branch, for a wrapper that is never launched
+        if (Double_buffer && m_block > m_block_min) {
+            // Double buffer for sQ
+            const int sQ_offset = m_block % 2 == 0 ? size(sQ) : -size(sQ);
+            tQsQ.data() = tQsQ.data() + sQ_offset;
+            tSsQ.data() = tSsQ.data() + sQ_offset;
+            // Advance gQ
+            tQgQ.data() = tQgQ.data() + (-int(kBlockM * params.q_row_stride));
+            FLASH_NAMESPACE::copy</*Is_even_MN=*/true, Is_even_K>(gmem_tiled_copy_QKV, tQgQ, tQsQ, tQcQ, tQpQ);
+            FLASH_NAMESPACE::cp_async_fence();
+        }
+
+        Tensor dS_reshaped = make_tensor(dS.data(), acc_dp.layout());
+        // Convert dS from fp32 to fp16
+        Tensor tdSrdS = FLASH_NAMESPACE::convert_type<Element>(dS_reshaped);
+        // if (cute::thread0()) { print(tPrP); }
+        Tensor tdSadS = smem_thr_copy_PdS.retile_S(tdSrdS);                                          // ((Atom,AtomNum), MMA_N, MMA_N)
+        cute::copy(smem_tiled_copy_PdS, tdSadS, tdSsdS);
+        __syncthreads();
+// [...] source lines 630 to 634: commented-out code
+        FLASH_NAMESPACE::gemm(acc_dv, tdVrPt, tdVrdO, tdVsPt, tdVsdOt, tiled_mma_dkv,
+                    smem_tiled_copy_PdSt, smem_tiled_copy_QdOt, smem_thr_copy_PdSt, smem_thr_copy_QdOt);
+// [...] source lines 637 to 639: commented-out code
+        __syncthreads(); // Need syncthreads since we're writing to the same sdO location
+
+        if (m_block > m_block_min) {
+            // Advance gdO
+            tdOgdO.data() = tdOgdO.data() + (-int(kBlockM * params.do_row_stride));
+// [...] source lines 645 to 649: the other branch
+                FLASH_NAMESPACE::copy</*Is_even_MN=*/true, Is_even_K>(gmem_tiled_copy_dO, tdOgdO, tdOsdO, tQcQ, tQpQ);
+                FLASH_NAMESPACE::cp_async_fence();
+            }
+        }
+
+        FLASH_NAMESPACE::gemm(acc_dq, tdQrdS, tdQrKt, tdQsdS, tdQsKt, tiled_mma_dq,
+                    smem_tiled_copy_dS, smem_tiled_copy_Kt, smem_thr_copy_dS, smem_thr_copy_Kt);
+// [...] source lines 657 to 658: commented-out code
+        if (m_block > m_block_min) {
+            gLSE.data() = gLSE.data() + (-int(kBlockM));
+            #pragma unroll
+            for (int mi = 0; mi < size(lse); ++mi) { lse(mi) = gLSE(get<0>(taccScS_row(mi))); }
+            gdPsum.data() = gdPsum.data() + (-int(kBlockM));
+        }
+
+        if (!Is_last) {
+            // Reshape acc_dq from (4, 1, 2) to (4, 2, 1) to write to gdQaccum
+            Tensor acc_dq_reshaped = make_tensor(acc_dq.data(),
+                                                 make_layout(get<0>(acc_dq.layout()),
+                                                             get<2>(acc_dq.layout()),
+                                                             get<1>(acc_dq.layout())));
+            if (!Seq_parallel) {
+                cute::copy(gmem_tiled_copy_dQaccum, acc_dq_reshaped, tdQgdQaccum);
+            } else {
+                // if (cute::thread0()) { print(acc_dq.layout()); printf("\n"); print(acc_dq_reshaped.layout()); printf("\n"); print(tdQgdQaccum.layout()); printf("\n"); }
+                CUTE_STATIC_ASSERT_V(size(acc_dq) == size(tdQgdQaccum));
+                #pragma unroll
+                for (int i = 0; i < size(acc_dq); ++i) { atomicAdd(&tdQgdQaccum(i), acc_dq(i)); }
+            }
+// [...] source lines 680 to 687: the other branch, which writes dQ itself
+        FLASH_NAMESPACE::gemm(acc_dk, tdKrdSt, tdKrQt, tdKsdSt, tdKsQt, tiled_mma_dkv,
+                    smem_tiled_copy_PdSt, smem_tiled_copy_QdOt, smem_thr_copy_PdSt, smem_thr_copy_QdOt);
+        // if (cute::thread0()) { print(acc_dk); }
+        if (Double_buffer) {  // Double buffer for sQ
+            tdKsQt.data() = tdKsQt.data() + (m_block % 2 == 0 ? size(sQ) : -size(sQ));
+        }
+// [...] source lines 695 to 723: branches for flags that are false here
+    }
+```
+
+> **Trace — Box 15.5: one tile of queries, backward, in the order the source does it**
+> 1. Wait, and the barrier. Read this tile's dot products into registers.
+> 1. **Multiplication 1**: the scores, recomputed.
+> 1. One exponential a score, with the saved log-sum-exp: the weights. Write them to shared memory.
+> 1. **Multiplication 2**: $dP = dO\,V^{T}$.
+> 1. The gradient through the softmax, in registers: dS.
+> 1. Issue the load of the next tile of queries, into the other buffer.
+> 1. Write dS to shared memory. **Barrier.**
+> 1. **Multiplication 3**: $dV$ gains $P^{T} dO$.
+> 1. **Barrier**, "since we're writing to the same sdO location". Issue the load of the next tile of dO.
+> 1. **Multiplication 4**: $dQ = dS\,K$.
+> 1. Read the next tile's log-sum-exp.
+> 1. **The atomic additions**: every accumulator of this tile's dQ, one `atomicAdd` each, into the scratch array in global memory.
+> 1. **Multiplication 5**: $dK$ gains $dS^{T} Q$. Flip the queries' buffer.
+>
+> Five multiplications a pair of tiles, as Chapter 8 said, and three barriers. For the example a thread block does this eight times (lab 15a).
+
+The atomic addition is Chapter 6's, and it is needed for Chapter 8's reason: every thread block, each with its own tile of keys, has a contribution to every query's gradient. `atomicAdd` guarantees that every addition happens. It does not fix the order in which eight thread blocks' contributions reach one number, and Chapter 6's sum minds its order: so the queries' gradient may differ in its last bits from one run to the next. No comment in the source says so; Chapter 8 had it from a later paper. The two barriers with their reasons written beside them are Chapter 7's write-after-read hazard, in production.
+
+**B7. The epilogue (source lines 726–795, in part).**
+
+```cuda
+    // Epilogue
+// [...] source lines 728 to 731: dropout
+    #pragma unroll
+    for (int i = 0; i < size(acc_dk); ++i) { acc_dk(i) *= params.scale_softmax_rp_dropout; }
+
+    // Convert acc_dv from fp32 to fp16
+    Tensor rdK = FLASH_NAMESPACE::convert_type<Element>(acc_dk);
+    Tensor rdV = FLASH_NAMESPACE::convert_type<Element>(acc_dv);
+
+    Tensor sdK = make_tensor(sK.data(), typename Kernel_traits::SmemLayoutdKV{});  // (SMEM_N, SMEM_K)
+    Tensor sdV = make_tensor(sdK.data() + size(sdK), typename Kernel_traits::SmemLayoutdKV{}); // (SMEM_N, SMEM_K)
+
+    // Partition sdV and sdK to match the accumulator partitioning
+    auto smem_tiled_copy_dKV = make_tiled_copy_C(typename Kernel_traits::SmemCopyAtomdKV{}, tiled_mma_dkv);
+    auto smem_thr_copy_dKV = smem_tiled_copy_dKV.get_thread_slice(tidx);
+    Tensor taccdKrdK = smem_thr_copy_dKV.retile_S(rdK);       // ((Atom,AtomNum), MMA_N, MMA_N)
+    Tensor taccdKsdK = smem_thr_copy_dKV.partition_D(sdK);   // ((Atom,AtomNum),PIPE_M,PIPE_N)
+    Tensor taccdVrdV = smem_thr_copy_dKV.retile_S(rdV);       // ((Atom,AtomNum), MMA_N, MMA_N)
+    Tensor taccdVsdV = smem_thr_copy_dKV.partition_D(sdV);    // ((Atom,AtomNum),PIPE_M,PIPE_N)
+
+    // We need syncthreads here since we're writing to the same location as sK and sV.
+    // Without syncthreads, some thread might modify the location of sK while another thread
+    // is reading it for dQ gemm, leading to a race condition.
+    // If Is_last, there's already a __syncthreads() at the end of the loop.
+    if (!Is_last) { __syncthreads(); }
+
+    cute::copy(smem_tiled_copy_dKV, taccdKrdK, taccdKsdK);
+    cute::copy(smem_tiled_copy_dKV, taccdVrdV, taccdVsdV);
+// [...] source lines 759 to 775: the tensors over dK and dV in global memory, and their partitions
+    __syncthreads();
+    Tensor tdKrdK = make_tensor<Element>(shape(tdKgdK));
+    cute::copy(gmem_tiled_copy_dKV, tdKsdK, tdKrdK);
+    Tensor tdVrdV = make_tensor<Element>(shape(tdVgdV));
+    cute::copy(gmem_tiled_copy_dKV, tdVsdV, tdVrdV);
+// [...] source lines 782 to 786: predicates
+    // Clear_OOB_K must be false since we don't want to write zeros to gmem
+    FLASH_NAMESPACE::copy<Is_even_MN, Is_even_K, /*Clear_OOB_MN=*/false, /*Clear_OOB_K=*/false>(
+        gmem_tiled_copy_dKV, tdKrdK, tdKgdK, tdKVcdKV, tdKVpdKV, binfo.actual_seqlen_k - n_block * kBlockN
+    );
+    FLASH_NAMESPACE::copy<Is_even_MN, Is_even_K, /*Clear_OOB_MN=*/false, /*Clear_OOB_K=*/false>(
+        gmem_tiled_copy_dKV, tdVrdV, tdVgdV, tdKVcdKV, tdKVpdKV, binfo.actual_seqlen_k - n_block * kBlockN
+    );
+
+}
+```
+
+dK and dV go out as the forward's output did: dK scaled, both converted to half, through shared memory over the bytes that held K and V, with a barrier whose comment names the race it prevents, and then **written to global memory, once**.
+
+**B8. The wrapper, and kernel 3.**
+
+```cuda
+template<typename Kernel_traits, bool Is_dropout, bool Is_causal, bool Is_local, bool Has_alibi, bool Is_even_MN, bool Is_even_K, bool Is_softcap, typename Params>
+inline __device__ void compute_dq_dk_dv_seqk_parallel(const Params &params) {
+
+    // The block index for the batch.
+    const int bidb = blockIdx.y;
+    // The block index for the head.
+    const int bidh = blockIdx.z;
+
+    // If deterministic, each thread block will do atomicAdd to a different dQ_accum buffer.
+    for (int n_block = blockIdx.x; n_block < (params.seqlen_k + Kernel_traits::kBlockN - 1) / Kernel_traits::kBlockN; n_block += gridDim.x) {
+        compute_dq_dk_dv_1colblock<Kernel_traits, Is_dropout, Is_causal, Is_local, Has_alibi, Is_even_MN, Is_even_K, Is_softcap, false, false, /*Seq_parallel=*/true>(params, bidb, bidh, n_block);
+    }
+}
+```
+
+The loop usually runs once: the grid's first dimension is the number of tiles of keys. **Kernel 3** (`convert_dQ`, not printed) then reads each tile of the scratch array, scales it, converts it to half through shared memory and writes the queries' gradient. A second wrapper in the same file, which looped over the tiles of keys inside one thread block, is never launched: a reader who starts from it will describe a kernel that does not run.
+
+**The deterministic mode, by the code.** With `deterministic=True` the first dimension of kernel 2's grid is set to the number of multiprocessors divided by batch times heads, rounded up: cut, for a launch with more heads and sequences than multiprocessors; grown, for one with fewer, most of whose thread blocks then find no tile to walk (lab 15a). Each thread block walks several tiles of keys in turn (the stride in the wrapper's loop); and those that share a head each add into *their own copy* of the scratch array, as the comment at Reading B1 says; and each passes one barrier more for every tile it walks (the barrier left out of Reading B4). For the example, with the 108 of the source's comment, the dimension is one: 512 thread blocks, each walking all eight tiles of keys, and one scratch array, as without the flag (lab 15a). The copies are zero-filled on allocation, and kernel 3 adds them in the order of their indices. No two thread blocks ever add to one number. It is not a lock or a semaphore, which Chapter 8 reported of the later kernels; and it still calls `atomicAdd`. Its price is as many scratch arrays as there are thread blocks along that dimension, and fewer thread blocks at work. That reading is this volume's.
+
+### 15.4 Part Four — What You Could Not Read
+
+| In the source | Chapter | In this volume's words |
+| --- | --- | --- |
+| the launch: grid, threads, stream; `blockIdx`, `threadIdx` | 3, 4 | execution configuration; block and thread index; enqueue and return |
+| `torch::empty(...)` before the launch | 5, 9 | the caching allocator; what a step holds |
+| `kNThreads = kNWarps * 32`; `tidx / 32` | 3 | thirty-two threads to a warp; warp lane |
+| "because of register spilling"; occupancy in a commented-out query | 3, 5, 7 | occupancy; register spilling; accumulators fill the registers |
+| tensors over `params.q_ptr` and its strides | 5 | global memory |
+| `extern __shared__ char smem_[]`; `sQ`, `sK`, `sV` | 5, 7 | shared memory; the tile held close |
+| 16 bytes a thread, 8 threads along a row | 5 | coalescing |
+| "because of bank conflicts" | 5 | bank conflict (the remedy not taught) |
+| `__syncthreads()` and the comments on races | 5, 6, 7 | the barrier; a data race; the two hazards |
+| a tile of Q against tiles of K and V | 7 | tiling: bring a byte once, use it many times |
+| `gemm`: slice by slice from shared memory, then multiply | 7 | the warp tile; software pipelining |
+| `cute::gemm`; half operands, single accumulators | 7, 11 | the tensor cores; the formats |
+| the epilogue through shared memory | 7 | the epilogue |
+| the split heuristic | 7, 10 | split K |
+| `softmax_rescale_o`; the row maximum and sum | 6, 8 | the online softmax; what a query carries |
+| `Allreduce`, `__shfl_xor_sync` | 6 | a reduction by a tree; the warp shuffle |
+| mask, softmax, conversion and two multiplications in one kernel | 6, 8 | fusion |
+| the log-sum-exp written and read back | 8 | one number a row |
+| the scores and the weights computed again, backward | 8, 9 | recomputation |
+| `save_for_backward`; dropout regenerated by position | 9 | saved tensors; the same random numbers twice |
+| five `gemm` calls a pair of tiles | 8 | five multiplications |
+| `atomicAdd`; the deterministic mode | 6, 8 | an atomic add; the order of a sum |
+| `h_h_k_ratio` | 10 | grouped-query attention |
+| CuTe tensors and layouts; a template for every variant | 12 | CuTe; a layout; hundreds of kernels precompiled |
+| one kernel forward, three backward | 12 | what a profile would list |
+
+**Exhibit 15.4.** The map. Chapters 1 and 2 are in it as the whole: a kernel launched from a host, and its operational intensity (Box 15.6). Chapter 13 has no part in it: the kernel is one device's. Chapter 14 touches it only at the package's edge, which ships another maker's kernels by other means, unread.
+
+| In the kernel, and in no chapter | What it is, as far as was read |
+| --- | --- |
+| Asynchronous copies, global to shared (`cp.async`), their groups and waits | CuTe's comments: "Copy via cp.async with caching at global level"; a fence "Does not block"; a wait "Blocks until all but N previous cp.async.commit_group operations have committed". NVIDIA's manual: not read |
+| Loading tensor-core operands from shared memory (`ldmatrix`), plain and transposing | the instruction's name only; what it does thread by thread: not read |
+| The tensor cores by a known layout of lanes, not by the warp matrix functions | the kernel computes which rows and columns a lane holds |
+| Shared memory sized at the launch; leave asked for 48 KiB or more | the source's own constant; NVIDIA's page: not read |
+| Swizzled layouts in shared memory | named in the traits; what a swizzle does, and why: not read |
+| Templates as the choice of kernel; switch macros; generated files | Chapter 12 glossed a template in a clause |
+| CuTe's partitioning calls | its tutorial's sentences for a few; for a dozen more, no page read |
+| Predicated loads and identity tensors | the guard, by another means |
+| The exponential as a power of two, with the scale folded in | the comment quoted at Reading S2 |
+| Inline assembly and compiler directives | not read |
+| A counter-based random generator keyed by position | the comment at Reading F8 |
+| The joining of a hand-written kernel to autograd and to `torch.compile` | not read |
+| Indices in sixty-four bits | the one change to the kernels between two tags |
+| ALiBi, softcapping, local attention, variable lengths | flags that vanish at compile time when false |
+| The host's decision at every call | Box 15.2 |
+
+**Exhibit 15.5.** What no chapter taught. The honest answer to Chapter 14's question follows from it: at every *move* of the kernel a reader of this volume knows which chapter he is in; at every *line*, no. By a rough count of this volume's (filed with the notes for this chapter), more than a third of the lines of code of each function are partitioning and templates, which Chapter 12 named and did not walk: 107 of 294 forward, 189 of 507 backward.
+
+| An earlier chapter said | The source |
+| --- | --- |
+| Chapter 8: the second kernel does "load a tile, wait at the barrier, multiply, do the softmax, load the next" | its loads are asynchronous copies issued ahead and waited for later (Box 15.3). What stands: every thread takes its turn at everything, and the multiplication is synchronous |
+| Chapter 8: the square matrix "has never existed" | it stands: the matrix never exists whole (unless the weights are asked for). A rider: backward, a tile of the weights is written to shared memory and read back |
+| Chapter 8: on the H100's generation a copy became asynchronous | true as worded; but an asynchronous copy from global to shared memory is in this kernel, written for the generation before |
+| Chapter 8: "no need for communication between warps" | the forward pass only |
+| Chapter 8: kept from forward to backward, "one number a row", the inputs being "still there" | and the output, which kernel 1 reads and Chapter 8's bill did not count |
+| Chapter 8: "the maximum begins at minus infinity"; a sum carried | a first step of its own; the sum carried in four pieces until the end |
+| Chapter 8: one long sequence "fills the device by itself" | when the tiles of queries are too few, the host cuts the keys too, and another kernel runs |
+| Chapter 7: a kernel "never asks which element is where" | true of the warp matrix functions; this kernel goes beneath them and computes it from the lane |
+| Chapters 6, 8, 10: e to the power of the score less the maximum | two to the power of, with the scale folded into the exponent: the same number |
+| Chapter 10, of the reference formulation: a mask "does not shorten the work" | a causal mask here skips whole tiles |
+
+**Exhibit 15.6.** What the source corrects or complicates in earlier chapters. The chapters stand as delivered. Most of these are said aloud in Chapter 15; the first step of the maximum and the tiles a causal mask skips are made here only.
+
+**Exhibit 15.7.** *Awaiting the device run.* Lab 15b runs the package itself, on a machine with a card, PyTorch and the package, at the example's sizes. It first prints the product of Box 15.2 against the device's own count of multiprocessors, and takes from the heuristic, ported, which forward kernel it expects. It asserts that the output agrees with attention computed plainly in double precision within a stated allowance, and that the same call twice gives the same output in every element; that the log-sum-exp the package returns agrees with one computed plainly, which is "one number a row" read from the device; that the three gradients agree with autograd's through the plain formulation within an allowance; and, the check that bites, that one element of the keys changed changes the output in that head of that sequence and nowhere else. It reports the kernels a profile lists, and expects, forward, what the heuristic says of the device and the batch run, and backward, three; and the same for a launch made small on purpose, one head of one sequence, where it expects the split kernel and its combining kernel. It repeats the backward call and reports how many different gradients of the queries it gets without the deterministic flag; with the flag it asserts that they are the same in every element. And it reports the memory the backward call allocates beside this volume's sum. No time is asserted or expected. Every name it uses of PyTorch and of the package beyond those transcribed is unverified, and is tried first on a small call.
+
+### 15.5 The Bill
+
+> **The Bill — Box 15.6: the kernel's bill, for the example**
+> *Forward, one thread block* (a tile of 128 queries of one head; 128 threads; 49,152 bytes of shared memory). Read from global memory: the tile of Q once, 16,384 bytes; eight tiles of K and eight of V, 262,144; in all 278,528. Written: the output tile and the log-sum-exp, 16,896. Traffic: 295,424 bytes. Arithmetic: 16,777,216 multiply-accumulates, which is 33,554,432 operations. **Operational intensity: 113.6 operations per byte.** Chapter 8, by its own count of bytes, had said "a hundred or so" (its Exhibit 8.1 has 113.7: it took the log-sum-exp at two bytes a row, and the kernel writes four). Also 131,072 exponentials of scores, 3,584 more for the rescaling factors, and 17 barriers.
+>
+> *The same head by the library called twice* (Chapter 8's count): 8,912,896 bytes for the same operations, 30.1 operations per byte. **The same arithmetic for 3.77 times fewer bytes.**
+>
+> *Backward, the main kernel, one thread block* (256 threads; 147,456 bytes of shared memory): 598,016 bytes of traffic, counting an atomic update once and the log-sum-exp and the dot products once a row; 41,943,040 multiply-accumulates; 65,536 atomic additions; 26 barriers. A head's backward pass is **2.5 times** its forward's arithmetic: five multiplications to two.
+>
+> *Kept from forward to backward*: the log-sum-exp, 4,096 bytes a head, where the weights would have been 2,097,152: 512 to 1. And the output, which is the layer's output in any case. *Allocated by the backward*: the scratch array, twice `q`.
+>
+> All by this volume's arithmetic (lab 15a): requests, not journeys, as in Chapters 7 and 8; what the caches make of eight thread blocks asking for the same keys is not in the source. No measurement.
+
+The thesis of this volume is in the file, literally. Of the forward function's 294 lines of code, the multiplications are four calls on ten lines (source lines 319 to 322, 367, 386 to 389 and 428: the loop is written twice); and the instruction they come to is one line of somebody else's library. *On a GPU the multiplication is the solved part.* The other 284 lines are tensors over two memories, partitions, loads, waits, barriers and an epilogue, which is where the bytes are; and a mask, a softmax, a conversion and a logarithm, which is everything that is not multiplication. The author's comments, in the files read, say the same of his tuning: tile shapes chosen for registers, a thread layout chosen for bank conflicts, a wait chosen because it is slightly faster, an exponential rewritten so that the compiler may fuse a multiply and an add.
+
+**The register.** *Debts paid*: one production attention kernel read whole, forward and backward, from its launch to its last write (Chapter 14's question, with two riders: the forward is one kernel of two the host may choose, and the backward is three; and a reader knows his chapter at every move and not at every line). *Debts issued*: none; this is the last chapter. *The audio chapter*: 3,503 spoken words. *Labs*: 15a is a pencil lab; 15b is a device lab that needs PyTorch and the package, authored and unverified — Exhibit 15.7 awaits it.
+
+### 15.6 Problems
+
+#### Tier I
+
+> **Problem 15.1 (Shared memory, to the byte).** From Reading T1: the forward kernel's shared memory for a head dimension of 128 with tiles of 128 queries by 64 keys, in half precision. Does its launch ask leave?
+
+> **Problem 15.2 (The grid).** A batch of 4 sequences of 2,048 tokens, 16 heads, head dimension 64. (a) The forward grid, and the thread blocks and threads in all. (b) The grid of the backward's main kernel. (c) How many tiles of keys does one forward thread block visit, and how many barriers does it pass?
+
+> **Problem 15.3 (Find the chapter).** Four lines of the source follow, in four listings, (a) to (d). For each, name the chapter of this volume.
+>
+> ```cuda
+>         __syncthreads(); // Need syncthreads since we're writing to the same sdO location
+> ```
+>
+> ```cuda
+>         x = op(x, __shfl_xor_sync(uint32_t(-1), x, OFFSET));
+> ```
+>
+> ```cuda
+>                 for (int i = 0; i < size(acc_dq); ++i) { atomicAdd(&tdQgdQaccum(i), acc_dq(i)); }
+> ```
+>
+> ```cuda
+>             float inv_sum = (sum == 0.f || sum != sum) ? 1.f : 1.f / sum;
+> ```
+
+#### Tier II
+
+> **Problem 15.4 (Sabotage: the wrong kernel).** To "instrument the kernel of this chapter" an engineer calls the package with one sequence of 1,024 tokens and one head, on a device of 108 multiprocessors, and profiles it. (a) By Box 15.2, what is the product, and what the threshold? (b) Which kernel has been profiled? (c) Give two ways to reach the kernel read here.
+
+> **Problem 15.5 (The intensity).** With a causal mask a forward thread block for tile $m$ of the queries visits tiles 0 to $m$ of the keys. For the example's sizes: (a) how many pairs of tiles are visited for one head, of 64? (b) the traffic and the operational intensity of the thread block for $m = 0$, and for $m = 7$.
+
+> **Problem 15.6 (Two waits).** In Box 15.3, the wait at step 5 is removed and the barrier kept. (a) Which later step may then read bytes that have not arrived? (b) Why does the barrier alone not prevent it? (c) Which chapter's hazard is it?
+
+#### Tier III
+
+> **Problem 15.7 (Deterministic ($\ast$)).** From the reading of the deterministic mode: for the example on a device of 108 multiprocessors, how many copies of the scratch array are allocated, and how many bytes? Why must kernel 3 add them in a fixed order, and what would be lost if it did not?
+
+> **Problem 15.8 (What you could not read ($\ast$)).** Choose three rows of Exhibit 15.5. For each, say what you would have to read, and at whose page, before you could explain the corresponding lines of the kernel to another; and which chapter of this volume it would have belonged to.
+
+### 15.7 Hints
+
+> **Hint (Problem 15.1).** One tile of Q, and one each of K and V; two bytes a number; then compare with 48 KiB.
+
+> **Hint (Problem 15.2).** Tiles of 128; the grid is tiles by batch by heads; two barriers a tile and one more.
+
+> **Hint (Problem 15.3).** Exhibit 15.4.
+
+> **Hint (Problem 15.4).** The heuristic takes tiles of queries of 64, and twice the multiprocessors.
+
+> **Hint (Problem 15.5).** The sum of 1 to 8; then Box 15.6 with fewer tiles of K and V.
+
+> **Hint (Problem 15.6).** A barrier makes threads meet. A copy that is still in flight is nobody's thread.
+
+> **Hint (Problem 15.7).** The grid's first dimension; four bytes a number.
+
+> **Hint (Problem 15.8).** The second column of the exhibit says what was not read.
+
+### 15.8 Solutions
+
+> **Solution (Problem 15.1).** $128 \times 128 \times 2 = 32{,}768$ for Q; $2 \times 64 \times 128 \times 2 = 32{,}768$ for K and V; 65,536 bytes, 64 KiB. It asks leave.
+
+> **Solution (Problem 15.2).** (a) 16 tiles: a grid of $(16, 4, 16)$, 1,024 thread blocks, 131,072 threads. (b) $(16, 4, 16)$ again, of 256 threads each: the keys are as many as the queries. (c) 16 tiles of keys; $2 \times 16 + 1 = 33$ barriers.
+
+> **Solution (Problem 15.3).** (a) Chapter 5 for the barrier, Chapter 7 for the hazard. (b) Chapter 6. (c) Chapter 6, and Chapter 8 for why. (d) Chapter 8 for the one division at the end. The guard against a sum that is zero or not a number was taught by no chapter; its nearest kin is Chapter 6's safe form, which guards against overflow.
+
+> **Solution (Problem 15.4).** (a) $1 \times 1 \times \lceil 1024 / 64 \rceil = 16$ against $0.8 \times 2 \times 108 = 172.8$. (b) The split kernel, with its combining kernel: four splits. (c) Give the call a batch or heads enough to pass the threshold; or set dropout above zero, for which the split is not implemented. *Demonstrated* (lab 15a, the heuristic ported).
+
+> **Solution (Problem 15.5).** (a) $1 + 2 + \dots + 8 = 36$. (b) For $m = 0$: one tile each of Q, K and V read, 49,152 bytes, and 16,896 written, 66,048 bytes; $2 \times 2 \times 128 \times 128 \times 64 = 4{,}194{,}304$ operations; 63.5 operations per byte. For $m = 7$ it is the bill of Box 15.6: 113.6. The first tiles of a causal head are the poorest in intensity: the tile of Q and the output are a fixed charge.
+
+> **Solution (Problem 15.6).** (a) Step 9, the second multiplication, which reads V from shared memory. (b) The barrier waits for threads to reach it; the copy of V was issued by those threads and is completed by the device afterwards, and only the wait waits for it. (c) Chapter 7's read-after-write hazard, with a copy for the writer.
+
+> **Solution (Problem 15.7).** Withheld; lab 15a prints the count, which for the example is one.
+
+> **Solution (Problem 15.8).** Withheld.
+
+### 15.9 The Reading
+
+Each entry of the package was read at the tag named, on 28 November 2026, through the relay.
+
+- The package `flash-attn`, from the repository `Dao-AILab/flash-attention`, at the tag `v2.8.3.post2`. Some 5,000 lines of it, in the files that follow.
+- Whole: the backward kernel and its launch; the traits; the softmax; the helpers (`utils.h`); the masks; the parameter structs; the licence.
+- In part: the forward kernel's file, source lines 1 to 494 and the wrapper (the split kernel was not read); the forward launch; the first and third backward kernels' file; the C++ entry points (`flash_api.cpp`); the Python interface.
+- In short quotations only: the README's requirements.
+- NVIDIA, CUTLASS at the commit the package pins: a few structs and functions of CuTe's, and sentences of its tutorial and of its page on the multiply-accumulate atoms. Its headers, and NVIDIA's manual for the instructions, were not read.
+- T. Dao, "FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning", as Chapter 8 read it.
+
+### 15.10 The Licence of the Source Printed in This Chapter
+
+The listings of this chapter are from `Dao-AILab/flash-attention` and are redistributed under its licence, which follows whole. The annotations are this volume's.
+
+```
+BSD 3-Clause License
+
+Copyright (c) 2022, the respective contributors, as shown by the AUTHORS file.
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+* Neither the name of the copyright holder nor the names of its
+  contributors may be used to endorse or promote products derived from
+  this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```

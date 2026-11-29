@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 15. A Kernel Read Whole · Warp and Weft</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&display=swap');
+:root{--fg:#1c1a17;--bg:#faf8f4;--rule:#8a8378;--boxbg:#f0ece4;--protbg:#e8edf2;--accent:#4a4640;--link:#1f6b73;}
+@media(prefers-color-scheme:dark){:root{--fg:#d8d3ca;--bg:#191817;--rule:#6a655c;--boxbg:#211f1d;--protbg:#1d2126;--accent:#a8a196;--link:#7ab8c0;}
+ .exhibit svg{filter:invert(.92) hue-rotate(180deg);}}
+html{-webkit-text-size-adjust:100%;}
+body{font-family:'Crimson Pro',Georgia,'Times New Roman',serif;color:var(--fg);
+ background:var(--bg);max-width:43rem;margin:0 auto;padding:1.2rem 1.05rem 4rem;
+ font-size:19px;line-height:1.58;}
+h1,h2,h3{line-height:1.2;font-weight:600;}
+h1{font-size:1.75em;margin:2.2em 0 .7em;}
+h1 .chnum{display:block;font-size:.55em;letter-spacing:.14em;
+ text-transform:uppercase;color:var(--accent);margin-bottom:.35em;}
+h2{font-size:1.28em;margin:1.9em 0 .5em;}
+h3{font-size:1.05em;margin:1.6em 0 .4em;font-style:italic;}
+p{margin:.55em 0;text-align:left;}
+.titleblock{text-align:center;margin:3.5rem 0 2.5rem;}
+.titleblock .t1{font-size:2.1em;font-weight:700;line-height:1.15;}
+.titleblock .t2{font-size:1.4em;margin-top:.4em;}
+.titleblock .t3{margin-top:1.2em;color:var(--accent);}
+.box{border:1.5px solid var(--rule);padding:.75em .9em;margin:1.3em 0;
+ border-radius:2px;}
+.minutes{background:var(--bg);}
+.modelbox{background:var(--boxbg);}
+.protocolbox{background:var(--protbg);}
+.tracebox{background:var(--protbg);}
+.billbox{background:var(--boxbg);}
+.boxtitle{font-weight:700;font-size:1.05em;margin-bottom:.45em;}
+.thm{margin:1.1em 0;}
+.thmhead{font-weight:700;}
+.thm.plain{font-style:italic;}
+.thm.plain .thmhead{font-style:normal;}
+.thm.plain em{font-style:normal;}
+li>p:first-of-type{display:inline;}
+.thm>p:first-of-type,.proof>p:first-of-type{display:inline;}
+.proof{margin:1em 0;}
+.proofhead{font-style:italic;}
+.qed{float:right;}
+ul,ol{padding-left:1.35em;margin:.6em 0;}
+li{margin:.4em 0;}
+.optlbl{font-weight:700;margin-right:.25em;}
+table{border-collapse:collapse;margin:1.2em 0;width:100%;
+ border-top:2px solid var(--fg);border-bottom:2px solid var(--fg);}
+.tblwrap{overflow-x:auto;}
+table.wide{min-width:38em;font-size:.94em;}
+table.wide td{padding-right:.9em;}
+th{text-align:left;border-bottom:1px solid var(--fg);padding:.35em .5em .35em 0;}
+td{padding:.35em .5em .35em 0;vertical-align:top;border-bottom:1px solid var(--boxbg);}
+.alg{margin:.7em 0;padding:.5em .2em;}
+.algline{display:flex;gap:.6em;margin:.12em 0;}
+.algline .ln{min-width:1.4em;text-align:right;color:var(--accent);
+ font-size:.8em;padding-top:.25em;}
+.algline.d1 .alc{padding-left:1.4em;}
+.algline.d2 .alc{padding-left:2.8em;}
+.alggap{height:.5em;}
+figure.exhibit{margin:1.4em 0;text-align:center;}
+figure.exhibit svg{max-width:100%;height:auto;display:block;margin:.35em auto;}
+.excap{font-size:.94em;margin-top:.2em;}
+.dmath{overflow-x:auto;margin:.6em 0;}
+.sc{font-variant:small-caps;}
+.sf{font-family:system-ui,sans-serif;font-size:.92em;}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.85em;}
+pre.listing{overflow-x:auto;margin:.7em 0;padding:.6em .75em;line-height:1.38;
+ background:var(--boxbg);border-left:3px solid var(--rule);
+ -moz-tab-size:4;tab-size:4;}
+pre.listing code{font-size:.78em;white-space:pre;}
+.box pre.listing{background:var(--bg);}
+nav.toc{border:1.5px solid var(--rule);padding:.8em 1em;margin:2em 0;}
+nav.toc a{color:inherit;text-decoration:none;}
+nav.toc .l1{font-weight:700;margin-top:.5em;}
+nav.toc .l2{padding-left:1.2em;font-size:.95em;}
+.colophon{margin-top:3.5rem;font-size:.9em;color:var(--accent);
+ border-top:1px solid var(--rule);padding-top:1em;}
+a{color:inherit;}
+a[href^="http"]{color:var(--link);text-decoration:underline;
+ text-decoration-thickness:.5px;text-underline-offset:2px;}
+/* Cross-references: the number is the link. Coloured but not underlined
+   --- there are a thousand of them, and the page must not read as speckled;
+   the rule appears on hover, where the pointer has already asked. */
+a.xref{color:var(--link);text-decoration:none;}
+a.xref:hover{text-decoration:underline;text-decoration-thickness:.5px;
+ text-underline-offset:2px;}
+:target{scroll-margin-top:1.2rem;}
+</style>
+<script>
+window.MathJax={tex:{inlineMath:[['$','$']],displayMath:[['\\[','\\]']],
+ macros:{textsc:['\\class{sc}{\\text{#1}}',1],pounds:'\\unicode{x00A3}'}},
+ chtml:{scale:0.96}};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<script>
+(function(){try{var t=localStorage.getItem('jeeves-theme');
+if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}
+catch(e){}})();
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-9RVGRR66XM"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-9RVGRR66XM');
+</script>
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../../assets/jeeves-mark.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<style>
+nav.bar{font-size:.9em;color:var(--accent);margin:0 0 1.4rem;
+ padding-bottom:.45em;border-bottom:1px solid var(--rule);}
+/* The bar is at most two lines: what this page is, and where one may go
+   from it. Items are set apart by the gap alone — a wrapped separator
+   character is left stranded at the end of a line, which is how the bar
+   used to look on a telephone. */
+nav.bar .brow{display:flex;gap:.35em .8em;flex-wrap:wrap;align-items:baseline;
+ min-height:1.6em;}
+nav.bar .brow + .brow{margin-top:.15em;}
+/* Room for the handle where the column runs to the edge of the screen; on a
+   wide one it sits out in the margin and the bar starts flush. */
+nav.bar.top{padding-left:2.9rem;}
+@media(min-width:49rem){nav.bar.top{padding-left:0;}}
+nav.bar .mark{flex:none;align-self:center;line-height:0;margin:0 .2em 0 0;}
+nav.bar .mark img{display:block;width:1.6em;height:1.6em;
+ border:1px solid var(--rule);border-radius:2px;}
+nav.bar .mark:hover img{border-color:var(--link);}
+nav.bar.bottom{border-bottom:none;border-top:1px solid var(--rule);
+ margin:3rem 0 0;padding-top:.55em;}
+nav.bar a{text-decoration:none;}
+nav.bar a:hover{text-decoration:underline;}
+nav.bar .grow{flex:1;}
+/* The crossing to the other register. It names the register and nothing
+   else — the chapter's own title is a click away, and was taking two lines
+   to say what the destination says for itself — and it wears the mark the
+   Desk Volume puts on its links, so that it reads as one. */
+a.xlink{color:var(--link);text-decoration:underline;
+ text-decoration-thickness:.5px;text-underline-offset:2px;}
+a.xlink::before{content:"";display:inline-block;
+ width:.72em;height:.72em;margin-right:.28em;vertical-align:-.04em;
+ background-color:currentColor;
+ -webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Cpath%20d='M432%20320h-32c-8.8%200-16%207.2-16%2016v112H64V128h144c8.8%200%2016-7.2%2016-16V80c0-8.8-7.2-16-16-16H48C21.5%2064%200%2085.5%200%20112v352c0%2026.5%2021.5%2048%2048%2048h352c26.5%200%2048-21.5%2048-48V336c0-8.8-7.2-16-16-16zM488%200H360c-21.4%200-32.1%2025.9-17%2041l35.7%2035.7L135%20320.4c-4.7%204.7-4.7%2012.3%200%2017l22.6%2022.6c4.7%204.7%2012.3%204.7%2017%200L418.3%20133.3%20454%20169c15.1%2015.1%2041%204.4%2041-17V24c0-13.3-10.7-24-23-24z'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Cpath%20d='M432%20320h-32c-8.8%200-16%207.2-16%2016v112H64V128h144c8.8%200%2016-7.2%2016-16V80c0-8.8-7.2-16-16-16H48C21.5%2064%200%2085.5%200%20112v352c0%2026.5%2021.5%2048%2048%2048h352c26.5%200%2048-21.5%2048-48V336c0-8.8-7.2-16-16-16zM488%200H360c-21.4%200-32.1%2025.9-17%2041l35.7%2035.7L135%20320.4c-4.7%204.7-4.7%2012.3%200%2017l22.6%2022.6c4.7%204.7%2012.3%204.7%2017%200L418.3%20133.3%20454%20169c15.1%2015.1%2041%204.4%2041-17V24c0-13.3-10.7-24-23-24z'/%3E%3C/svg%3E") center/contain no-repeat;}
+/* Three voices in the bar, and they should not sound alike: what one is
+   reading is stated in the page's own ink, the crossing to the other
+   register is a link and coloured as one, and the neighbours murmur. */
+nav.bar .crs{color:var(--fg);font-weight:600;}
+/* The neighbours, hard left and hard right of a line of their own. Their
+   titles are a courtesy of the wide screen; on a narrow one the direction
+   is all there is room for, and all that is wanted. */
+nav.bar .turn{display:flex;align-items:baseline;gap:.45em;max-width:47%;
+ font-size:.94em;}
+nav.bar .turn .ang{opacity:.65;}
+nav.bar .turn .t{min-width:0;overflow:hidden;text-overflow:ellipsis;
+ white-space:nowrap;}
+nav.bar .turn .ang{flex:none;}
+nav.bar .turn .l{display:none;}
+@media(min-width:38rem){nav.bar .turn .s{display:none;}
+ nav.bar .turn .l{display:inline;}}
+/* The course's name: on a telephone it is furniture, and the drawer names
+   the course at its head in any case. */
+@media(max-width:37.99rem){nav.bar .crs{display:none;}}
+/* The drawer's handle: the bare hamburger, so that it takes only the margin
+   the top bar already yields it. */
+.navbtn{position:fixed;top:.5rem;left:.5rem;z-index:60;cursor:pointer;
+ font-family:inherit;font-size:1rem;line-height:1;padding:.42em .55em;
+ color:var(--accent);background:var(--bg);border:1.5px solid var(--rule);
+ border-radius:3px;}
+.navbtn:hover{color:var(--link);border-color:var(--link);}
+.navscrim{position:fixed;inset:0;z-index:65;background:rgba(0,0,0,.45);
+ opacity:0;pointer-events:none;transition:opacity .18s;}
+.drawer{position:fixed;top:0;left:0;bottom:0;z-index:70;width:21rem;
+ max-width:86vw;overflow-y:auto;background:var(--bg);
+ border-right:1.5px solid var(--rule);padding:1rem 1.15rem .25rem;
+ transform:translateX(-102%);transition:transform .2s ease;
+ font-size:.93em;line-height:1.4;}
+body.navopen .drawer{transform:none;}
+body.navopen .navscrim{opacity:1;pointer-events:auto;}
+.drawer .dhead{font-weight:700;font-size:1.05em;margin-bottom:.1em;}
+.drawer .dhead a{text-decoration:none;}
+.drawer .dsub{color:var(--accent);font-size:.85em;margin-bottom:1.1em;}
+.drawer .dsec{font-size:.75em;letter-spacing:.14em;text-transform:uppercase;
+ color:var(--accent);font-weight:700;margin:1.4em 0 .4em;
+ padding-bottom:.25em;border-bottom:1px solid var(--rule);}
+.drawer .dsec:first-of-type{margin-top:.6em;}
+.drawer .dgrp{font-style:italic;color:var(--accent);font-size:.9em;
+ margin:.7em 0 .25em;}
+.drawer ol{list-style:none;padding:0;margin:0;}
+.drawer li{display:flex;align-items:baseline;gap:.3em;margin:.15em 0;
+ border-left:2px solid transparent;}
+.drawer li:hover{background:var(--boxbg);}
+.drawer li.cur{border-left-color:var(--link);background:var(--boxbg);flex-wrap:wrap;}
+.drawer li.cur .u{font-weight:700;}
+/* the parts of whatever you are reading, opened out beneath its row */
+.drawer ol.subs{flex-basis:100%;width:100%;margin:.1em 0 .4em .55em;
+ padding-left:.5em;border-left:1px solid var(--rule);}
+.drawer ol.subs li{display:block;border-left:none;margin:0;}
+.drawer ol.subs li:hover{background:none;}
+.drawer ol.subs a{display:block;text-decoration:none;font-weight:400;
+ color:var(--accent);font-size:.92em;line-height:1.3;padding:.18em .1em .18em .4em;}
+.drawer ol.subs a:hover{color:var(--link);}
+.drawer ol.subs a.here{color:var(--fg);font-weight:700;}
+.drawer .u{flex:1;text-decoration:none;padding:.2em .1em .2em .5em;}
+.drawer .n{color:var(--accent);font-size:.85em;margin-right:.4em;}
+/* All that remains of the old per-row crossings: the note on a unit that
+   exists in one register only. */
+.drawer .alt.off{flex:none;color:var(--accent);padding:.2em .5em;
+ white-space:nowrap;opacity:.55;font-style:italic;font-size:.78em;}
+.drawer .dfront{margin:.4em 0 0 .5em;font-size:.85em;font-style:italic;}
+.drawer .dl a{display:inline-block;margin:.15em .9em .15em 0;}
+/* The drawer's own foot, pinned to the bottom of it: whatever the contents
+   list has been scrolled to, the reader's own settings stay to hand. */
+.drawer .dfoot{position:sticky;bottom:0;display:flex;align-items:center;
+ gap:.4em .7em;flex-wrap:wrap;margin:1.3em -1.15rem 0;
+ padding:.5em 1.15rem .55em;background:var(--bg);
+ border-top:1px solid var(--rule);}
+.drawer .dfoot .lbl{font-size:.75em;letter-spacing:.14em;text-transform:uppercase;
+ color:var(--accent);font-weight:700;}
+@media print{.navbtn,.navscrim,.drawer,nav.bar{display:none;}}
+:root{color-scheme:light dark;}
+
+/* Which of the two registers you are reading, told in a figure: the
+   headphones for the spoken hand, the open book for the read one. Drawn as
+   masks over the current colour, so they take the page's ink and follow the
+   palette without a second thought. The bar carries the figure alone — the
+   drawer says it in words beside it, for anyone the figure does not reach. */
+.reg{flex:none;display:inline-block;width:1.35em;height:1.35em;
+ vertical-align:-.28em;background-color:currentColor;}
+.reg.listen{-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M3.6%2015.6v-3.4a8.4%208.4%200%200%201%2016.8%200v3.4'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'/%3E%3Crect%20x='1.7'%20y='13.4'%20width='4.8'%20height='7.6'%20rx='2.4'/%3E%3Crect%20x='17.5'%20y='13.4'%20width='4.8'%20height='7.6'%20rx='2.4'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M3.6%2015.6v-3.4a8.4%208.4%200%200%201%2016.8%200v3.4'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'/%3E%3Crect%20x='1.7'%20y='13.4'%20width='4.8'%20height='7.6'%20rx='2.4'/%3E%3Crect%20x='17.5'%20y='13.4'%20width='4.8'%20height='7.6'%20rx='2.4'/%3E%3C/svg%3E") center/contain no-repeat;}
+.reg.desk{-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M2.6%205.3c3.3-.7%206.8-.2%209.4%201.7%202.6-1.9%206.1-2.4%209.4-1.7v13.3c-3.3-.7-6.8-.2-9.4%201.7-2.6-1.9-6.1-2.4-9.4-1.7z'%20fill='none'%20stroke='black'%20stroke-width='1.9'%20stroke-linejoin='round'/%3E%3Cpath%20d='M12%207v13.3'%20fill='none'%20stroke='black'%20stroke-width='1.9'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M2.6%205.3c3.3-.7%206.8-.2%209.4%201.7%202.6-1.9%206.1-2.4%209.4-1.7v13.3c-3.3-.7-6.8-.2-9.4%201.7-2.6-1.9-6.1-2.4-9.4-1.7z'%20fill='none'%20stroke='black'%20stroke-width='1.9'%20stroke-linejoin='round'/%3E%3Cpath%20d='M12%207v13.3'%20fill='none'%20stroke='black'%20stroke-width='1.9'/%3E%3C/svg%3E") center/contain no-repeat;}
+nav.bar .reg{align-self:center;color:var(--fg);}
+/* The evening's two registers at the head of the drawer: the one in hand,
+   and the crossing to the other — which the bar also offers, but the bar
+   scrolls away and this does not. */
+.drawer .dnow{margin:0 0 1.1em;display:flex;flex-wrap:wrap;align-items:center;
+ justify-content:space-between;gap:.3em .9em;}
+.drawer .dsub + .dnow{margin-top:-.85em;}
+.drawer .dnow .now{display:flex;align-items:center;gap:.4em;color:var(--fg);
+ font-weight:600;}
+.drawer .dnow .reg{color:var(--fg);}
+
+/* Light, dark, or as the machine wishes — remembered between visits. */
+.themeset{display:inline-flex;border:1px solid var(--rule);border-radius:3px;
+ overflow:hidden;margin:.15em 0;}
+.themeset button{font-family:inherit;font-size:.75em;letter-spacing:.11em;
+ text-transform:uppercase;padding:.34em .62em;line-height:1.2;cursor:pointer;
+ color:var(--accent);background:transparent;border:0;
+ border-left:1px solid var(--rule);}
+.themeset button:first-child{border-left:0;}
+.themeset button:hover{color:var(--link);}
+.themeset button[aria-pressed="true"]{background:var(--boxbg);color:var(--fg);
+ font-weight:700;}
+.themebar{display:flex;justify-content:flex-end;margin:0 0 -1rem;}
+@media print{.themeset,.themebar{display:none;}}
+html[data-theme="light"]{color-scheme:light;--fg:#1c1a17;--bg:#faf8f4;--rule:#8a8378;--boxbg:#f0ece4;--protbg:#e8edf2;--accent:#4a4640;--link:#1f6b73;}
+html[data-theme="dark"]{color-scheme:dark;--fg:#d8d3ca;--bg:#191817;--rule:#6a655c;--boxbg:#211f1d;--protbg:#1d2126;--accent:#a8a196;--link:#7ab8c0;}
+html[data-theme="dark"] .exhibit svg{filter:invert(.92) hue-rotate(180deg);}
+html[data-theme="light"] .exhibit svg{filter:initial;}
+</style>
+</head><body>
+<button class="navbtn" aria-label="Contents" title="Contents" aria-expanded="false">&#9776;</button>
+<div class="navscrim"></div>
+<nav class="drawer" aria-label="Course contents">
+<div class="dhead"><a href="../index.html">Warp and Weft</a></div>
+<div class="dsub">An Audio Course in GPU Programming</div>
+<div class="dnow"><span class="now"><span class="reg desk" role="img" aria-label="Desk chapter" title="Desk chapter"></span><span>Desk chapter</span></span><a class="xlink" href="../episodes/chapter-15-a-kernel-read-whole.html">Episode script</a></div>
+<div class="dsec">The course, evening by evening</div>
+<ol><li><a class="u" href="../desk-volume/ch01.html"><span class="n">1</span>Two Kinds of Machine</a></li><li><a class="u" href="../desk-volume/ch02.html"><span class="n">2</span>The Roof</a></li><li><a class="u" href="../desk-volume/ch03.html"><span class="n">3</span>Threads, Blocks and Warps</a></li><li><a class="u" href="../desk-volume/ch04.html"><span class="n">4</span>The Launch</a></li><li><a class="u" href="../desk-volume/ch05.html"><span class="n">5</span>Where the Bytes Live</a></li><li><a class="u" href="../desk-volume/ch06.html"><span class="n">6</span>Things That Are Not Multiplication</a></li><li><a class="u" href="../desk-volume/ch07.html"><span class="n">7</span>The Solved Problem</a></li><li><a class="u" href="../desk-volume/ch08.html"><span class="n">8</span>Attention as a Kernel</a></li><li><a class="u" href="../desk-volume/ch09.html"><span class="n">9</span>The Step Run Backwards</a></li><li><a class="u" href="../desk-volume/ch10.html"><span class="n">10</span>One Query, Many Contexts</a></li><li><a class="u" href="../desk-volume/ch11.html"><span class="n">11</span>Sixteen, Eight, Four</a></li><li><a class="u" href="../desk-volume/ch12.html"><span class="n">12</span>Who Writes Kernels Now</a></li><li><a class="u" href="../desk-volume/ch13.html"><span class="n">13</span>Many Looms</a></li><li><a class="u" href="../desk-volume/ch14.html"><span class="n">14</span>Other Silicon</a></li><li class="cur"><a class="u" href="../desk-volume/ch15.html"><span class="n">15</span>A Kernel Read Whole</a><ol class="subs"><li><a href="#s15.1"><span class="n">15.1</span>Part One &mdash; The Launch</a></li><li><a href="#s15.2"><span class="n">15.2</span>Part Two &mdash; Forward</a></li><li><a href="#s15.3"><span class="n">15.3</span>Part Three &mdash; Backward</a></li><li><a href="#s15.4"><span class="n">15.4</span>Part Four &mdash; What You Could Not Read</a></li><li><a href="#s15.5"><span class="n">15.5</span>The Bill</a></li><li><a href="#s15.6"><span class="n">15.6</span>Problems</a></li><li><a href="#s15.7"><span class="n">15.7</span>Hints</a></li><li><a href="#s15.8"><span class="n">15.8</span>Solutions</a></li><li><a href="#s15.9"><span class="n">15.9</span>The Reading</a></li><li><a href="#s15.10"><span class="n">15.10</span>The Licence of the Source Printed in This Chapter</a></li></ol></li></ol>
+<div class="dfront"><a href="../desk-volume/index.html">Desk Volume: contents &amp; front matter &rsaquo;</a></div>
+<div class="dsec">Take it away</div><div class="dl">
+<a href="../dl/warp-and-weft-v0.16.0.epub">EPUB (listen)</a>
+<a href="../dl/warp-and-weft-desk-volume-v0.16.0.pdf">Desk PDF</a>
+<a href="../dl/warp-and-weft-context-for-ai-v0.16.0.md">Context for AI</a>
+<a href="../index.html">All resources &rsaquo;</a>
+</div>
+<div class="dfoot"><span class="lbl">Appearance</span><div class="themeset" role="group" aria-label="Colour scheme"><button type="button" data-theme-set="light" aria-pressed="false">Light</button><button type="button" data-theme-set="dark" aria-pressed="false">Dark</button><button type="button" data-theme-set="system" aria-pressed="true">System</button></div></div>
+</nav><nav class="bar top"><div class="brow"><a class="mark" href="../../index.html" title="The Jeeves Courses"><img src="../../assets/jeeves-mark.png" width="144" height="144" alt="The Jeeves Courses"></a><a class="crs" href="../index.html">Warp and Weft</a><span class="reg desk" role="img" aria-label="Desk chapter" title="Desk chapter"></span><span class="grow"></span><a class="xlink" href="../episodes/chapter-15-a-kernel-read-whole.html" title="Chapter Fifteen: A Kernel Read Whole">To the episode</a></div><div class="brow"><a class="turn prev" href="ch14.html"><span class="ang">&lsaquo;</span><span class="t">Chapter 14</span></a><span class="grow"></span></div></nav><h1 id="ch15"><span class="chnum">Chapter 15</span>A Kernel Read Whole</h1>
+<p><em>Companion to Chapter Fifteen. One production attention kernel, the second of Chapter&nbsp;8&rsquo;s four, read in its source from the launch to the last write: the forward pass, which is one kernel of two the host may choose; and the backward pass, which is three. Beside every part of it the chapter of this volume that taught it; and, set down plainly, what is in it that no chapter taught, and what it corrects in what earlier chapters said.</em></p>
+<p><strong>What is printed here, and by what right.</strong> The source is FlashAttention-2 as shipped in the package <code>flash-attn</code>, from the repository <code>Dao-AILab/flash-attention</code> at the tag <code>v2.8.3.post2</code>, marked there as the latest release. It is published under the BSD 3-Clause licence, which is printed whole in Section&nbsp;<a class="xref" href="#s15.10">15.10</a>, as its first condition requires; the files carry the notice &ldquo;Copyright (c) 2024, Tri Dao.&rdquo; (some, 2023). Nothing here is endorsed by its author or its contributors. The source was read through a tool that relays a file in pieces, and the pieces were joined by a script and not retyped; <strong>nothing printed here was compiled, or compared with a checkout of the repository</strong>, and the relay can alter a line without saying so. Every printed line is the source&rsquo;s own as transcribed, with two exceptions that are this volume&rsquo;s: a line beginning <code>// [...]</code> marks lines left out and says what they were; and a line too long for the page is broken by the typesetter, so that one line of source may stand as several here. (The rows of slashes with which the source parts one function from the next are left out without mark.) Line numbers, where given, are the source file&rsquo;s. A cut may take a closing brace with it, or leave one behind. The library beneath it, CUTLASS, is NVIDIA&rsquo;s: no listing of it is printed; a few of its comments and one sentence of its tutorial are quoted as its own, and its licence was not read.</p>
+<h2 id="s15.1">15.1&ensp;Part One &mdash; The Launch</h2>
+<p></p>
+<p><strong class="parahead">The kernel chosen.</strong>&ensp; Chapter&nbsp;8 taught four attention kernels from their papers. This is the second, of 2023, written for the generation of card before the H100&rsquo;s, in CUDA C++ with CUTLASS&rsquo;s CuTe (Chapter&nbsp;12): its forward function is 444 lines and its backward 716. The third&rsquo;s two main loops alone (1,717 and 1,038 lines by the repository&rsquo;s count) are more than twice as long, and the fourth&rsquo;s two files (4,240 and 5,678) more than eight times; neither was opened. So the kernel read is not the field&rsquo;s latest word. It is the one that can be read whole, and something from each of Chapters&nbsp;3 to&nbsp;9 is in it.</p>
+<p><strong class="parahead">The running example.</strong>&ensp; Chapter&nbsp;8&rsquo;s sizes: 1,024 tokens, a head dimension of 64, half precision. But one head of one sequence does not reach this kernel (Box&nbsp;<a class="xref" href="#box-15.2">15.2</a>), so the example is given a batch, in the arrangement of the package&rsquo;s own benchmark, as its README gave it when Chapter&nbsp;8 was written: 32 heads, a batch of 16; no dropout; no causal mask.</p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Step</th><th>What happens</th><th>In this volume</th></tr></thead><tbody><tr><td>1</td><td>The user calls <code>flash_attn_func(q, k, v)</code>; <code>q</code> is (batch, tokens, heads, head dimension)</td><td>Chapter&nbsp;8</td></tr><tr><td>2</td><td>It is a <code>torch.autograd.Function</code>: if gradients are wanted, <code>ctx.save_for_backward(q, k, v, out_padded, softmax_lse, rng_state)</code></td><td>Chapter&nbsp;9, saved tensors</td></tr><tr><td>3</td><td>The C++ entry point checks the device, the data type (&ldquo;FlashAttention only support fp16 and bf16 data type&rdquo;) and the sizes</td><td>Chapter&nbsp;11</td></tr><tr><td>4</td><td>It allocates the output, and one single-precision number a row for the log-sum-exp, from the framework&rsquo;s allocator</td><td>Chapter&nbsp;5</td></tr><tr><td>5</td><td>It fills one struct with pointers, strides, sizes and the scale</td><td>Chapters&nbsp;4,&nbsp;5</td></tr><tr><td>6</td><td>It decides how many pieces to split the keys into (Box&nbsp;<a class="xref" href="#box-15.2">15.2</a>)</td><td>Chapters&nbsp;7,&nbsp;10</td></tr><tr><td>7</td><td>It takes the framework&rsquo;s current stream</td><td>Chapter&nbsp;4</td></tr><tr><td>8</td><td>Three nested switches turn the data type, the head dimension and the causal flag into template arguments</td><td>not taught (Exhibit&nbsp;<a class="xref" href="#exh-15.5">15.5</a>)</td></tr><tr><td>9</td><td>A function for this head dimension picks the tile sizes and the number of warps</td><td>Chapters&nbsp;3,&nbsp;7</td></tr><tr><td>10</td><td>The grid is set: tiles of queries, by batch, by heads</td><td>Chapter&nbsp;3</td></tr><tr><td>11</td><td>If the shared memory wanted is 48&nbsp;KiB or more, the kernel is first given leave to have it</td><td>not taught</td></tr><tr><td>12</td><td>The launch: a grid, 128 threads, bytes of shared memory, a stream</td><td>Chapters&nbsp;3,&nbsp;4</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-15.1">Exhibit 15.1</span>.</strong> From the user&rsquo;s call to the launch, forward, for a head dimension of 64 in half precision. Steps 1 and 2 are in the package&rsquo;s Python, 3 to 8 in <code>flash_api.cpp</code>, 9 to 12 in <code>flash_fwd_launch_template.h</code>.</p>
+<div class="box kernelbox"><div class="boxtitle">Kernel — <span id="box-15.1">Box 15.1</span>: the launch</div>
+<pre class="listing"><code>template&lt;typename T, bool Is_causal&gt;
+void run_mha_fwd_hdim64(Flash_fwd_params &amp;params, cudaStream_t stream) {
+    constexpr static int Headdim = 64;
+    DROPOUT_SWITCH(params.p_dropout &lt; 1.f, Is_dropout, [&amp;] {
+        if constexpr(!Is_dropout) {
+            // Using 8 warps is 18% slower for seqlen=2k, 2 warps is 5% slower
+            // Using block size (64 x 256) is 27% slower for seqlen=2k
+            // Using block size (256 x 64) is 85% slower for seqlen=2k, because of register spilling
+            run_flash_fwd&lt;Flash_fwd_kernel_traits&lt;Headdim, 128, 128, 4, false, false, T&gt;, Is_dropout, Is_causal&gt;(params, stream);
+// [...] two commented-out alternatives; then the branch taken with dropout, whose tile of keys is 64
+    });
+}</code></pre>
+<pre class="listing"><code>template&lt;typename Kernel_traits, bool Is_dropout, bool Is_causal&gt;
+void run_flash_fwd(Flash_fwd_params &amp;params, cudaStream_t stream) {
+    constexpr size_t smem_size = Kernel_traits::kSmemSize;
+// [...] a commented-out print, and a comment on a compiler's bug
+    const int num_m_block = (params.seqlen_q + Kernel_traits::kBlockM - 1) / Kernel_traits::kBlockM;
+    dim3 grid(num_m_block, params.b, params.h);
+    const bool is_even_MN = params.cu_seqlens_q == nullptr &amp;&amp; params.cu_seqlens_k == nullptr &amp;&amp; params.seqlen_k % Kernel_traits::kBlockN == 0 &amp;&amp; params.seqlen_q % Kernel_traits::kBlockM == 0;
+    const bool is_even_K = params.d == Kernel_traits::kHeadDim;
+    const bool return_softmax = params.p_ptr != nullptr;
+// [...] six nested switches, each turning one run-time flag into a template argument
+                            auto kernel = &amp;flash_fwd_kernel&lt;Kernel_traits, Is_dropout &amp;&amp; !Is_softcap, Is_causal, Is_local &amp;&amp; !Is_causal, Has_alibi, IsEvenMNConst &amp;&amp; IsEvenKConst &amp;&amp; !Is_local &amp;&amp; !Has_alibi &amp;&amp; !ReturnSoftmaxConst &amp;&amp; Kernel_traits::kHeadDim &lt;= 128, IsEvenKConst &amp;&amp; !ReturnSoftmaxConst &amp;&amp; !Has_alibi, Is_softcap, ReturnSoftmaxConst &amp;&amp; Is_dropout &amp;&amp; !Is_softcap&gt;;
+// [...] three commented-out lines
+                            if (smem_size &gt;= 48 * 1024) {
+                                C10_CUDA_CHECK(cudaFuncSetAttribute(
+                                    kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, smem_size));
+                            }
+// [...] a commented-out query of occupancy
+                            kernel&lt;&lt;&lt;grid, Kernel_traits::kNThreads, smem_size, stream&gt;&gt;&gt;(params);
+                            C10_CUDA_KERNEL_LAUNCH_CHECK();</code></pre>
+<p><em>What is here from earlier chapters.</em> The last line but one is Chapter&nbsp;3&rsquo;s launch with Chapter&nbsp;4&rsquo;s stream: a grid of thread blocks, the threads to a block, and the stream to enqueue on. The grid has three dimensions: tiles of queries, sequences of the batch, heads; so a thread block serves one tile of the queries of one head of one sequence. For the example: $8 \times 16 \times 32 = 4{,}096$ thread blocks of 128 threads (lab&nbsp;15a). The traits name the tile, 128 queries by 128 keys, and four warps; the author&rsquo;s comments beside the choice give his reasons, and one of them is Chapter&nbsp;5&rsquo;s register spilling by name. They are notes to himself, with no card and no arrangement stated, and are quoted here as comments and not as measurements.</p>
+<p><em>What is not.</em> The third launch argument, bytes of shared memory, was a zero at Chapter&nbsp;4&rsquo;s desk: here the array is declared without a size and sized at the launch. And a kernel must be given leave, by <code>cudaFuncSetAttribute</code>, before it may have 48&nbsp;KiB or more: the constant is the source&rsquo;s own, and NVIDIA&rsquo;s page on it was not read.</p>
+</div>
+<div class="box modelbox"><div class="boxtitle">Model — <span id="box-15.2">Box 15.2</span>: which kernel a call reaches</div>
+<pre class="listing"><code>// Find the number of splits that maximizes the occupancy. For example, if we have
+// batch * n_heads = 48 and we have 108 SMs, having 2 splits (efficiency = 0.89) is
+// better than having 3 splits (efficiency = 0.67). However, we also don't want too many
+// splits as that would incur more HBM reads/writes.
+// So we find the best efficiency, then find the smallest number of splits that gets 85%
+// of the best efficiency.
+inline int num_splits_heuristic(int batch_nheads_mblocks, int num_SMs, int num_n_blocks, int max_splits) {
+    // If we have enough to almost fill the SMs, then just use 1 split
+    if (batch_nheads_mblocks &gt;= 0.8f * num_SMs) { return 1; }
+// [...] the search over numbers of splits, for the smallest that fills the last wave of thread blocks nearly as well as the best; there the function ends, and what follows is from its caller, set_params_splitkv
+    // Technically kBlockM = 64 only for the splitKV kernels, not the standard kernel.
+    // In any case we don't expect seqlen_q to be larger than 64 for inference.
+    const int num_m_blocks = (max_seqlen_q + 64 - 1) / 64;
+// [...] an assignment and two declarations
+    if (p_dropout == 0.0f) {  // SplitKV is not implemented for dropout
+        if (num_splits &lt; 1) {
+            // We multiply number of SMs by 2 to hard-code the fact that we're using 128 threads per block.
+            params.num_splits = num_splits_heuristic(batch_size * num_heads * num_m_blocks, num_sm * 2, num_n_blocks, 128);
+        }</code></pre>
+<p>With no dropout, the host asks at the call whether the thread blocks will &ldquo;almost fill&rdquo; the device: the tiles of queries, taken here as 64 long, times batch times heads, against eight tenths of twice the number of multiprocessors. If not, it looks for a number of pieces to split the keys into; and where that is more than one, <strong>another kernel runs</strong>, with a second kernel to combine the pieces: Chapter&nbsp;7&rsquo;s split K, and Chapter&nbsp;10&rsquo;s, chosen by the host. That kernel was not read. The test of the first line is sufficient for the plain kernel and not necessary: below it the search may itself return one, as it must where the keys fill no more than one of the split kernel&rsquo;s tiles of 256 (lab&nbsp;15a). The source says whom it is for: &ldquo;we don&rsquo;t expect seqlen_q to be larger than 64 for inference&rdquo;: few queries against a long context, which is decoding. With dropout, which is training&rsquo;s, the question is not asked (&ldquo;SplitKV is not implemented for dropout&rdquo;), and the plain kernel runs with a tile of 64 keys and 32,768 bytes of shared memory. The plain kernel serves both workloads, training&rsquo;s forward pass and inference&rsquo;s prefill; the split kernel inference alone; the backward kernels training alone.</p>
+<p><em>What follows for the example</em> (lab&nbsp;15a, with the heuristic ported line for line, and for the number of multiprocessors the 108 of the source&rsquo;s own comment, which names no card and is no maker&rsquo;s figure): one head of one sequence of 1,024 tokens gives a product of 16 against a threshold of 172.8, and four splits; the example&rsquo;s 32 heads and batch of 16 give 8,192, and one. <em>Chapter&nbsp;8 said that one long sequence fills the device by itself. As shipped, the package does not rely on it.</em></p>
+</div>
+<h2 id="s15.2">15.2&ensp;Part Two &mdash; Forward</h2>
+<p></p>
+<p>The function is <code>compute_attn_1rowblock</code>, in <code>flash_fwd_kernel.h</code>, source lines 51 to 494. The path read is the example&rsquo;s: every template flag for a feature false, the sizes even. Of its 444 lines 295 are printed: the path the example runs, nearly whole.</p>
+<p><strong class="parahead">F1. What a thread is told (source lines 51&ndash;91, in part).</strong>&ensp;</p>
+<pre class="listing"><code>template&lt;typename Kernel_traits, bool Is_dropout, bool Is_causal, bool Is_local, bool Has_alibi, bool Is_even_MN, bool Is_even_K, bool Is_softcap, bool Return_softmax, typename Params&gt;
+inline __device__ void compute_attn_1rowblock(const Params &amp;params, const int bidb, const int bidh, const int m_block) {
+
+    using Element = typename Kernel_traits::Element;
+    using ElementAccum = typename Kernel_traits::ElementAccum;
+    using index_t = typename Kernel_traits::index_t;
+
+    // Shared memory.
+    extern __shared__ char smem_[];
+
+    // The thread index.
+    const int tidx = threadIdx.x;
+
+    constexpr int kBlockM = Kernel_traits::kBlockM;
+    constexpr int kBlockN = Kernel_traits::kBlockN;
+    constexpr int kHeadDim = Kernel_traits::kHeadDim;
+    constexpr int kNWarps = Kernel_traits::kNWarps;
+
+// [...] source lines 69 to 78: the generator of dropout's random numbers, and the saving of its state for the backward pass
+    const BlockInfo&lt;/*Varlen=*/!Is_even_MN&gt; binfo(params, bidb);
+    if (m_block * kBlockM &gt;= binfo.actual_seqlen_q) return;
+
+    const int n_block_min = !Is_local ? 0 : std::max(0, (m_block * kBlockM + binfo.actual_seqlen_k - binfo.actual_seqlen_q - params.window_size_left) / kBlockN);
+    int n_block_max = cute::ceil_div(binfo.actual_seqlen_k, kBlockN);
+    if (Is_causal || Is_local) {
+        n_block_max = std::min(n_block_max,
+                               cute::ceil_div((m_block + 1) * kBlockM + binfo.actual_seqlen_k - binfo.actual_seqlen_q + params.window_size_right, kBlockN));
+        // if (threadIdx.x == 0 &amp;&amp; blockIdx.y == 0 &amp;&amp; blockIdx.z == 0) {
+        //     printf("m_block = %d, n_block_max = %d\n", m_block, n_block_max);
+        // }
+    }</code></pre>
+<p>A thread is told three things by its caller (Reading&nbsp;F8 has where they come from): which sequence, which head, which tile of queries. The array <code>smem_</code> is Chapter&nbsp;5&rsquo;s shared memory, declared <code>__shared__</code> and here without a size. <code>tidx</code> is Chapter&nbsp;3&rsquo;s thread index. The four constants are the traits&rsquo;: a tile of 128 queries (<code>kBlockM</code>) by 128 keys (<code>kBlockN</code>), a head dimension of 64, four warps. In this source <em>block</em> means a tile, as in the papers; this volume says <em>tile</em>, and keeps <em>thread block</em> for Chapter&nbsp;3&rsquo;s. The tiles of keys to visit run from <code>n_block_min</code> to <code>n_block_max</code>; with a causal mask the upper bound falls, and <strong>tiles wholly above the diagonal are never fetched and never multiplied</strong>: 36 pairs of tiles of the example&rsquo;s 64 remain (lab&nbsp;15a). Chapter&nbsp;10 said of PyTorch&rsquo;s reference formulation that a mask &ldquo;does not shorten the work&rdquo;; in this kernel it does.</p>
+<p><strong class="parahead">F2. Where everything lives (source lines 131&ndash;167).</strong>&ensp;</p>
+<pre class="listing"><code>// [...] source lines 92 to 129: an early exit, which writes zeros where no key is visible
+    // We iterate over the blocks in reverse order. This is because the last block is the only one
+    // that needs masking when we read K and V from global memory. Moreover, iterating in reverse
+    // might save us 1 register (we just need n_block instead of both n_block and n_block_max).
+
+    const index_t row_offset_p = ((bidb * params.h + bidh) * params.seqlen_q_rounded
+        + m_block * kBlockM) * params.seqlen_k_rounded + (n_block_max - 1) * kBlockN;
+
+    Tensor mQ = make_tensor(make_gmem_ptr(reinterpret_cast&lt;Element*&gt;(params.q_ptr)
+                                          + binfo.q_offset(params.q_batch_stride, params.q_row_stride, bidb)),
+                            make_shape(binfo.actual_seqlen_q, params.h, params.d),
+                            make_stride(params.q_row_stride, params.q_head_stride, _1{}));
+    Tensor gQ = local_tile(mQ(_, bidh, _), Shape&lt;Int&lt;kBlockM&gt;, Int&lt;kHeadDim&gt;&gt;{},
+                           make_coord(m_block, 0));  // (kBlockM, kHeadDim)
+    Tensor mK = make_tensor(make_gmem_ptr(reinterpret_cast&lt;Element*&gt;(params.k_ptr)
+                                          + binfo.k_offset(params.k_batch_stride, params.k_row_stride, bidb)),
+                            make_shape(binfo.actual_seqlen_k, params.h_k, params.d),
+                            make_stride(params.k_row_stride, params.k_head_stride, _1{}));
+    Tensor gK = local_tile(mK(_, bidh / params.h_h_k_ratio, _), Shape&lt;Int&lt;kBlockN&gt;, Int&lt;kHeadDim&gt;&gt;{},
+                           make_coord(_, 0));  // (kBlockN, kHeadDim, nblocksN)
+    Tensor mV = make_tensor(make_gmem_ptr(reinterpret_cast&lt;Element*&gt;(params.v_ptr)
+                                          + binfo.k_offset(params.v_batch_stride, params.v_row_stride, bidb)),
+                            make_shape(binfo.actual_seqlen_k, params.h_k, params.d),
+                            make_stride(params.v_row_stride, params.v_head_stride, _1{}));
+    Tensor gV = local_tile(mV(_, bidh / params.h_h_k_ratio, _), Shape&lt;Int&lt;kBlockN&gt;, Int&lt;kHeadDim&gt;&gt;{},
+                           make_coord(_, 0));  // (kBlockN, kHeadDim, nblocksN)
+    Tensor gP = make_tensor(make_gmem_ptr(reinterpret_cast&lt;Element *&gt;(params.p_ptr) + row_offset_p),
+                            Shape&lt;Int&lt;kBlockM&gt;, Int&lt;kBlockN&gt;&gt;{},
+                            make_stride(params.seqlen_k_rounded, _1{}));
+
+    Tensor sQ = make_tensor(make_smem_ptr(reinterpret_cast&lt;Element *&gt;(smem_)),
+                            typename Kernel_traits::SmemLayoutQ{});
+    // Careful we're using the same smem for sQ and sK | sV if Share_Q_K_smem;
+    Tensor sK = make_tensor(sQ.data() + (Kernel_traits::Share_Q_K_smem ? 0 : size(sQ)),
+                            typename Kernel_traits::SmemLayoutKV{});
+    Tensor sV = make_tensor(sK.data() + size(sK), typename Kernel_traits::SmemLayoutKV{});
+    Tensor sVt = make_tensor(sV.data(), typename Kernel_traits::SmemLayoutVtransposed{});
+    Tensor sVtNoSwizzle = make_tensor(sV.data().get(), typename Kernel_traits::SmemLayoutVtransposedNoSwizzle{});</code></pre>
+<p>The comment gives the order: the tiles of keys are visited <em>last to first</em>, so that only the first visit can meet a ragged end. Then Chapter&nbsp;5 in thirteen statements. <code>mQ</code>, <code>mK</code>, <code>mV</code> are the three inputs in <strong>global memory</strong>, each built from a pointer, a shape and strides: Chapter&nbsp;12&rsquo;s layout, a shape and a stride. <code>gQ</code> is this thread block&rsquo;s tile of queries; <code>gK</code> and <code>gV</code> keep one mode more, the tile number, to be chosen at each load. (<code>gP</code> is for the weights, written out only on request; <code>h_h_k_ratio</code> is Chapter&nbsp;10&rsquo;s grouped-query attention.) <code>sQ</code>, <code>sK</code>, <code>sV</code> are carved out of <strong>shared memory</strong> by pointer arithmetic, one after another: a tile each. <code>sVt</code> is the same bytes as <code>sV</code> under a second, transposed layout: one array, two views.</p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Thing</th><th>Where</th><th>Size, for the example</th></tr></thead><tbody><tr><td><code>gQ</code>: the tile of queries</td><td>global memory, half</td><td>$128 \times 64 \times 2 = 16{,}384$ bytes</td></tr><tr><td><code>gK</code>, <code>gV</code>: the head&rsquo;s keys and values</td><td>global memory, half</td><td>eight tiles of 16,384 bytes each</td></tr><tr><td><code>sQ</code>, <code>sK</code>, <code>sV</code></td><td>shared memory</td><td>$3 \times 16{,}384 = 49{,}152$ bytes</td></tr><tr><td><code>acc_s</code>: a tile of scores, then of weights</td><td>registers, single</td><td>128 numbers a thread</td></tr><tr><td><code>acc_o</code>: the partial output</td><td>registers, single</td><td>64 numbers a thread</td></tr><tr><td>the row maximum and row sum</td><td>registers, single</td><td>4 and 4 a thread</td></tr><tr><td><code>sO</code>: the output tile, staged</td><td>shared memory, the bytes that held <code>sQ</code></td><td>16,384 bytes</td></tr><tr><td>the output; the log-sum-exp</td><td>global memory; half, single</td><td>16,384 bytes; $128 \times 4 = 512$ bytes</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-15.2">Exhibit 15.2</span>.</strong> The forward kernel&rsquo;s cast, and where each thing lives (lab&nbsp;15a for the sums). Shared memory is $49{,}152$ bytes, exactly 48&nbsp;KiB: exactly the size at which the launch of Box&nbsp;<a class="xref" href="#box-15.1">15.1</a> must ask leave. The three things Chapter&nbsp;8 said a query carries from tile to tile, a maximum, a sum and a partial output, are the last two rows of registers, and they do not leave the registers until the epilogue. With dropout the tile of keys is 64 and shared memory 32,768 bytes.</p>
+<p><strong class="parahead">F3. Who does what: the partitions (source lines 169&ndash;205).</strong>&ensp;</p>
+<pre class="listing"><code>    typename Kernel_traits::GmemTiledCopyQKV gmem_tiled_copy_QKV;
+    auto gmem_thr_copy_QKV = gmem_tiled_copy_QKV.get_thread_slice(tidx);
+
+    Tensor tQgQ = gmem_thr_copy_QKV.partition_S(gQ);
+    Tensor tQsQ = gmem_thr_copy_QKV.partition_D(sQ);
+    Tensor tKgK = gmem_thr_copy_QKV.partition_S(gK);  // (KCPY, KCPY_N, KCPY_K, nblocksN)
+    Tensor tKsK = gmem_thr_copy_QKV.partition_D(sK);
+    Tensor tVgV = gmem_thr_copy_QKV.partition_S(gV);  // (VCPY, VCPY_N, VCPY_K, nblocksN)
+    Tensor tVsV = gmem_thr_copy_QKV.partition_D(sV);
+
+    typename Kernel_traits::TiledMma tiled_mma;
+    auto thr_mma = tiled_mma.get_thread_slice(tidx);
+    Tensor tSrQ  = thr_mma.partition_fragment_A(sQ);                           // (MMA,MMA_M,MMA_K)
+    Tensor tSrK  = thr_mma.partition_fragment_B(sK);                           // (MMA,MMA_N,MMA_K)
+    Tensor tOrVt  = thr_mma.partition_fragment_B(sVtNoSwizzle);                // (MMA, MMA_K,MMA_N)
+
+    Tensor tSgS  = thr_mma.partition_C(gP);
+
+    Tensor acc_o = partition_fragment_C(tiled_mma, Shape&lt;Int&lt;kBlockM&gt;, Int&lt;kHeadDim&gt;&gt;{});  // MMA, MMA_M, MMA_K
+
+    //
+    // Copy Atom retiling
+    //
+
+    auto smem_tiled_copy_Q = make_tiled_copy_A(typename Kernel_traits::SmemCopyAtom{}, tiled_mma);
+    auto smem_thr_copy_Q = smem_tiled_copy_Q.get_thread_slice(tidx);
+    // if (cute::thread0()) {smem_thr_copy_Q.print_all();}
+    Tensor tSsQ = smem_thr_copy_Q.partition_S(sQ);
+    // if (cute::thread0()) {print(tSsQ.layout()); printf("\n");}
+
+    auto smem_tiled_copy_K = make_tiled_copy_B(typename Kernel_traits::SmemCopyAtom{}, tiled_mma);
+    auto smem_thr_copy_K = smem_tiled_copy_K.get_thread_slice(tidx);
+    Tensor tSsK = smem_thr_copy_K.partition_S(sK);
+
+    auto smem_tiled_copy_V = make_tiled_copy_B(typename Kernel_traits::SmemCopyAtomTransposed{}, tiled_mma);
+    auto smem_thr_copy_V = smem_tiled_copy_V.get_thread_slice(tidx);
+    Tensor tOsVt = smem_thr_copy_V.partition_S(sVt);</code></pre>
+<p>No instruction here moves a byte. These lines say, for each thread, which elements of each tensor are its own. A <em>tiled copy</em> is a pattern for copying by many threads at once; <code>get_thread_slice(tidx)</code>, on this volume&rsquo;s reading of its name, takes this thread&rsquo;s part of the pattern; <code>partition_S</code> and <code>partition_D</code> apply it to a source and a destination. The names follow CuTe&rsquo;s rule, in its tutorial&rsquo;s words &ldquo;Partitioning pattern <code>tA</code> applied to tensor <code>sA</code>&rdquo;: <code>tQgQ</code> is the copy&rsquo;s pattern on Q in global memory, <code>tSrQ</code> the multiplier&rsquo;s pattern on Q in registers. <code>tiled_mma</code> is the multiplier: Chapter&nbsp;7&rsquo;s tensor cores, driven a warp at a time, arranged by the traits (Reading&nbsp;T1) so that, on this volume&rsquo;s reading of them and of the mask&rsquo;s arithmetic, <strong>each of the four warps takes a quarter of the tile&rsquo;s queries against all of its keys</strong>: Chapter&nbsp;8&rsquo;s third change, in one line of a traits file. <code>acc_o</code> is Chapter&nbsp;7&rsquo;s fragment of accumulators. This is Chapter&nbsp;12&rsquo;s sentence made flesh: CuTe &ldquo;keeps the thread, and takes away its arithmetic&rdquo;. Most of these calls were named by no chapter and are defined on no page read (Exhibit&nbsp;<a class="xref" href="#exh-15.5">15.5</a>).</p>
+<p><strong class="parahead">F4. Before the loop (source lines 247&ndash;285, in part).</strong>&ensp;</p>
+<pre class="listing"><code>// [...] source lines 207 to 245: tensors that tell a thread which row and column it holds, so that loads beyond a ragged end can be skipped
+    // Prologue
+
+    // We don't need to clear the sQ smem tiles since we'll only write out the valid outputs
+    FLASH_NAMESPACE::copy&lt;Is_even_MN, Is_even_K&gt;(gmem_tiled_copy_QKV, tQgQ, tQsQ, tQcQ, tQpQ,
+                                       binfo.actual_seqlen_q - m_block * kBlockM);
+    if (Kernel_traits::Is_Q_in_regs) { cute::cp_async_fence(); }
+// [...] source lines 254 to 265: debugging, and a branch for traits that share one buffer between Q and K
+    int n_block = n_block_max - 1;
+    // We don't need to clear the sK smem tiles since we'll mask out the scores anyway.
+    FLASH_NAMESPACE::copy&lt;Is_even_MN, Is_even_K&gt;(gmem_tiled_copy_QKV, tKgK(_, _, _, n_block), tKsK, tKVcKV, tKVpKV,
+                                       binfo.actual_seqlen_k - n_block * kBlockN);
+    cute::cp_async_fence();
+// [...] source lines 272 to 281: a branch for traits that keep Q in registers
+    clear(acc_o);
+
+    FLASH_NAMESPACE::Softmax&lt;2 * size&lt;1&gt;(acc_o)&gt; softmax;</code></pre>
+<p><strong>The first loads, and they do not wait.</strong> <code>copy</code> here is the file&rsquo;s own loop (Reading&nbsp;G2) over a copy whose instruction, by the traits, is an <em>asynchronous</em> copy from global to shared memory: the thread issues it and goes on. <code>cp_async_fence</code> closes a group of such copies, in CuTe&rsquo;s comment &ldquo;Establishes an ordering w.r.t previously issued cp.async instructions. Does not block.&rdquo; So the tile of queries and the last tile of keys are on their way, and nobody has waited. Each thread asks for 16 bytes at a time, eight threads side by side along a row of 64 numbers: Chapter&nbsp;5&rsquo;s coalescing, arranged by a layout. <code>clear(acc_o)</code> sets the partial output to zero. <em>No chapter taught an asynchronous copy on the device before the H100&rsquo;s generation</em>; Chapter&nbsp;8 left the listener thinking it arrived there (Exhibit&nbsp;<a class="xref" href="#exh-15.6">15.6</a>).</p>
+<p><strong class="parahead">F5. The first tile visited, which is the last of the keys (source lines 290&ndash;375).</strong>&ensp;</p>
+<pre class="listing"><code>    // For performance reason, we separate out two kinds of iterations:
+    // those that need masking on S, and those that don't.
+    // We need masking on S for the very last block when K and V has length not multiple of kBlockN.
+    // We also need masking on S if it's causal, for the last ceil_div(kBlockM, kBlockN) blocks.
+    // We will have at least 1 "masking" iteration.
+
+    // If not even_N, then seqlen_k might end in the middle of a block. In that case we need to
+    // mask 2 blocks (e.g. when kBlockM == kBlockN), not just 1.
+    constexpr int n_masking_steps = (!Is_causal &amp;&amp; !Is_local)
+        ? 1
+        : ((Is_even_MN &amp;&amp; Is_causal) ? cute::ceil_div(kBlockM, kBlockN) : cute::ceil_div(kBlockM, kBlockN) + 1);
+    #pragma unroll
+    for (int masking_step = 0; masking_step &lt; n_masking_steps; ++masking_step, --n_block) {
+        Tensor acc_s = partition_fragment_C(tiled_mma, Shape&lt;Int&lt;kBlockM&gt;, Int&lt;kBlockN&gt;&gt;{});  // (MMA=4, MMA_M, MMA_N)
+        clear(acc_s);
+        FLASH_NAMESPACE::cp_async_wait&lt;0&gt;();
+        __syncthreads();
+
+        // Advance gV
+        if (masking_step &gt; 0) {
+            FLASH_NAMESPACE::copy&lt;/*Is_even_MN=*/true, Is_even_K&gt;(gmem_tiled_copy_QKV, tVgV(_, _, _, n_block), tVsV, tKVcKV, tKVpKV);
+        } else {
+            // Clear the smem tiles to account for predicated off loads
+            FLASH_NAMESPACE::copy&lt;Is_even_MN, Is_even_K, /*Clear_OOB_MN=*/true&gt;(
+                gmem_tiled_copy_QKV, tVgV(_, _, _, n_block), tVsV, tKVcKV, tKVpKV, binfo.actual_seqlen_k - n_block * kBlockN
+            );
+        }
+        cute::cp_async_fence();
+
+        FLASH_NAMESPACE::gemm&lt;/*A_in_regs=*/Kernel_traits::Is_Q_in_regs&gt;(
+            acc_s, tSrQ, tSrK, tSsQ, tSsK, tiled_mma, smem_tiled_copy_Q, smem_tiled_copy_K,
+            smem_thr_copy_Q, smem_thr_copy_K
+        );
+        // if (cute::thread0()) { print(acc_s); }
+        if constexpr (Is_softcap){
+            FLASH_NAMESPACE::apply_softcap(acc_s, params.softcap);
+        }
+
+        mask.template apply_mask&lt;Is_causal, Is_even_MN&gt;(
+            acc_s, n_block * kBlockN, m_block * kBlockM + (tidx / 32) * 16 + (tidx % 32) / 4, kNWarps * 16
+        );
+
+        FLASH_NAMESPACE::cp_async_wait&lt;0&gt;();
+        __syncthreads();
+        if (n_block &gt; n_block_min) {
+            FLASH_NAMESPACE::copy&lt;/*Is_even_MN=*/true, Is_even_K&gt;(gmem_tiled_copy_QKV, tKgK(_, _, _, n_block - 1), tKsK, tKVcKV, tKVpKV);
+            // This cp_async_fence needs to be in the if block, otherwise the synchronization
+            // isn't right and we get race conditions.
+            cute::cp_async_fence();
+        }
+
+        // TODO: when we have key_padding_mask we'll need to Check_inf
+        masking_step == 0
+            ? softmax.template softmax_rescale_o&lt;/*Is_first=*/true,  /*Check_inf=*/Is_causal || Is_local&gt;(acc_s, acc_o, params.scale_softmax_log2)
+            : softmax.template softmax_rescale_o&lt;/*Is_first=*/false, /*Check_inf=*/Is_causal || Is_local&gt;(acc_s, acc_o, params.scale_softmax_log2);
+
+        // Convert acc_s from fp32 to fp16/bf16
+        Tensor rP = FLASH_NAMESPACE::convert_type&lt;Element&gt;(acc_s);
+        int block_row_idx = m_block * (kBlockM / 16) + tidx / 32;
+        int block_col_idx = n_block * (kBlockN / 32);
+// [...] source lines 350 to 361: the weights written out on request; dropout
+        // Reshape rP from (MMA=4, MMA_M, MMA_N) to ((4, 2), MMA_M, MMA_N / 2)
+        // if using m16n8k16 or (4, MMA_M, MMA_N) if using m16n8k8.
+        Tensor tOrP = make_tensor(rP.data(), FLASH_NAMESPACE::convert_layout_acc_Aregs&lt;typename Kernel_traits::TiledMma&gt;(rP.layout()));
+        // if (cute::thread0()) { print(tOrP); }
+        FLASH_NAMESPACE::gemm_rs(acc_o, tOrP, tOrVt, tOsVt, tiled_mma, smem_tiled_copy_V, smem_thr_copy_V);
+        // if (cute::thread0()) { print(scores); }
+
+        // This check is at the end of the loop since we always have at least 1 iteration
+        if (n_masking_steps &gt; 1 &amp;&amp; n_block &lt;= n_block_min) {
+            --n_block;
+            break;
+        }
+    }</code></pre>
+<p>This is the loop&rsquo;s body, once, for the last tile of keys. Read it in order.</p>
+<div class="box tracebox"><div class="boxtitle">Trace — <span id="box-15.3">Box 15.3</span>: one tile of keys, in the order the source does it</div>
+<ol>
+<li>
+<p><code>cp_async_wait</code>, then <code>__syncthreads()</code>: wait for the copies committed so far (Q, and this tile of K), then Chapter&nbsp;5&rsquo;s barrier, so that every thread sees them.</p>
+<li>
+<p><strong>Issue the load of this tile of V</strong>, and close the group. Not waited for.</p>
+<li>
+<p><strong>The first multiplication</strong>, <code>gemm</code>: the scores, $S = QK^{T}$, on the tensor cores, into <code>acc_s</code> (Reading&nbsp;G1).</p>
+<li>
+<p>The mask (nothing, on this path).</p>
+<li>
+<p>Wait, and the barrier: V has arrived, and every thread has done with K.</p>
+<li>
+<p><strong>Issue the load of the next tile of K</strong>, over the one just used.</p>
+<li>
+<p><strong>The online softmax</strong>, in registers: <code>softmax_rescale_o</code> (Reading&nbsp;S2).</p>
+<li>
+<p>The weights converted from single precision to half, in registers.</p>
+<li>
+<p><strong>The second multiplication</strong>, <code>gemm_rs</code>: the output gains $PV$, the weights already in registers, V from shared memory.</p>
+</li></ol>
+<p><em>The fetch of V rides under the first multiplication; the fetch of the next K rides under the softmax and the second multiplication.</em> Two barriers a tile. One buffer for K and one for V: the pipelining is by starting the copy early, and nothing is kept twice.</p>
+</div>
+<p>Five earlier chapters are in those nine steps. The barrier is Chapter&nbsp;5&rsquo;s and its reason Chapter&nbsp;7&rsquo;s hazards. The comment in the source is about the line after it: the closing of a group of copies must stand inside the <code>if</code>, &ldquo;otherwise the synchronization isn&rsquo;t right and we get race conditions&rdquo;, which is Chapter&nbsp;6&rsquo;s data race met in the bookkeeping of an asynchronous copy. The two multiplications are Chapter&nbsp;7&rsquo;s, and they are <em>two calls</em>. Between them the scores become weights without leaving the registers (the weights go from the registers straight to the tensor cores; only the next tile of keys is on its way into shared memory): Chapter&nbsp;6&rsquo;s fusion, and Chapter&nbsp;8&rsquo;s &ldquo;there is no need for communication between warps&rdquo;. The conversion to half is Chapter&nbsp;11: operands in sixteen bits, sums in thirty-two. And starting a load before the arithmetic that hides it is Chapter&nbsp;7&rsquo;s software pipelining. What Chapter&nbsp;8 said of this kernel, after its successor&rsquo;s authors, was &ldquo;load a tile, wait at the barrier, multiply, do the softmax, load the next&rdquo;. That is not the order above. What stands of it: every thread takes its turn at everything, and the multiplication itself is synchronous.</p>
+<p><strong class="parahead">F6. Every later tile of keys (source lines 377&ndash;429).</strong>&ensp;</p>
+<pre class="listing"><code>    // These are the iterations where we don't need masking on S
+    for (; n_block &gt;= n_block_min; --n_block) {
+        Tensor acc_s = partition_fragment_C(tiled_mma, Shape&lt;Int&lt;kBlockM&gt;, Int&lt;kBlockN&gt;&gt;{});  // (MMA=4, MMA_M, MMA_N)
+        clear(acc_s);
+        FLASH_NAMESPACE::cp_async_wait&lt;0&gt;();
+        __syncthreads();
+        FLASH_NAMESPACE::copy&lt;/*Is_even_MN=*/true, Is_even_K&gt;(gmem_tiled_copy_QKV, tVgV(_, _, _, n_block), tVsV, tKVcKV, tKVpKV);
+        cute::cp_async_fence();
+
+        FLASH_NAMESPACE::gemm&lt;/*A_in_regs=*/Kernel_traits::Is_Q_in_regs&gt;(
+            acc_s, tSrQ, tSrK, tSsQ, tSsK, tiled_mma, smem_tiled_copy_Q, smem_tiled_copy_K,
+            smem_thr_copy_Q, smem_thr_copy_K
+        );
+        if constexpr (Is_softcap){
+            FLASH_NAMESPACE::apply_softcap(acc_s, params.softcap);
+        }
+
+        FLASH_NAMESPACE::cp_async_wait&lt;0&gt;();
+        __syncthreads();
+        if (n_block &gt; n_block_min) {
+            FLASH_NAMESPACE::copy&lt;/*Is_even_MN=*/true, Is_even_K&gt;(gmem_tiled_copy_QKV, tKgK(_, _, _, n_block - 1), tKsK, tKVcKV, tKVpKV);
+            // This cp_async_fence needs to be in the if block, otherwise the synchronization
+            // isn't right and we get race conditions.
+            cute::cp_async_fence();
+        }
+
+        mask.template apply_mask&lt;/*Causal_mask=*/false&gt;(
+            acc_s, n_block * kBlockN, m_block * kBlockM + (tidx / 32) * 16 + (tidx % 32) / 4, kNWarps * 16
+        );
+
+        softmax.template softmax_rescale_o&lt;/*Is_first=*/false, /*Check_inf=*/Is_local&gt;(acc_s, acc_o, params.scale_softmax_log2);
+
+        Tensor rP = FLASH_NAMESPACE::convert_type&lt;Element&gt;(acc_s);
+        int block_row_idx = m_block * (kBlockM / 16) + tidx / 32;
+        int block_col_idx = n_block * (kBlockN / 32);
+// [...] source lines 412 to 423: the weights written out on request; dropout
+        // Reshape rP from (MMA=4, MMA_M, MMA_N) to ((4, 2), MMA_M, MMA_N / 2)
+        // if using m16n8k16 or (4, MMA_M, MMA_N) if using m16n8k8.
+        Tensor tOrP = make_tensor(rP.data(), FLASH_NAMESPACE::convert_layout_acc_Aregs&lt;typename Kernel_traits::TiledMma&gt;(rP.layout()));
+        FLASH_NAMESPACE::gemm_rs(acc_o, tOrP, tOrVt, tOsVt, tiled_mma, smem_tiled_copy_V, smem_thr_copy_V);
+    }</code></pre>
+<p>The same nine steps with one moved (the mask, nothing on this path, now follows the second wait), and with the first tile&rsquo;s special cases gone: the softmax is called with <code>Is_first</code> false, so it now rescales (Reading&nbsp;S2). For the example this loop runs seven times.</p>
+<p><strong class="parahead">F7. The epilogue (source lines 431&ndash;494).</strong>&ensp;</p>
+<pre class="listing"><code>    // Epilogue
+
+    Tensor lse = softmax.template normalize_softmax_lse&lt;Is_dropout&gt;(acc_o, params.scale_softmax, params.rp_dropout);
+
+    // Convert acc_o from fp32 to fp16/bf16
+    Tensor rO = FLASH_NAMESPACE::convert_type&lt;Element&gt;(acc_o);
+    Tensor sO = make_tensor(sQ.data(), typename Kernel_traits::SmemLayoutO{});    // (SMEM_M,SMEM_N)
+    // Partition sO to match the accumulator partitioning
+    auto smem_tiled_copy_O = make_tiled_copy_C(typename Kernel_traits::SmemCopyAtomO{}, tiled_mma);
+    auto smem_thr_copy_O = smem_tiled_copy_O.get_thread_slice(tidx);
+    Tensor taccOrO = smem_thr_copy_O.retile_S(rO);        // ((Atom,AtomNum), MMA_M, MMA_N)
+    Tensor taccOsO = smem_thr_copy_O.partition_D(sO);     // ((Atom,AtomNum),PIPE_M,PIPE_N)
+
+    // sO has the same size as sQ, so we don't need to sync here.
+    if (Kernel_traits::Share_Q_K_smem) { __syncthreads(); }
+
+    cute::copy(smem_tiled_copy_O, taccOrO, taccOsO);
+
+    Tensor mO = make_tensor(make_gmem_ptr(reinterpret_cast&lt;Element*&gt;(params.o_ptr)
+                                          + binfo.q_offset(params.o_batch_stride, params.o_row_stride, bidb)),
+                            make_shape(binfo.actual_seqlen_q, params.h, params.d),
+                            make_stride(params.o_row_stride, params.o_head_stride, _1{}));
+    Tensor gO = local_tile(mO(_, bidh, _), Shape&lt;Int&lt;kBlockM&gt;, Int&lt;kHeadDim&gt;&gt;{},
+                           make_coord(m_block, 0));  // (kBlockM, kHeadDim)
+    Tensor gLSE = get_lse_tile&lt;ElementAccum, Params, kBlockM, Is_even_MN&gt;(params, bidb, bidh, m_block, binfo);
+
+    typename Kernel_traits::GmemTiledCopyO gmem_tiled_copy_O;
+    auto gmem_thr_copy_O = gmem_tiled_copy_O.get_thread_slice(tidx);
+    Tensor tOsO = gmem_thr_copy_O.partition_S(sO);        // ((Atom,AtomNum),ATOM_M,ATOM_N)
+    Tensor tOgO = gmem_thr_copy_O.partition_D(gO);
+
+    __syncthreads();
+
+    Tensor tOrO = make_tensor&lt;Element&gt;(shape(tOgO));
+    cute::copy(gmem_tiled_copy_O, tOsO, tOrO);
+
+    Tensor caccO = make_identity_tensor(Shape&lt;Int&lt;kBlockM&gt;, Int&lt;kHeadDim&gt;&gt;{});    // (BLK_M,BLK_K) -&gt; (blk_m,blk_k)
+    Tensor taccOcO = thr_mma.partition_C(caccO);                           // (MMA,MMA_M,MMA_K)
+    static_assert(decltype(size&lt;0&gt;(taccOcO))::value == 4);
+    // Convert to ((2, 2), MMA_M, MMA_K) then take only the row indices.
+    Tensor taccOcO_row = logical_divide(taccOcO, Shape&lt;_2&gt;{})(make_coord(0, _), _, 0);
+    CUTE_STATIC_ASSERT_V(size(lse) == size(taccOcO_row));                     // MMA_M
+    if (get&lt;1&gt;(taccOcO_row(0)) == 0) {
+        #pragma unroll
+        for (int mi = 0; mi &lt; size(lse); ++mi) {
+            const int row = get&lt;0&gt;(taccOcO_row(mi));
+            if (row &lt; binfo.actual_seqlen_q - m_block * kBlockM) { gLSE(row) = lse(mi); }
+        }
+    }
+
+    // Construct identity layout for sO
+    Tensor cO = make_identity_tensor(make_shape(size&lt;0&gt;(sO), size&lt;1&gt;(sO)));    // (BLK_M,BLK_K) -&gt; (blk_m,blk_k)
+    // Repeat the partitioning with identity layouts
+    Tensor tOcO = gmem_thr_copy_O.partition_D(cO);                           // (ACPY,ACPY_M,ACPY_K) -&gt; (blk_m,blk_k)
+    Tensor tOpO = make_tensor&lt;bool&gt;(make_shape(size&lt;2&gt;(tOgO)));
+    if (!Is_even_K) {
+        #pragma unroll
+        for (int k = 0; k &lt; size(tOpO); ++k) { tOpO(k) = get&lt;1&gt;(tOcO(0, 0, k)) &lt; params.d; }
+    }
+    // Clear_OOB_K must be false since we don't want to write zeros to gmem
+    FLASH_NAMESPACE::copy&lt;Is_even_MN, Is_even_K, /*Clear_OOB_MN=*/false, /*Clear_OOB_K=*/false&gt;(
+        gmem_tiled_copy_O, tOrO, tOgO, tOcO, tOpO, binfo.actual_seqlen_q - m_block * kBlockM
+    );
+}</code></pre>
+<p><em>Epilogue</em> is the source&rsquo;s word, and Chapter&nbsp;7&rsquo;s. In order: the one division a row, and the log-sum-exp (<code>normalize_softmax_lse</code>, Reading&nbsp;S2); the output converted to half; the output tile written <em>from registers to shared memory</em>, into the bytes that held Q (&ldquo;sO has the same size as sQ, so we don&rsquo;t need to sync here&rdquo;); a barrier; the tile read back from shared memory in the arrangement of the copy to global memory, eight threads along a row; <strong>the log-sum-exp written</strong>, one number a row, by the one thread of each four that holds column zero; and <strong>the output written</strong>, by plain stores of 16 bytes. That is the last write. It is Chapter&nbsp;7&rsquo;s epilogue to the letter: the accumulators are not arranged as global memory wants them, so the threads &ldquo;exchange data through shared memory then cooperatively access global memory&rdquo;. The <code>static_assert</code> on the number 4, and the test for column zero, are the kernel asking <em>which thread holds which element</em>, here from a tensor of coordinates partitioned as the data is, and in the loop from the lane&rsquo;s number where the mask is applied: Chapter&nbsp;7 said a kernel never asks. This one must (Exhibit&nbsp;<a class="xref" href="#exh-15.6">15.6</a>). The log-sum-exp is the maximum <em>times the scale</em> plus the logarithm of the sum: the maximum carried is of the unscaled scores.</p>
+<p><strong class="parahead">F8. The wrapper (the end of the file&rsquo;s forward part).</strong>&ensp;</p>
+<pre class="listing"><code>template&lt;typename Kernel_traits, bool Is_dropout, bool Is_causal, bool Is_local, bool Has_alibi, bool Is_even_MN, bool Is_even_K, bool Is_softcap, bool Return_softmax, typename Params&gt;
+inline __device__ void compute_attn(const Params &amp;params) {
+    const int m_block = blockIdx.x;
+    // The block index for the batch.
+    const int bidb = blockIdx.y;
+    // The block index for the head.
+    const int bidh = blockIdx.z;
+
+    // We want the fwd and bwd to generate the same dropout pattern (RNG), without restricting
+    // them to have the same number of threads or have to traverse the attention matrix
+    // in the same order.
+    // In the Philox RNG, we use the offset to store the batch, head, and the lane id
+    // (within a warp). We use the subsequence to store the location of the 16 x 32 blocks within
+    // the attention matrix. This way, as long as we have the batch, head, and the location of
+    // the 16 x 32 block within the attention matrix, we can generate the exact same dropout pattern.
+
+    FLASH_NAMESPACE::compute_attn_1rowblock&lt;Kernel_traits, Is_dropout, Is_causal, Is_local, Has_alibi, Is_even_MN, Is_even_K, Is_softcap, Return_softmax&gt;(params, bidb, bidh, m_block);
+}</code></pre>
+<p>Chapter&nbsp;3&rsquo;s four things a thread is told, and one of them used here in all three of its dimensions: the block index is the tile, the sequence and the head. (The thread index was Reading&nbsp;F1&rsquo;s <code>tidx</code>; the backward wrapper, Reading&nbsp;B8, uses the grid dimensions as well.) The comment is about dropout and is Chapter&nbsp;9&rsquo;s rule for a recomputed segment, kept by construction: the random numbers are a function of position, so the backward pass can draw the same ones in another order.</p>
+<p><strong class="parahead">T1. The traits (<code>kernel_traits.h</code>).</strong>&ensp;</p>
+<pre class="listing"><code>    static constexpr bool Share_Q_K_smem = Share_Q_K_smem_;
+    static constexpr bool Is_Q_in_regs = Is_Q_in_regs_ || Share_Q_K_smem;
+
+    // The number of threads.
+    static constexpr int kNWarps = kNWarps_;
+    static constexpr int kNThreads = kNWarps * 32;
+
+    static constexpr int kBlockM = kBlockM_;
+    static constexpr int kBlockN = kBlockN_;
+    static constexpr int kHeadDim = kHeadDim_;
+    static_assert(kHeadDim % 32 == 0);
+    static constexpr int kBlockKSmem = kHeadDim % 64 == 0 ? 64 : 32;
+    static constexpr int kBlockKGmem = kHeadDim % 128 == 0 ? 128 : (kHeadDim % 64 == 0 ? 64 : 32);
+    static constexpr int kSwizzle = kBlockKSmem == 32 ? 2 : 3;
+
+    using TiledMma = TiledMMA&lt;
+        typename Base::MMA_Atom_Arch,
+        Layout&lt;Shape&lt;Int&lt;kNWarps&gt;,_1,_1&gt;&gt;,  // 4x1x1 or 8x1x1 thread group
+        Tile&lt;Int&lt;16 * kNWarps&gt;, _16, _16&gt;&gt;;
+// [...] the layouts of the three tiles in shared memory, each a swizzled layout
+    static constexpr int kSmemQSize = size(SmemLayoutQ{}) * sizeof(Element);
+    static constexpr int kSmemKVSize = size(SmemLayoutKV{}) * 2 * sizeof(Element);
+    static constexpr int kSmemSize = Share_Q_K_smem ? std::max(kSmemQSize, kSmemKVSize) : kSmemQSize + kSmemKVSize;
+
+    static constexpr int kGmemElemsPerLoad = sizeof(cute::uint128_t) / sizeof(Element);
+    static_assert(kHeadDim % kGmemElemsPerLoad == 0, "kHeadDim must be a multiple of kGmemElemsPerLoad");
+    // Using kBlockKSmem here is 6-10% faster than kBlockKGmem for d=128 because of bank conflicts.
+    // For example, for d=128, smem is split into 2 "pages", each page takes care of columns
+    // 0-63 and 64-127. If we have 16 threads per row for gmem read, when we write to smem,
+    // thread 0 - 7 will write to the first page and thread 8 - 15 will write to the second page,
+    // to the same banks.
+    static constexpr int kGmemThreadsPerRow = kBlockKSmem / kGmemElemsPerLoad;
+    static_assert(kNThreads % kGmemThreadsPerRow == 0, "kNThreads must be a multiple of kGmemThreadsPerRow");
+    using GmemLayoutAtom = Layout&lt;Shape &lt;Int&lt;kNThreads / kGmemThreadsPerRow&gt;, Int&lt;kGmemThreadsPerRow&gt;&gt;,
+                                  Stride&lt;Int&lt;kGmemThreadsPerRow&gt;, _1&gt;&gt;;
+
+    // We use CACHEGLOBAL instead of CACHEALWAYS for both Q and K/V, since we won't be reading
+    // from the same address by the same threadblock. This is slightly faster.
+    using Gmem_copy_struct = std::conditional_t&lt;
+        Has_cp_async,
+        SM80_CP_ASYNC_CACHEGLOBAL&lt;cute::uint128_t&gt;,
+        AutoVectorizingCopyWithAssumedAlignment&lt;128&gt;
+    &gt;;
+    using GmemTiledCopyQKV = decltype(
+        make_tiled_copy(Copy_Atom&lt;Gmem_copy_struct, Element&gt;{},
+                        GmemLayoutAtom{},
+                        Layout&lt;Shape&lt;_1, _8&gt;&gt;{}));  // Val layout, 8 vals per read
+    using GmemTiledCopyO = decltype(
+        make_tiled_copy(Copy_Atom&lt;AutoVectorizingCopyWithAssumedAlignment&lt;128&gt;, Element&gt;{},
+                        GmemLayoutAtom{},
+                        Layout&lt;Shape&lt;_1, _8&gt;&gt;{}));  // Val layout, 8 vals per store</code></pre>
+<p>The numbers behind the readings above. <code>kNThreads</code> is warps times thirty-two: Chapter&nbsp;3. <code>TiledMma</code> lays the warps &ldquo;4x1x1&rdquo;, along the queries. The sizes of shared memory are sums of products, and for the example they come to 16,384 and 32,768. The comment on <code>kGmemThreadsPerRow</code>, the number of threads to a row in the copy from global memory, gives a reason in Chapter&nbsp;5&rsquo;s words: &ldquo;because of bank conflicts&rdquo;. (It speaks of a head dimension of 128; at 64 the two candidates are the same number.) The layouts left out are <em>swizzled</em>: what a swizzle does to an address, and what it is for, was read at no page, and no comment in the source says. The struct&rsquo;s name says what the copy is, a copy by <code>cp.async</code>; its comments say why this variant, and &ldquo;8 vals per read&rdquo;.</p>
+<p><strong class="parahead">S1. The reductions (<code>softmax.h</code>; <code>utils.h</code>).</strong>&ensp;</p>
+<pre class="listing"><code>template&lt;typename Engine0, typename Layout0, typename Engine1, typename Layout1, typename Operator&gt;
+__device__ __forceinline__ void quad_allreduce_(Tensor&lt;Engine0, Layout0&gt; &amp;dst, Tensor&lt;Engine1, Layout1&gt; &amp;src, Operator &amp;op) {
+    CUTE_STATIC_ASSERT_V(size(dst) == size(src));
+    #pragma unroll
+    for (int i = 0; i &lt; size(dst); i++){
+        dst(i) = Allreduce&lt;4&gt;::run(src(i), op);
+    }
+}
+
+template&lt;bool zero_init=true, typename Engine0, typename Layout0, typename Engine1, typename Layout1, typename Operator&gt;
+__device__ __forceinline__ void reduce_(Tensor&lt;Engine0, Layout0&gt; const&amp; tensor, Tensor&lt;Engine1, Layout1&gt; &amp;summary, Operator &amp;op) {
+    thread_reduce_&lt;zero_init&gt;(tensor, summary, op);
+    quad_allreduce_(summary, summary, op);
+}
+
+template&lt;bool zero_init=true, typename Engine0, typename Layout0, typename Engine1, typename Layout1&gt;
+__device__ __forceinline__ void reduce_max(Tensor&lt;Engine0, Layout0&gt; const&amp; tensor, Tensor&lt;Engine1, Layout1&gt; &amp;max){
+    MaxOp&lt;float&gt; max_op;
+    reduce_&lt;zero_init&gt;(tensor, max, max_op);
+}
+
+template&lt;bool zero_init=true, typename Engine0, typename Layout0, typename Engine1, typename Layout1&gt;
+__device__ __forceinline__ void reduce_sum(Tensor&lt;Engine0, Layout0&gt; const&amp; tensor, Tensor&lt;Engine1, Layout1&gt; &amp;sum){
+    SumOp&lt;float&gt; sum_op;
+    thread_reduce_&lt;zero_init&gt;(tensor, sum, sum_op);
+}</code></pre>
+<pre class="listing"><code>template&lt;int THREADS&gt;
+struct Allreduce {
+    static_assert(THREADS == 32 || THREADS == 16 || THREADS == 8 || THREADS == 4);
+    template&lt;typename T, typename Operator&gt;
+    static __device__ __forceinline__ T run(T x, Operator &amp;op) {
+        constexpr int OFFSET = THREADS / 2;
+        x = op(x, __shfl_xor_sync(uint32_t(-1), x, OFFSET));
+        return Allreduce&lt;OFFSET&gt;::run(x, op);
+    }
+};
+template&lt;&gt;
+struct Allreduce&lt;2&gt; {
+template&lt;typename T, typename Operator&gt;
+static __device__ __forceinline__ T run(T x, Operator &amp;op) {
+    x = op(x, __shfl_xor_sync(uint32_t(-1), x, 1));
+    return x;
+}
+};</code></pre>
+<p>A row of the tile is spread over four neighbouring lanes of a warp. So its maximum is found in two stages: each thread reduces its own columns (<code>thread_reduce_</code>), then the four lanes reduce among themselves (<code>quad_allreduce_</code>). <code>Allreduce</code> is Chapter&nbsp;6&rsquo;s tree inside a warp, through the shuffle: <code>__shfl_xor_sync</code>, two rounds for four lanes. The maximum is associative and commutative, so the order is of no account. <strong>The sum is not reduced across the four lanes here</strong>: <code>reduce_sum</code> stops at the thread. (The name <em>Allreduce</em> is the author&rsquo;s and is Chapter&nbsp;13&rsquo;s word used of four lanes of one warp, not of ranks.)</p>
+<p><strong class="parahead">S2. The online softmax (<code>softmax.h</code>).</strong>&ensp;</p>
+<pre class="listing"><code>// Apply the exp to all the elements.
+template &lt;bool Scale_max=true, typename Engine0, typename Layout0, typename Engine1, typename Layout1&gt;
+__forceinline__ __device__ void scale_apply_exp2(Tensor&lt;Engine0, Layout0&gt; &amp;tensor, Tensor&lt;Engine1, Layout1&gt; const &amp;max, const float scale) {
+    static_assert(Layout0::rank == 2, "Only support 2D Tensor");
+    static_assert(Layout1::rank == 1, "Only support 1D Tensor");
+    CUTE_STATIC_ASSERT_V(size&lt;0&gt;(max) == size&lt;0&gt;(tensor));
+    #pragma unroll
+    for (int mi = 0; mi &lt; size&lt;0&gt;(tensor); ++mi) {
+        // If max is -inf, then all elements must have been -inf (possibly due to masking).
+        // We don't want (-inf - (-inf)) since that would give NaN.
+        // If we don't have float around M_LOG2E the multiplication is done in fp64.
+        const float max_scaled = max(mi) == -INFINITY ? 0.f : max(mi) * (Scale_max ? scale : float(M_LOG2E));
+        #pragma unroll
+        for (int ni = 0; ni &lt; size&lt;1&gt;(tensor); ++ni)  {
+            // Instead of computing exp(x - max), we compute exp2(x * log_2(e) -
+            // max * log_2(e)) This allows the compiler to use the ffma
+            // instruction instead of fadd and fmul separately.
+            // The following macro will disable the use of fma.
+            // See: https://github.com/pytorch/pytorch/issues/121558 for more details
+            // This macro is set in PyTorch and not FlashAttention
+            #ifdef UNFUSE_FMA
+                tensor(mi, ni) = exp2f(__fmul_rn(tensor(mi, ni), scale) - max_scaled);
+            #else
+                tensor(mi, ni) = exp2f(tensor(mi, ni) * scale - max_scaled);
+            #endif
+        }
+    }
+}
+// [...] a variant that takes the maximum, the exponentials and the sum in one pass, not called on this path
+template &lt;int kNRows&gt;
+struct Softmax {
+
+    using TensorT = decltype(make_tensor&lt;float&gt;(Shape&lt;Int&lt;kNRows&gt;&gt;{}));
+    TensorT row_max, row_sum;
+
+    __forceinline__ __device__ Softmax() {};
+
+    template&lt;bool Is_first, bool Check_inf=false, typename Tensor0, typename Tensor1&gt;
+    __forceinline__ __device__ void softmax_rescale_o(Tensor0 &amp;acc_s, Tensor1 &amp;acc_o, float softmax_scale_log2) {
+        // Reshape acc_s from (MMA=4, MMA_M, MMA_N) to (nrow=(2, MMA_M), ncol=(2, MMA_N))
+        Tensor scores = make_tensor(acc_s.data(), FLASH_NAMESPACE::convert_layout_acc_rowcol(acc_s.layout()));
+        static_assert(decltype(size&lt;0&gt;(scores))::value == kNRows);
+        if (Is_first) {
+            FLASH_NAMESPACE::template reduce_max&lt;/*zero_init=*/true&gt;(scores, row_max);
+            FLASH_NAMESPACE::scale_apply_exp2(scores, row_max, softmax_scale_log2);
+            FLASH_NAMESPACE::reduce_sum&lt;/*zero_init=*/true&gt;(scores, row_sum);
+        } else {
+            Tensor scores_max_prev = make_fragment_like(row_max);
+            cute::copy(row_max, scores_max_prev);
+            FLASH_NAMESPACE::template reduce_max&lt;/*zero_init=*/false&gt;(scores, row_max);
+            // Reshape acc_o from (MMA=4, MMA_M, MMA_K) to (nrow=(2, MMA_M), ncol=(2, MMA_K))
+            Tensor acc_o_rowcol = make_tensor(acc_o.data(), FLASH_NAMESPACE::convert_layout_acc_rowcol(acc_o.layout()));
+            static_assert(decltype(size&lt;0&gt;(acc_o_rowcol))::value == kNRows);
+            #pragma unroll
+            for (int mi = 0; mi &lt; size(row_max); ++mi) {
+                float scores_max_cur = !Check_inf
+                    ? row_max(mi)
+                    : (row_max(mi) == -INFINITY ? 0.0f : row_max(mi));
+                float scores_scale = exp2f((scores_max_prev(mi) - scores_max_cur) * softmax_scale_log2);
+                row_sum(mi) *= scores_scale;
+                #pragma unroll
+                for (int ni = 0; ni &lt; size&lt;1&gt;(acc_o_rowcol); ++ni) { acc_o_rowcol(mi, ni) *= scores_scale; }
+            }
+            FLASH_NAMESPACE::scale_apply_exp2(scores, row_max, softmax_scale_log2);
+            // We don't do the reduce across threads here since we don't need to use the row_sum.
+            // We do that reduce at the end when we need to normalize the softmax.
+            FLASH_NAMESPACE::reduce_sum&lt;/*zero_init=*/false&gt;(scores, row_sum);
+        }
+    };
+
+    template&lt;bool Is_dropout=false, bool Split=false, typename Tensor0&gt;
+    __forceinline__ __device__ TensorT normalize_softmax_lse(Tensor0 &amp;acc_o, float softmax_scale, float rp_dropout=1.0) {
+        SumOp&lt;float&gt; sum_op;
+        quad_allreduce_(row_sum, row_sum, sum_op);
+        TensorT lse = make_fragment_like(row_sum);
+        Tensor acc_o_rowcol = make_tensor(acc_o.data(), FLASH_NAMESPACE::convert_layout_acc_rowcol(acc_o.layout()));
+        static_assert(decltype(size&lt;0&gt;(acc_o_rowcol))::value == kNRows);
+        #pragma unroll
+        for (int mi = 0; mi &lt; size&lt;0&gt;(acc_o_rowcol); ++mi) {
+            float sum = row_sum(mi);
+            float inv_sum = (sum == 0.f || sum != sum) ? 1.f : 1.f / sum;
+            lse(mi) = (sum == 0.f || sum != sum) ? (Split ? -INFINITY : INFINITY) : row_max(mi) * softmax_scale + __logf(sum);
+            float scale = !Is_dropout ? inv_sum : inv_sum * rp_dropout;
+            #pragma unroll
+            for (int ni = 0; ni &lt; size&lt;1&gt;(acc_o_rowcol); ++ni) { acc_o_rowcol(mi, ni) *= scale; }
+        }
+        return lse;
+    };
+};</code></pre>
+<p>Chapter&nbsp;6&rsquo;s online normalizer and Chapter&nbsp;8&rsquo;s four moves, as shipped. <em>The first tile</em>: the maximum, the exponentials, the sum; nothing to rescale. <em>Every later tile</em>: keep the old maximum; raise it if this tile has a larger; then for each row one factor, <code>scores_scale</code>, by which the running sum and every accumulator of that row of the output are multiplied; then the exponentials; then the sum. <em>At the end</em>: the four lanes join their pieces of the sum; one division a row; and the log-sum-exp, the maximum times the scale plus the logarithm of the sum, which is Chapter&nbsp;8&rsquo;s &ldquo;one number a row&rdquo;. Three things differ from what earlier chapters said. The exponential is computed as a power of two with the scale folded into the exponent, so that, in the comment&rsquo;s words, the compiler may &ldquo;use the ffma instruction instead of fadd and fmul separately&rdquo;: there is no separate division of the scores by the square root of the head dimension anywhere in the kernel. The sum is carried in four pieces until the end, the comment saying why. And &ldquo;the maximum begins at minus infinity&rdquo; is, in code, a first step of its own.</p>
+<p><strong class="parahead">G1. The multiplication (<code>utils.h</code>).</strong>&ensp;</p>
+<pre class="listing"><code>template&lt;bool A_in_regs=false, bool B_in_regs=false, typename Tensor0, typename Tensor1,
+         typename Tensor2, typename Tensor3, typename Tensor4,
+         typename TiledMma, typename TiledCopyA, typename TiledCopyB,
+         typename ThrCopyA, typename ThrCopyB&gt;
+__forceinline__ __device__ void gemm(Tensor0 &amp;acc, Tensor1 &amp;tCrA, Tensor2 &amp;tCrB, Tensor3 const&amp; tCsA,
+                            Tensor4 const&amp; tCsB, TiledMma tiled_mma,
+                            TiledCopyA smem_tiled_copy_A, TiledCopyB smem_tiled_copy_B,
+                            ThrCopyA smem_thr_copy_A, ThrCopyB smem_thr_copy_B) {
+    CUTE_STATIC_ASSERT_V(size&lt;1&gt;(tCrA) == size&lt;1&gt;(acc));                     // MMA_M
+    CUTE_STATIC_ASSERT_V(size&lt;1&gt;(tCrB) == size&lt;2&gt;(acc));                     // MMA_N
+    CUTE_STATIC_ASSERT_V(size&lt;2&gt;(tCrA) == size&lt;2&gt;(tCrB));                     // MMA_K
+    Tensor tCrA_copy_view = smem_thr_copy_A.retile_D(tCrA);
+    CUTE_STATIC_ASSERT_V(size&lt;1&gt;(tCsA) == size&lt;1&gt;(tCrA_copy_view));            // M
+    Tensor tCrB_copy_view = smem_thr_copy_B.retile_D(tCrB);
+    CUTE_STATIC_ASSERT_V(size&lt;1&gt;(tCsB) == size&lt;1&gt;(tCrB_copy_view));            // N
+    if (!A_in_regs) { cute::copy(smem_tiled_copy_A, tCsA(_, _, _0{}), tCrA_copy_view(_, _, _0{})); }
+    if (!B_in_regs) { cute::copy(smem_tiled_copy_B, tCsB(_, _, _0{}), tCrB_copy_view(_, _, _0{})); }
+    #pragma unroll
+    for (int i = 0; i &lt; size&lt;2&gt;(tCrA); ++i) {
+        if (i &lt; size&lt;2&gt;(tCrA) - 1) {
+            if (!A_in_regs) { cute::copy(smem_tiled_copy_A, tCsA(_, _, i + 1), tCrA_copy_view(_, _, i + 1)); }
+            if (!B_in_regs) { cute::copy(smem_tiled_copy_B, tCsB(_, _, i + 1), tCrB_copy_view(_, _, i + 1)); }
+        }
+        cute::gemm(tiled_mma, tCrA(_, _, i), tCrB(_, _, i), acc);
+    }
+}
+template&lt;typename Tensor0, typename Tensor1, typename Tensor2, typename Tensor3,
+         typename TiledMma, typename TiledCopy, typename ThrCopy&gt;
+__forceinline__ __device__ void gemm_rs(Tensor0 &amp;acc, Tensor1 &amp;tCrA, Tensor2 &amp;tCrB, Tensor3 const&amp; tCsB,
+                               TiledMma tiled_mma, TiledCopy smem_tiled_copy_B,
+                               ThrCopy smem_thr_copy_B) {
+    CUTE_STATIC_ASSERT_V(size&lt;1&gt;(tCrA) == size&lt;1&gt;(acc));                     // MMA_M
+    CUTE_STATIC_ASSERT_V(size&lt;1&gt;(tCrB) == size&lt;2&gt;(acc));                     // MMA_N
+    CUTE_STATIC_ASSERT_V(size&lt;2&gt;(tCrA) == size&lt;2&gt;(tCrB));                     // MMA_K
+    Tensor tCrB_copy_view = smem_thr_copy_B.retile_D(tCrB);
+    CUTE_STATIC_ASSERT_V(size&lt;1&gt;(tCsB) == size&lt;1&gt;(tCrB_copy_view));            // N
+    cute::copy(smem_tiled_copy_B, tCsB(_, _, _0{}), tCrB_copy_view(_, _, _0{}));
+    #pragma unroll
+    for (int i = 0; i &lt; size&lt;2&gt;(tCrA); ++i) {
+        if (i &lt; size&lt;2&gt;(tCrA) - 1) {
+            cute::copy(smem_tiled_copy_B, tCsB(_, _, i + 1), tCrB_copy_view(_, _, i + 1));
+        }
+        cute::gemm(tiled_mma, tCrA(_, _, i), tCrB(_, _, i), acc);
+    }
+}</code></pre>
+<p>Here is the solved part, and inside each helper it is one line: <code>cute::gemm(tiled_mma, ...)</code>, which CuTe turns into the tensor cores&rsquo; instruction. Everything else in <code>gemm</code> is about bytes: for each slice of the head dimension, copy the slice of each operand from shared memory to registers, and <em>issue the next slice&rsquo;s copy before this slice&rsquo;s multiplication</em>. That is Chapter&nbsp;7&rsquo;s warp tile and its pipelining. <code>gemm_rs</code> is the same with the first operand already in registers: it is the second multiplication, whose first operand is the weights.</p>
+<p><strong class="parahead">G2. The copy, and the wait (<code>utils.h</code>).</strong>&ensp;</p>
+<pre class="listing"><code>// Blocks until all but N previous cp.async.commit_group operations have committed.
+// This differs from cute::cp_async_wait in that when N = 0 we don't call cp.async.wait_all
+// (which is equivalent to commit_group then wait_group 0).
+// Instead we just call cp.async.wait_group 0, which is slightly faster.
+// https://github.com/NVIDIA/cutlass/blob/master/include/cute/arch/copy_sm80.hpp#L113
+template &lt;int N&gt;
+CUTE_HOST_DEVICE
+void cp_async_wait() {
+#if defined(CUTE_ARCH_CP_ASYNC_SM80_ENABLED)
+    asm volatile("cp.async.wait_group %0;\n" :: "n"(N));
+#endif
+}
+template &lt;bool Is_even_MN=true, bool Is_even_K=true, bool Clear_OOB_MN=false, bool Clear_OOB_K=true,
+          typename TiledCopy, typename Engine0, typename Layout0, typename Engine1, typename Layout1,
+          typename Engine2, typename Layout2, typename Engine3, typename Layout3&gt;
+__forceinline__ __device__ void copy(TiledCopy tiled_copy, Tensor&lt;Engine0, Layout0&gt; const &amp;S,
+                            Tensor&lt;Engine1, Layout1&gt; &amp;D, Tensor&lt;Engine2, Layout2&gt; const &amp;identity_MN,
+                            Tensor&lt;Engine3, Layout3&gt; const &amp;predicate_K, const int max_MN=0) {
+    CUTE_STATIC_ASSERT_V(rank(S) == Int&lt;3&gt;{});
+    CUTE_STATIC_ASSERT_V(rank(D) == Int&lt;3&gt;{});
+    CUTE_STATIC_ASSERT_V(size&lt;0&gt;(S) == size&lt;0&gt;(D));                     // MMA
+    CUTE_STATIC_ASSERT_V(size&lt;1&gt;(S) == size&lt;1&gt;(D));                     // MMA_M
+    CUTE_STATIC_ASSERT_V(size&lt;2&gt;(S) == size&lt;2&gt;(D));                     // MMA_K
+    // There's no case where !Clear_OOB_K &amp;&amp; Clear_OOB_MN
+    static_assert(!(Clear_OOB_MN &amp;&amp; !Clear_OOB_K));
+    #pragma unroll
+    for (int m = 0; m &lt; size&lt;1&gt;(S); ++m) {
+        if (Is_even_MN || get&lt;0&gt;(identity_MN(0, m, 0)) &lt; max_MN) {
+            #pragma unroll
+            for (int k = 0; k &lt; size&lt;2&gt;(S); ++k) {
+                if (Is_even_K || predicate_K(k)) {
+                    cute::copy(tiled_copy, S(_, m, k), D(_, m, k));
+                } else if (Clear_OOB_K) {
+                    cute::clear(D(_, m, k));
+                }
+            }
+        } else if (Clear_OOB_MN) {
+            cute::clear(D(_, m, _));
+        }
+    }
+// [...] the rest of the function: an earlier form of the loop, commented out, under the author's note that it "can cause race condition"</code></pre>
+<p>The wait is one line of assembly, and the comment is a tuning note: this version waits for the groups already closed and is &ldquo;slightly faster&rdquo; than CuTe&rsquo;s own. The copy is a loop with a guard on each row and each column, for sizes that do not fill a tile: Chapter&nbsp;12&rsquo;s guard.</p>
+<h2 id="s15.3">15.3&ensp;Part Three &mdash; Backward</h2>
+<p></p>
+<div class="box kernelbox"><div class="boxtitle">Kernel — <span id="box-15.4">Box 15.4</span>: three launches</div>
+<pre class="listing"><code>template&lt;typename Kernel_traits, bool Is_dropout, bool Is_causal&gt;
+void run_flash_bwd_seqk_parallel(Flash_bwd_params &amp;params, cudaStream_t stream) {
+    const int num_m_block = (params.seqlen_q + Kernel_traits::kBlockM - 1) / Kernel_traits::kBlockM;
+    dim3 grid_m(num_m_block, params.b, params.h);
+    const int num_n_block = (params.seqlen_k + Kernel_traits::kBlockN - 1) / Kernel_traits::kBlockN;
+    int gridDimx = num_n_block;
+    if (params.deterministic) {
+        int num_sm = get_num_sm(get_current_device());
+        gridDimx = (num_sm + params.b * params.h - 1) / (params.b * params.h);
+    }
+    dim3 grid_n(gridDimx, params.b, params.h);
+
+    if (!params.deterministic) {
+        flash_bwd_dot_do_o_kernel&lt;true, Kernel_traits&gt;&lt;&lt;&lt;grid_m, Kernel_traits::kNThreads, 0, stream&gt;&gt;&gt;(params);
+    } else {
+        flash_bwd_dot_do_o_kernel&lt;false, Kernel_traits&gt;&lt;&lt;&lt;grid_m, Kernel_traits::kNThreads, 0, stream&gt;&gt;&gt;(params);
+    }
+    C10_CUDA_KERNEL_LAUNCH_CHECK();
+// [...] comments, and the two tests of evenness
+    constexpr int smem_size_dq_dk_dv = Kernel_traits::kSmemSize1colblock;
+// [...] a commented-out print, and five of the forward launch's six switches
+                        auto kernel = &amp;flash_bwd_dq_dk_dv_loop_seqk_parallel_kernel&lt;Kernel_traits, Is_dropout &amp;&amp; !Is_softcap, Is_causal, Is_local &amp;&amp; !Is_causal, Has_alibi, IsEvenMNConst &amp;&amp; IsEvenKConst &amp;&amp; !Is_local &amp;&amp; !Has_alibi &amp;&amp; Kernel_traits::kHeadDim &lt;= 128, IsEvenKConst &amp;&amp; !Has_alibi, Is_softcap&gt;;
+// [...] a commented-out alternative
+                        if (smem_size_dq_dk_dv &gt;= 48 * 1024)  {
+                            C10_CUDA_CHECK(cudaFuncSetAttribute(
+                                kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, smem_size_dq_dk_dv));
+                        }
+                        kernel&lt;&lt;&lt;grid_n, Kernel_traits::kNThreads, smem_size_dq_dk_dv, stream&gt;&gt;&gt;(params);
+                        C10_CUDA_KERNEL_LAUNCH_CHECK();
+// [...] the switches closed
+    auto kernel_dq = &amp;flash_bwd_convert_dq_kernel&lt;Kernel_traits&gt;;
+    if (Kernel_traits::kSmemdQSize &gt;= 48 * 1024)  {
+        C10_CUDA_CHECK(cudaFuncSetAttribute(
+            kernel_dq, cudaFuncAttributeMaxDynamicSharedMemorySize, Kernel_traits::kSmemdQSize));
+    }
+    kernel_dq&lt;&lt;&lt;grid_m, Kernel_traits::kNThreads, Kernel_traits::kSmemdQSize, stream&gt;&gt;&gt;(params, !params.deterministic ? 1 : gridDimx);
+    C10_CUDA_KERNEL_LAUNCH_CHECK();
+}</code></pre>
+<p>Autograd calls the backward function with the gradient of the output. The host allocates the three gradients and a scratch array for the queries&rsquo; gradient, <code>dq_accum</code>, in single precision and so twice the size of <code>q</code>; and then launches <strong>three kernels on one stream</strong>, which therefore run in order (Chapter&nbsp;4). The first has a grid of tiles of queries and no shared memory; the second, a grid of tiles of <em>keys</em>; the third, tiles of queries again. Chapter&nbsp;8 said the backward pass gives &ldquo;one block to each tile of keys&rdquo;: that is <code>grid_n</code>.</p>
+</div>
+<p><strong class="parahead">B0. Kernel 1: a dot product a row (<code>flash_bwd_preprocess_kernel.h</code>).</strong>&ensp;</p>
+<pre class="listing"><code>template &lt;int THREADS_PER_ROW, typename Engine0, typename Layout0, typename Engine1, typename Layout1&gt;
+inline __device__ void dot_do_o(Tensor&lt;Engine0, Layout0&gt; const &amp;do_, Tensor&lt;Engine0, Layout0&gt; const &amp;o,
+                                Tensor&lt;Engine1, Layout1&gt; &amp;dP_sum, const int gdP_col_stride, const float scale) {
+    static_assert(Layout0::rank == 3, "Only support 3D Tensor");
+    static_assert(Layout1::rank == 1, "Only support 1D Tensor");
+    CUTE_STATIC_ASSERT_V(do_.layout() == o.layout());
+    // Reshape do_ and o from (8, kBlockM / 32, kHeadDim / 64) to (kBlockM / 32, 8 * kHeadDim / 64)
+    // The last coordinate is the "page".
+    Tensor do_reshaped = make_tensor(do_.data(), make_layout(get&lt;1&gt;(do_.layout()),
+                                                             make_layout(get&lt;0&gt;(do_.layout()),
+                                                                         get&lt;2&gt;(do_.layout()))));
+    Tensor o_reshaped = make_tensor(o.data(), do_reshaped.layout());
+    Tensor do_fp32 = FLASH_NAMESPACE::convert_type&lt;float&gt;(do_reshaped);
+    Tensor o_fp32 = FLASH_NAMESPACE::convert_type&lt;float&gt;(o_reshaped);
+    #pragma unroll
+    for (int mi = 0; mi &lt; size&lt;0&gt;(do_reshaped); ++mi) {
+        float dP_sum_cur = do_fp32(mi, 0) * o_fp32(mi, 0);
+        #pragma unroll
+        for (int ni = 1; ni &lt; size&lt;1&gt;(do_reshaped); ni++) {
+            dP_sum_cur += do_fp32(mi, ni) * o_fp32(mi, ni);
+        }
+        FLASH_NAMESPACE::SumOp&lt;float&gt; sum_op;
+        dP_sum_cur = FLASH_NAMESPACE::Allreduce&lt;THREADS_PER_ROW&gt;::run(dP_sum_cur, sum_op) * scale;
+        if (threadIdx.x % THREADS_PER_ROW == 0) {
+            dP_sum(mi * gdP_col_stride + threadIdx.x / THREADS_PER_ROW) = dP_sum_cur;
+        }
+    }
+}</code></pre>
+<p>For each row, the dot product of the output with the output&rsquo;s gradient: Chapter&nbsp;8&rsquo;s &ldquo;it can be had before the tiles are ever visited&rdquo;, had by a kernel of its own, launched first. It reads <strong>the output the forward pass wrote</strong>: so what the forward pass keeps for the backward is not only one number a row. The eight threads of a row join their partial sums by the warp shuffle; one of them writes one number. The same kernel then writes zeros over its tile of <code>dq_accum</code>.</p>
+<p><strong class="parahead">B1. Kernel 2: what a thread is told (source lines 80&ndash;125, in part).</strong>&ensp;</p>
+<pre class="listing"><code>template&lt;typename Kernel_traits, bool Is_dropout, bool Is_causal, bool Is_local, bool Has_alibi, bool Is_even_MN, bool Is_even_K, bool Is_softcap, bool Is_first, bool Is_last, bool Seq_parallel=false, typename Params&gt;
+inline __device__ void compute_dq_dk_dv_1colblock(const Params &amp;params, const int bidb, const int bidh, const int n_block) {
+
+    using Element = typename Kernel_traits::Element;
+    using ElementAccum = typename Kernel_traits::ElementAccum;
+    using index_t = typename Kernel_traits::index_t;
+
+    // Shared memory.
+    extern __shared__ char smem_[];
+
+    // The thread index.
+    const int tidx = threadIdx.x;
+
+    constexpr int kBlockM = Kernel_traits::kBlockM;
+    constexpr int kBlockN = Kernel_traits::kBlockN;
+    constexpr int kHeadDim = Kernel_traits::kHeadDim;
+    constexpr int MMA_N_SdP = kBlockN / decltype(typename Kernel_traits::TiledMmaSdP{}.template tile_size_mnk&lt;1&gt;())::value;
+    constexpr int AtomLayoutMS = Kernel_traits::AtomLayoutMSdP;
+    constexpr bool Double_buffer = !Kernel_traits::No_double_buffer;
+
+    const BlockInfo&lt;/*Varlen=*/!Is_even_MN&gt; binfo(params, bidb);
+    if (n_block * kBlockN &gt;= binfo.actual_seqlen_k) return;
+// [...] source lines 102 to 119: the last tile of queries, and where this thread block's tiles begin in each array
+    const index_t dq_accum_batch_stride = static_cast&lt;index_t&gt;(params.seqlen_q_rounded) * params.h * params.d_rounded;
+    const index_t dq_accum_row_stride = static_cast&lt;index_t&gt;(params.h) * params.d_rounded;
+    const index_t row_offset_dq_accum = binfo.q_offset(dq_accum_batch_stride, dq_accum_row_stride, bidb)
+        + ((m_block_max - 1) * kBlockM + (params.cu_seqlens_q == nullptr ? 0 : 128ll * bidb)) * dq_accum_row_stride + bidh * params.d_rounded
+        // If deterministic, each thread block will do atomicAdd to a different dQ_accum buffer.
+        + (!params.deterministic ? 0 : blockIdx.x * params.dq_accum_split_stride);
+// [...] source lines 126 to 129: where the saved log-sum-exp and the dot products begin</code></pre>
+<p>The function is <code>compute_dq_dk_dv_1colblock</code>, in <code>flash_bwd_kernel.h</code>, source lines 80 to 795; 293 of its 716 lines are printed. It is launched with three flags fixed (Reading&nbsp;B8), so that whole branches of it never run; with the traits&rsquo; flags for this head dimension they are the lines left out. A thread block here owns one tile of the <em>keys and values</em> and visits every tile of the queries. The lines kept from the offsets are the scratch array&rsquo;s, and the comment is the deterministic mode in a sentence (the end of this Part). The products in sixty-four bits on those lines are the one change to the kernels between this tag and the last, made twice more in the first and third kernels&rsquo; file: three <code>int</code>s multiplied had overflowed. (Two other commits between the tags touch no kernel.)</p>
+<p><strong class="parahead">B2. Where everything lives (source lines 130&ndash;177).</strong>&ensp;</p>
+<pre class="listing"><code>    Tensor gQ = make_tensor(make_gmem_ptr(reinterpret_cast&lt;Element *&gt;(params.q_ptr) + row_offset_q),
+                            Shape&lt;Int&lt;kBlockM&gt;, Int&lt;kHeadDim&gt;&gt;{},
+                            make_stride(params.q_row_stride, _1{}));
+    Tensor gK = make_tensor(make_gmem_ptr(reinterpret_cast&lt;Element *&gt;(params.k_ptr) + row_offset_k),
+                            Shape&lt;Int&lt;kBlockN&gt;, Int&lt;kHeadDim&gt;&gt;{},
+                            make_stride(params.k_row_stride, _1{}));
+    Tensor gV = make_tensor(make_gmem_ptr(reinterpret_cast&lt;Element *&gt;(params.v_ptr) + row_offset_v),
+                            Shape&lt;Int&lt;kBlockN&gt;, Int&lt;kHeadDim&gt;&gt;{},
+                            make_stride(params.v_row_stride, _1{}));
+    Tensor gdO = make_tensor(make_gmem_ptr(reinterpret_cast&lt;Element *&gt;(params.do_ptr) + row_offset_do),
+                             Shape&lt;Int&lt;kBlockM&gt;, Int&lt;kHeadDim&gt;&gt;{},
+                             make_stride(params.do_row_stride, _1{}));
+    Tensor gO = make_tensor(make_gmem_ptr(reinterpret_cast&lt;Element *&gt;(params.o_ptr) + row_offset_o),
+                            Shape&lt;Int&lt;kBlockM&gt;, Int&lt;kHeadDim&gt;&gt;{},
+                            make_stride(params.o_row_stride, _1{}));
+    Tensor gdQ = make_tensor(make_gmem_ptr(reinterpret_cast&lt;Element *&gt;(params.dq_ptr) + row_offset_dq),
+                             Shape&lt;Int&lt;kBlockM&gt;, Int&lt;kHeadDim&gt;&gt;{},
+                             make_stride(params.dq_row_stride, _1{}));
+    Tensor gdQaccum = make_tensor(make_gmem_ptr(reinterpret_cast&lt;ElementAccum *&gt;(params.dq_accum_ptr) + row_offset_dq_accum),
+                                  Shape&lt;Int&lt;kBlockM&gt;, Int&lt;kHeadDim&gt;&gt;{},
+                                  make_stride(params.h * params.d_rounded, _1{}));
+    Tensor gLSE = make_tensor(make_gmem_ptr(reinterpret_cast&lt;ElementAccum *&gt;(params.softmax_lse_ptr) + row_offset_lse),
+                              Shape&lt;Int&lt;kBlockM&gt;&gt;{}, Stride&lt;_1&gt;{});
+    Tensor gdPsum = make_tensor(make_gmem_ptr(reinterpret_cast&lt;ElementAccum *&gt;(params.dsoftmax_sum) + row_offset_dpsum),
+                                Shape&lt;Int&lt;kBlockM&gt;&gt;{}, Stride&lt;_1&gt;{});
+
+    Tensor sQ = make_tensor(make_smem_ptr(reinterpret_cast&lt;Element *&gt;(smem_)),
+                            typename Kernel_traits::SmemLayoutQdO{});
+    Tensor sQt = make_tensor(sQ.data(), typename Kernel_traits::SmemLayoutQdOtransposed{});
+    Tensor sQtNoSwizzle = make_tensor(sQ.data(), typename Kernel_traits::SmemLayoutQdOtransposedNoSwizzle{});
+    // Double buffer for sQ
+    Tensor sdO = make_tensor(sQ.data() + (Double_buffer ? 2 : 1) * size(sQ), typename Kernel_traits::SmemLayoutQdO{});
+    Tensor sdOt = make_tensor(sdO.data(), typename Kernel_traits::SmemLayoutQdOtransposed{});
+    Tensor sdOtransposedNoSwizzle = make_tensor(sdO.data(),
+                                                typename Kernel_traits::SmemLayoutQdOtransposedNoSwizzle{});
+    Tensor sK = make_tensor(sdO.data() + size(sdO), typename Kernel_traits::SmemLayoutKV{});
+    Tensor sV = make_tensor(sK.data() + size(sK), typename Kernel_traits::SmemLayoutKV{});
+    Tensor sKt = make_tensor(sK.data(), typename Kernel_traits::SmemLayoutKtransposed{});
+    Tensor sKtNoSwizzle = make_tensor(sK.data(), typename Kernel_traits::SmemLayoutKtransposedNoSwizzle{});
+    Tensor sdS = make_tensor(!Kernel_traits::Is_V_in_regs ? sV.data() + size(sV) : sK.data() + size(sK),
+                             typename Kernel_traits::SmemLayoutPdS{});
+    Tensor sdSt = make_tensor(sdS.data(), typename Kernel_traits::SmemLayoutPdStransposed{});
+    Tensor sdStNoSwizzle = make_tensor(sdS.data(), typename Kernel_traits::SmemLayoutPdStransposedNoSwizzle{});
+    Tensor sP = make_tensor(sdS.data() + size(sdS), typename Kernel_traits::SmemLayoutPdS{});
+    Tensor sPt = make_tensor(sP.data(), typename Kernel_traits::SmemLayoutPdStransposed{});
+    Tensor sPtNoSwizzle = make_tensor(sP.data(), typename Kernel_traits::SmemLayoutPdStransposedNoSwizzle{});
+    // sP and sdQ share the same memory so be careful
+    Tensor sdQ = make_tensor(sP.data(), typename Kernel_traits::SmemLayoutdQ{});</code></pre>
+<p>Nine tensors over global memory: the three inputs, the output and its gradient, the queries&rsquo; gradient, the scratch array, <strong>the saved log-sum-exp</strong>, and the dot products kernel&nbsp;1 wrote. Then shared memory, and it is three times the forward&rsquo;s:</p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>In shared memory</th><th>Bytes</th><th>What</th></tr></thead><tbody><tr><td><code>sQ</code>, twice</td><td>$2 \times 16{,}384$</td><td>this tile of queries and the next: &ldquo;Double buffer for sQ&rdquo;</td></tr><tr><td><code>sdO</code></td><td>16,384</td><td>this tile of the output&rsquo;s gradient</td></tr><tr><td><code>sK</code>, <code>sV</code></td><td>$2 \times 16{,}384$</td><td>the thread block&rsquo;s own keys and values, loaded once</td></tr><tr><td><code>sdS</code></td><td>32,768</td><td>the gradient of the scores, a tile of $128 \times 128$ in half</td></tr><tr><td><code>sP</code></td><td>32,768</td><td><strong>the weights</strong>, a tile of $128 \times 128$ in half</td></tr><tr><td>in all</td><td>147,456</td><td>exactly 144&nbsp;KiB, the figure the launch tests the device for; a device that allows less gets tiles of 64 queries and 73,728 bytes</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-15.3">Exhibit 15.3</span>.</strong> Shared memory in the backward kernel, for the example (lab&nbsp;15a). <em>Here a tile of the weights is set down</em>: not in global memory, where Chapter&nbsp;8&rsquo;s &ldquo;has never existed&rdquo; still holds, but in shared memory, and read back.</p>
+<p><strong class="parahead">B3. Three multipliers (source lines 216&ndash;236).</strong>&ensp;</p>
+<pre class="listing"><code>    typename Kernel_traits::TiledMmaSdP tiled_mma_sdp;
+    auto thr_mma_sdp = tiled_mma_sdp.get_thread_slice(tidx);
+    Tensor tSrQ = thr_mma_sdp.partition_fragment_A(sQ);         // (MMA,MMA_N,MMA_K)
+    Tensor tSrK = thr_mma_sdp.partition_fragment_B(sK);         // (MMA,MMA_N,MMA_K)
+    Tensor tdPrdO = thr_mma_sdp.partition_fragment_A(sdO);      // (MMA,MMA_N,MMA_K)
+    Tensor tdPrV = thr_mma_sdp.partition_fragment_B(sV);        // (MMA,MMA_N,MMA_K)
+
+    typename Kernel_traits::TiledMmadKV tiled_mma_dkv;
+    auto thr_mma_dkv = tiled_mma_dkv.get_thread_slice(tidx);
+    Tensor tdKrdSt = thr_mma_dkv.partition_fragment_A(sdStNoSwizzle); // (MMA, MMA_N, MMA_N)
+    Tensor tdKrQt = thr_mma_dkv.partition_fragment_B(sQtNoSwizzle);   // (MMA, MMA_K, MMA_N)
+    Tensor tdVrPt = thr_mma_dkv.partition_fragment_A(sPtNoSwizzle);   // (MMA, MMA_N, MMA_N)
+    Tensor tdVrdO = thr_mma_dkv.partition_fragment_B(sdOtransposedNoSwizzle); // (MMA, MMA_K, MMA_N)
+
+    typename Kernel_traits::TiledMmadQ tiled_mma_dq;
+    auto thr_mma_dq = tiled_mma_dq.get_thread_slice(tidx);
+    Tensor tdQrdS = thr_mma_dq.partition_fragment_A(sdS);                      // (MMA, MMA_N, MMA_N)
+    Tensor tdQrKt = thr_mma_dq.partition_fragment_B(sKtNoSwizzle);    // (MMA, MMA_K, MMA_N)
+
+    Tensor acc_dk = partition_fragment_C(tiled_mma_dkv, Shape&lt;Int&lt;kBlockN&gt;, Int&lt;kHeadDim&gt;&gt;{});  // MMA, MMA_N, MMA_K
+    Tensor acc_dv = partition_fragment_C(tiled_mma_dkv, Shape&lt;Int&lt;kBlockN&gt;, Int&lt;kHeadDim&gt;&gt;{});  // MMA, MMA_N, MMA_K</code></pre>
+<p>Eight warps, and three multipliers, each arranged four warps by two over a different product: the scores and dP (queries by keys), dK and dV, dQ. On this volume&rsquo;s reading of the backward traits (<code>TiledMmaSdP</code>, not printed), in the first the warps divide the keys as well as the queries; so what one warp computes another needs, and that is why <code>sP</code> and <code>sdS</code> exist. <em>Chapter&nbsp;8&rsquo;s &ldquo;no need for communication between warps&rdquo; was said of the forward pass, and is true of it alone.</em> <code>acc_dk</code> and <code>acc_dv</code> are accumulators held through the whole loop: they are this thread block&rsquo;s own keys&rsquo; and values&rsquo; gradients.</p>
+<p><strong class="parahead">B4. Before the loop (source lines 311&ndash;452, in part).</strong>&ensp;</p>
+<pre class="listing"><code>    // Prologue
+
+    // We'll advance gdQ and gdQaccum before the 1st read/write.
+    tdQgdQ.data() = tdQgdQ.data() + kBlockM * params.dq_row_stride;
+    tdQgdQaccum.data() = tdQgdQaccum.data() + kBlockM * params.h * params.d_rounded;
+
+    int m_block = m_block_max - 1;
+    int m_block_min = (!Is_causal &amp;&amp; !Is_local)
+        ? 0
+        : std::max(0, (n_block * kBlockN + binfo.actual_seqlen_q - binfo.actual_seqlen_k - params.window_size_right) / kBlockM);
+// [...] source lines 321 to 365: a comment on the bounds, and an early exit that writes zero gradients
+    if (Double_buffer &amp;&amp; m_block % 2 == 1) {  // Double buffer for sQ
+        tQsQ.data() = tQsQ.data() + size(sQ);
+        tSsQ.data() = tSsQ.data() + size(sQ);
+        tdKsQt.data() = tdKsQt.data() + size(sQ);
+    }
+// [...] source lines 372 to 384: a barrier that is passed only in the deterministic mode; branches for flags that are false here; two declarations
+    if (!Is_first) {
+        // Clear the smem tiles to account for predicated off loads
+        FLASH_NAMESPACE::copy&lt;Is_even_MN, Is_even_K, /*Clear_OOB_MN=*/true&gt;(
+            gmem_tiled_copy_dO, tdOgdO, tdOsdO, tQcQ, tQpQ, binfo.actual_seqlen_q - m_block * kBlockM
+        );
+// [...] source lines 390 to 397: the other branch, for a wrapper that is never launched
+    FLASH_NAMESPACE::copy&lt;Is_even_MN, Is_even_K, /*Clear_OOB_MN=*/true&gt;(
+        gmem_tiled_copy_QKV, tQgQ, tQsQ, tQcQ, tQpQ, binfo.actual_seqlen_q - m_block * kBlockM
+    );
+
+    Tensor caccS = make_identity_tensor(Shape&lt;Int&lt;kBlockM&gt;, Int&lt;kBlockN&gt;&gt;{});    // (BLK_M,BLK_N) -&gt; (blk_m,blk_n)
+    Tensor taccScS = thr_mma_sdp.partition_C(caccS);                           // (MMA,MMA_N,MMA_N)
+    static_assert(decltype(size&lt;0&gt;(taccScS))::value == 4);
+    // Convert to ((2, 2), MMA_N, MMA_N) then take only the row indices.
+    Tensor taccScS_row = logical_divide(taccScS, Shape&lt;_2&gt;{})(make_coord(0, _), _, 0);
+    Tensor lse = make_tensor&lt;ElementAccum&gt;(Shape&lt;Int&lt;decltype(size(taccScS_row))::value&gt;&gt;{});
+    #pragma unroll
+    for (int mi = 0; mi &lt; size(lse); ++mi) {
+        const int row = get&lt;0&gt;(taccScS_row(mi));
+        lse(mi) = Is_even_MN || row &lt; binfo.actual_seqlen_q - m_block * kBlockM ? gLSE(row) : INFINITY;
+    }
+// [...] source lines 413 to 422: a comment, and commented-out code
+    FLASH_NAMESPACE::copy&lt;Is_even_MN, Is_even_K, /*Clear_OOB_MN=*/true&gt;(
+        gmem_tiled_copy_QKV, tKgK, tKsK, tKVcKV, tKVpKV, binfo.actual_seqlen_k - n_block * kBlockN
+    );
+    if (!Kernel_traits::Is_V_in_regs) {
+        FLASH_NAMESPACE::copy&lt;Is_even_MN, Is_even_K, /*Clear_OOB_MN=*/true&gt;(
+            gmem_tiled_copy_QKV, tVgV, tVsV, tKVcKV, tKVpKV, binfo.actual_seqlen_k - n_block * kBlockN
+        );
+    }
+    FLASH_NAMESPACE::cp_async_fence();
+// [...] source lines 432 to 450: branches for flags that are false here; dropout's generator
+    clear(acc_dv);
+    clear(acc_dk);</code></pre>
+<p>Loads issued and not waited for: the last tile of the output&rsquo;s gradient, the last tile of queries, the thread block&rsquo;s keys and values. And one read that is not a tile at all: <strong>the saved log-sum-exp</strong>, for the rows this thread holds, from global memory straight into registers. That number is all the forward pass&rsquo;s softmax left behind.</p>
+<p><strong class="parahead">B5. The loop, first half: the weights again (source lines 457&ndash;595, in part).</strong>&ensp;</p>
+<pre class="listing"><code>    for (; m_block &gt;= m_block_min; --m_block) {
+        Tensor acc_s = partition_fragment_C(tiled_mma_sdp, Shape&lt;Int&lt;kBlockM&gt;, Int&lt;kBlockN&gt;&gt;{});  // (MMA=4, MMA_N, MMA_N)
+        clear(acc_s);
+        cute::cp_async_wait&lt;0&gt;();
+        __syncthreads();
+
+        Tensor dP_sum = make_fragment_like(lse);
+        #pragma unroll
+        for (int mi = 0; mi &lt; size(lse); ++mi) { dP_sum(mi) = gdPsum(get&lt;0&gt;(taccScS_row(mi))); }
+// [...] source lines 467 to 473: commented-out code
+        FLASH_NAMESPACE::gemm(acc_s, tSrQ, tSrK, tSsQ, tSsK, tiled_mma_sdp,
+                    smem_tiled_copy_QdO, smem_tiled_copy_KV, smem_thr_copy_QdO, smem_thr_copy_KV);
+// [...] source lines 476 to 480: softcapping
+        // Reshape acc_s from (MMA=4, MMA_N, MMA_N) to (row=(2, MMA_N), col=(2, MMA_N))
+        Tensor scores = make_tensor(acc_s.data(), FLASH_NAMESPACE::convert_layout_acc_rowcol(acc_s.layout()));
+// [...] source lines 483 to 534: softcapping, ALiBi, and the masks
+        // Compute the exponential value.
+        FLASH_NAMESPACE::scale_apply_exp2&lt;/*scale_max=*/false&gt;(scores, lse, params.scale_softmax_log2);
+// [...] source lines 537 to 546: dropout
+        // Convert scores from fp32 to fp16/bf16
+        Tensor rP = !Is_dropout
+            ? FLASH_NAMESPACE::convert_type&lt;Element&gt;(acc_s)
+            : FLASH_NAMESPACE::convert_type_relu&lt;Element&gt;(acc_s);
+        // Reshape rP from (MMA=4, MMA_M, MMA_N) to ((4, 2), MMA_N, MMA_N / 2)
+        // if using m16n8k16 or (4, MMA_N, MMA_N) if using m16n8k8.
+        Tensor tPrP = make_tensor(rP.data(), FLASH_NAMESPACE::convert_layout_acc_Aregs&lt;Kernel_traits::TiledMmaSdP&gt;(rP.layout()));
+        Tensor tPaP = smem_thr_copy_PdS.retile_S(tPrP);     // ((Atom,AtomNum), MMA_N, MMA_N)
+        cute::copy(smem_tiled_copy_PdS, tPaP, tPsP);
+// [...] source lines 556 to 558: commented-out code
+        Tensor acc_dp = partition_fragment_C(tiled_mma_sdp, Shape&lt;Int&lt;kBlockM&gt;, Int&lt;kBlockN&gt;&gt;{});  // (MMA=4, MMA_N, MMA_N)
+// [...] source lines 561 to 564: three assertions
+        clear(acc_dp);
+// [...] source lines 566 to 575: commented-out code
+        FLASH_NAMESPACE::gemm&lt;/*A_in_regs=*/false, /*B_in_regs=*/Kernel_traits::Is_V_in_regs&gt;(
+            acc_dp, tdPrdO, tdPrV, tdPsdO, tdPsV, tiled_mma_sdp,
+            smem_tiled_copy_QdO, smem_tiled_copy_KV, smem_thr_copy_QdO, smem_thr_copy_KV
+        );
+
+        // Reshape acc_dp from (MMA=4, MMA_N, MMA_N) to (row=(2, MMA_N), col=(2, MMA_N))
+        Tensor dS = make_tensor(acc_dp.data(), scores.layout());
+        auto pointwise_mult = [](float p, float dp, float d) {
+            return p * (!Is_dropout || p &gt;= 0 ? dp - d : d);
+        };
+        #pragma unroll
+        for (int mi = 0; mi &lt; size&lt;0&gt;(dS); ++mi) {
+            #pragma unroll
+            for (int ni = 0; ni &lt; size&lt;1&gt;(dS); ++ni) {
+                float scaled_ds = pointwise_mult(scores(mi, ni), dS(mi, ni), dP_sum(mi));
+                if constexpr (Is_softcap) { scaled_ds *= dtanh(mi, ni); }
+                dS(mi, ni) = scaled_ds;
+            }
+        }</code></pre>
+<p>Chapter&nbsp;9&rsquo;s rule, executed: <em>compute again what is large and cheap</em>. (The wait at the head of the loop is CuTe&rsquo;s own and not the file&rsquo;s: the source uses both.) The first <code>gemm</code> is the scores, <strong>again</strong>. Then <code>scale_apply_exp2</code> with the saved log-sum-exp in the place where the forward pass had its running maximum: one exponential a score gives each weight directly, with no maximum sought, nothing rescaled and no sum taken. The weights are converted to half and <em>written to shared memory</em> (<code>sP</code>). The second <code>gemm</code> is dP. Then, element by element in registers, the gradient through the softmax: the weight times dP less the row&rsquo;s dot product from kernel&nbsp;1.</p>
+<p><strong class="parahead">B6. The loop, second half: the gradients (source lines 598&ndash;724, in part).</strong>&ensp;</p>
+<pre class="listing"><code>        Tensor acc_dq = partition_fragment_C(tiled_mma_dq, Shape&lt;Int&lt;kBlockM&gt;, Int&lt;kHeadDim&gt;&gt;{});  // MMA, MMA_N, MMA_K
+        tdQgdQaccum.data() = tdQgdQaccum.data() + (-int(kBlockM * params.h * params.d_rounded));
+        if (Is_first || Seq_parallel) {
+            clear(acc_dq);
+// [...] source lines 602 to 609: the other branch, for a wrapper that is never launched
+        if (Double_buffer &amp;&amp; m_block &gt; m_block_min) {
+            // Double buffer for sQ
+            const int sQ_offset = m_block % 2 == 0 ? size(sQ) : -size(sQ);
+            tQsQ.data() = tQsQ.data() + sQ_offset;
+            tSsQ.data() = tSsQ.data() + sQ_offset;
+            // Advance gQ
+            tQgQ.data() = tQgQ.data() + (-int(kBlockM * params.q_row_stride));
+            FLASH_NAMESPACE::copy&lt;/*Is_even_MN=*/true, Is_even_K&gt;(gmem_tiled_copy_QKV, tQgQ, tQsQ, tQcQ, tQpQ);
+            FLASH_NAMESPACE::cp_async_fence();
+        }
+
+        Tensor dS_reshaped = make_tensor(dS.data(), acc_dp.layout());
+        // Convert dS from fp32 to fp16
+        Tensor tdSrdS = FLASH_NAMESPACE::convert_type&lt;Element&gt;(dS_reshaped);
+        // if (cute::thread0()) { print(tPrP); }
+        Tensor tdSadS = smem_thr_copy_PdS.retile_S(tdSrdS);                                          // ((Atom,AtomNum), MMA_N, MMA_N)
+        cute::copy(smem_tiled_copy_PdS, tdSadS, tdSsdS);
+        __syncthreads();
+// [...] source lines 630 to 634: commented-out code
+        FLASH_NAMESPACE::gemm(acc_dv, tdVrPt, tdVrdO, tdVsPt, tdVsdOt, tiled_mma_dkv,
+                    smem_tiled_copy_PdSt, smem_tiled_copy_QdOt, smem_thr_copy_PdSt, smem_thr_copy_QdOt);
+// [...] source lines 637 to 639: commented-out code
+        __syncthreads(); // Need syncthreads since we're writing to the same sdO location
+
+        if (m_block &gt; m_block_min) {
+            // Advance gdO
+            tdOgdO.data() = tdOgdO.data() + (-int(kBlockM * params.do_row_stride));
+// [...] source lines 645 to 649: the other branch
+                FLASH_NAMESPACE::copy&lt;/*Is_even_MN=*/true, Is_even_K&gt;(gmem_tiled_copy_dO, tdOgdO, tdOsdO, tQcQ, tQpQ);
+                FLASH_NAMESPACE::cp_async_fence();
+            }
+        }
+
+        FLASH_NAMESPACE::gemm(acc_dq, tdQrdS, tdQrKt, tdQsdS, tdQsKt, tiled_mma_dq,
+                    smem_tiled_copy_dS, smem_tiled_copy_Kt, smem_thr_copy_dS, smem_thr_copy_Kt);
+// [...] source lines 657 to 658: commented-out code
+        if (m_block &gt; m_block_min) {
+            gLSE.data() = gLSE.data() + (-int(kBlockM));
+            #pragma unroll
+            for (int mi = 0; mi &lt; size(lse); ++mi) { lse(mi) = gLSE(get&lt;0&gt;(taccScS_row(mi))); }
+            gdPsum.data() = gdPsum.data() + (-int(kBlockM));
+        }
+
+        if (!Is_last) {
+            // Reshape acc_dq from (4, 1, 2) to (4, 2, 1) to write to gdQaccum
+            Tensor acc_dq_reshaped = make_tensor(acc_dq.data(),
+                                                 make_layout(get&lt;0&gt;(acc_dq.layout()),
+                                                             get&lt;2&gt;(acc_dq.layout()),
+                                                             get&lt;1&gt;(acc_dq.layout())));
+            if (!Seq_parallel) {
+                cute::copy(gmem_tiled_copy_dQaccum, acc_dq_reshaped, tdQgdQaccum);
+            } else {
+                // if (cute::thread0()) { print(acc_dq.layout()); printf("\n"); print(acc_dq_reshaped.layout()); printf("\n"); print(tdQgdQaccum.layout()); printf("\n"); }
+                CUTE_STATIC_ASSERT_V(size(acc_dq) == size(tdQgdQaccum));
+                #pragma unroll
+                for (int i = 0; i &lt; size(acc_dq); ++i) { atomicAdd(&amp;tdQgdQaccum(i), acc_dq(i)); }
+            }
+// [...] source lines 680 to 687: the other branch, which writes dQ itself
+        FLASH_NAMESPACE::gemm(acc_dk, tdKrdSt, tdKrQt, tdKsdSt, tdKsQt, tiled_mma_dkv,
+                    smem_tiled_copy_PdSt, smem_tiled_copy_QdOt, smem_thr_copy_PdSt, smem_thr_copy_QdOt);
+        // if (cute::thread0()) { print(acc_dk); }
+        if (Double_buffer) {  // Double buffer for sQ
+            tdKsQt.data() = tdKsQt.data() + (m_block % 2 == 0 ? size(sQ) : -size(sQ));
+        }
+// [...] source lines 695 to 723: branches for flags that are false here
+    }</code></pre>
+<div class="box tracebox"><div class="boxtitle">Trace — <span id="box-15.5">Box 15.5</span>: one tile of queries, backward, in the order the source does it</div>
+<ol>
+<li>
+<p>Wait, and the barrier. Read this tile&rsquo;s dot products into registers.</p>
+<li>
+<p><strong>Multiplication 1</strong>: the scores, recomputed.</p>
+<li>
+<p>One exponential a score, with the saved log-sum-exp: the weights. Write them to shared memory.</p>
+<li>
+<p><strong>Multiplication 2</strong>: $dP = dO\,V^{T}$.</p>
+<li>
+<p>The gradient through the softmax, in registers: dS.</p>
+<li>
+<p>Issue the load of the next tile of queries, into the other buffer.</p>
+<li>
+<p>Write dS to shared memory. <strong>Barrier.</strong></p>
+<li>
+<p><strong>Multiplication 3</strong>: $dV$ gains $P^{T} dO$.</p>
+<li>
+<p><strong>Barrier</strong>, &ldquo;since we&rsquo;re writing to the same sdO location&rdquo;. Issue the load of the next tile of dO.</p>
+<li>
+<p><strong>Multiplication 4</strong>: $dQ = dS\,K$.</p>
+<li>
+<p>Read the next tile&rsquo;s log-sum-exp.</p>
+<li>
+<p><strong>The atomic additions</strong>: every accumulator of this tile&rsquo;s dQ, one <code>atomicAdd</code> each, into the scratch array in global memory.</p>
+<li>
+<p><strong>Multiplication 5</strong>: $dK$ gains $dS^{T} Q$. Flip the queries&rsquo; buffer.</p>
+</li></ol>
+<p>Five multiplications a pair of tiles, as Chapter&nbsp;8 said, and three barriers. For the example a thread block does this eight times (lab&nbsp;15a).</p>
+</div>
+<p>The atomic addition is Chapter&nbsp;6&rsquo;s, and it is needed for Chapter&nbsp;8&rsquo;s reason: every thread block, each with its own tile of keys, has a contribution to every query&rsquo;s gradient. <code>atomicAdd</code> guarantees that every addition happens. It does not fix the order in which eight thread blocks&rsquo; contributions reach one number, and Chapter&nbsp;6&rsquo;s sum minds its order: so the queries&rsquo; gradient may differ in its last bits from one run to the next. No comment in the source says so; Chapter&nbsp;8 had it from a later paper. The two barriers with their reasons written beside them are Chapter&nbsp;7&rsquo;s write-after-read hazard, in production.</p>
+<p><strong class="parahead">B7. The epilogue (source lines 726&ndash;795, in part).</strong>&ensp;</p>
+<pre class="listing"><code>    // Epilogue
+// [...] source lines 728 to 731: dropout
+    #pragma unroll
+    for (int i = 0; i &lt; size(acc_dk); ++i) { acc_dk(i) *= params.scale_softmax_rp_dropout; }
+
+    // Convert acc_dv from fp32 to fp16
+    Tensor rdK = FLASH_NAMESPACE::convert_type&lt;Element&gt;(acc_dk);
+    Tensor rdV = FLASH_NAMESPACE::convert_type&lt;Element&gt;(acc_dv);
+
+    Tensor sdK = make_tensor(sK.data(), typename Kernel_traits::SmemLayoutdKV{});  // (SMEM_N, SMEM_K)
+    Tensor sdV = make_tensor(sdK.data() + size(sdK), typename Kernel_traits::SmemLayoutdKV{}); // (SMEM_N, SMEM_K)
+
+    // Partition sdV and sdK to match the accumulator partitioning
+    auto smem_tiled_copy_dKV = make_tiled_copy_C(typename Kernel_traits::SmemCopyAtomdKV{}, tiled_mma_dkv);
+    auto smem_thr_copy_dKV = smem_tiled_copy_dKV.get_thread_slice(tidx);
+    Tensor taccdKrdK = smem_thr_copy_dKV.retile_S(rdK);       // ((Atom,AtomNum), MMA_N, MMA_N)
+    Tensor taccdKsdK = smem_thr_copy_dKV.partition_D(sdK);   // ((Atom,AtomNum),PIPE_M,PIPE_N)
+    Tensor taccdVrdV = smem_thr_copy_dKV.retile_S(rdV);       // ((Atom,AtomNum), MMA_N, MMA_N)
+    Tensor taccdVsdV = smem_thr_copy_dKV.partition_D(sdV);    // ((Atom,AtomNum),PIPE_M,PIPE_N)
+
+    // We need syncthreads here since we're writing to the same location as sK and sV.
+    // Without syncthreads, some thread might modify the location of sK while another thread
+    // is reading it for dQ gemm, leading to a race condition.
+    // If Is_last, there's already a __syncthreads() at the end of the loop.
+    if (!Is_last) { __syncthreads(); }
+
+    cute::copy(smem_tiled_copy_dKV, taccdKrdK, taccdKsdK);
+    cute::copy(smem_tiled_copy_dKV, taccdVrdV, taccdVsdV);
+// [...] source lines 759 to 775: the tensors over dK and dV in global memory, and their partitions
+    __syncthreads();
+    Tensor tdKrdK = make_tensor&lt;Element&gt;(shape(tdKgdK));
+    cute::copy(gmem_tiled_copy_dKV, tdKsdK, tdKrdK);
+    Tensor tdVrdV = make_tensor&lt;Element&gt;(shape(tdVgdV));
+    cute::copy(gmem_tiled_copy_dKV, tdVsdV, tdVrdV);
+// [...] source lines 782 to 786: predicates
+    // Clear_OOB_K must be false since we don't want to write zeros to gmem
+    FLASH_NAMESPACE::copy&lt;Is_even_MN, Is_even_K, /*Clear_OOB_MN=*/false, /*Clear_OOB_K=*/false&gt;(
+        gmem_tiled_copy_dKV, tdKrdK, tdKgdK, tdKVcdKV, tdKVpdKV, binfo.actual_seqlen_k - n_block * kBlockN
+    );
+    FLASH_NAMESPACE::copy&lt;Is_even_MN, Is_even_K, /*Clear_OOB_MN=*/false, /*Clear_OOB_K=*/false&gt;(
+        gmem_tiled_copy_dKV, tdVrdV, tdVgdV, tdKVcdKV, tdKVpdKV, binfo.actual_seqlen_k - n_block * kBlockN
+    );
+
+}</code></pre>
+<p>dK and dV go out as the forward&rsquo;s output did: dK scaled, both converted to half, through shared memory over the bytes that held K and V, with a barrier whose comment names the race it prevents, and then <strong>written to global memory, once</strong>.</p>
+<p><strong class="parahead">B8. The wrapper, and kernel 3.</strong>&ensp;</p>
+<pre class="listing"><code>template&lt;typename Kernel_traits, bool Is_dropout, bool Is_causal, bool Is_local, bool Has_alibi, bool Is_even_MN, bool Is_even_K, bool Is_softcap, typename Params&gt;
+inline __device__ void compute_dq_dk_dv_seqk_parallel(const Params &amp;params) {
+
+    // The block index for the batch.
+    const int bidb = blockIdx.y;
+    // The block index for the head.
+    const int bidh = blockIdx.z;
+
+    // If deterministic, each thread block will do atomicAdd to a different dQ_accum buffer.
+    for (int n_block = blockIdx.x; n_block &lt; (params.seqlen_k + Kernel_traits::kBlockN - 1) / Kernel_traits::kBlockN; n_block += gridDim.x) {
+        compute_dq_dk_dv_1colblock&lt;Kernel_traits, Is_dropout, Is_causal, Is_local, Has_alibi, Is_even_MN, Is_even_K, Is_softcap, false, false, /*Seq_parallel=*/true&gt;(params, bidb, bidh, n_block);
+    }
+}</code></pre>
+<p>The loop usually runs once: the grid&rsquo;s first dimension is the number of tiles of keys. <strong>Kernel 3</strong> (<code>convert_dQ</code>, not printed) then reads each tile of the scratch array, scales it, converts it to half through shared memory and writes the queries&rsquo; gradient. A second wrapper in the same file, which looped over the tiles of keys inside one thread block, is never launched: a reader who starts from it will describe a kernel that does not run.</p>
+<p><strong class="parahead">The deterministic mode, by the code.</strong>&ensp; With <code>deterministic=True</code> the first dimension of kernel&nbsp;2&rsquo;s grid is set to the number of multiprocessors divided by batch times heads, rounded up: cut, for a launch with more heads and sequences than multiprocessors; grown, for one with fewer, most of whose thread blocks then find no tile to walk (lab&nbsp;15a). Each thread block walks several tiles of keys in turn (the stride in the wrapper&rsquo;s loop); and those that share a head each add into <em>their own copy</em> of the scratch array, as the comment at Reading&nbsp;B1 says; and each passes one barrier more for every tile it walks (the barrier left out of Reading&nbsp;B4). For the example, with the 108 of the source&rsquo;s comment, the dimension is one: 512 thread blocks, each walking all eight tiles of keys, and one scratch array, as without the flag (lab&nbsp;15a). The copies are zero-filled on allocation, and kernel&nbsp;3 adds them in the order of their indices. No two thread blocks ever add to one number. It is not a lock or a semaphore, which Chapter&nbsp;8 reported of the later kernels; and it still calls <code>atomicAdd</code>. Its price is as many scratch arrays as there are thread blocks along that dimension, and fewer thread blocks at work. That reading is this volume&rsquo;s.</p>
+<h2 id="s15.4">15.4&ensp;Part Four &mdash; What You Could Not Read</h2>
+<p></p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>In the source</th><th>Chapter</th><th>In this volume&rsquo;s words</th></tr></thead><tbody><tr><td>the launch: grid, threads, stream; <code>blockIdx</code>, <code>threadIdx</code></td><td>3, 4</td><td>execution configuration; block and thread index; enqueue and return</td></tr><tr><td><code>torch::empty(...)</code> before the launch</td><td>5, 9</td><td>the caching allocator; what a step holds</td></tr><tr><td><code>kNThreads = kNWarps * 32</code>; <code>tidx / 32</code></td><td>3</td><td>thirty-two threads to a warp; warp lane</td></tr><tr><td>&ldquo;because of register spilling&rdquo;; occupancy in a commented-out query</td><td>3, 5, 7</td><td>occupancy; register spilling; accumulators fill the registers</td></tr><tr><td>tensors over <code>params.q_ptr</code> and its strides</td><td>5</td><td>global memory</td></tr><tr><td><code>extern __shared__ char smem_[]</code>; <code>sQ</code>, <code>sK</code>, <code>sV</code></td><td>5, 7</td><td>shared memory; the tile held close</td></tr><tr><td>16 bytes a thread, 8 threads along a row</td><td>5</td><td>coalescing</td></tr><tr><td>&ldquo;because of bank conflicts&rdquo;</td><td>5</td><td>bank conflict (the remedy not taught)</td></tr><tr><td><code>__syncthreads()</code> and the comments on races</td><td>5, 6, 7</td><td>the barrier; a data race; the two hazards</td></tr><tr><td>a tile of Q against tiles of K and V</td><td>7</td><td>tiling: bring a byte once, use it many times</td></tr><tr><td><code>gemm</code>: slice by slice from shared memory, then multiply</td><td>7</td><td>the warp tile; software pipelining</td></tr><tr><td><code>cute::gemm</code>; half operands, single accumulators</td><td>7, 11</td><td>the tensor cores; the formats</td></tr><tr><td>the epilogue through shared memory</td><td>7</td><td>the epilogue</td></tr><tr><td>the split heuristic</td><td>7, 10</td><td>split K</td></tr><tr><td><code>softmax_rescale_o</code>; the row maximum and sum</td><td>6, 8</td><td>the online softmax; what a query carries</td></tr><tr><td><code>Allreduce</code>, <code>__shfl_xor_sync</code></td><td>6</td><td>a reduction by a tree; the warp shuffle</td></tr><tr><td>mask, softmax, conversion and two multiplications in one kernel</td><td>6, 8</td><td>fusion</td></tr><tr><td>the log-sum-exp written and read back</td><td>8</td><td>one number a row</td></tr><tr><td>the scores and the weights computed again, backward</td><td>8, 9</td><td>recomputation</td></tr><tr><td><code>save_for_backward</code>; dropout regenerated by position</td><td>9</td><td>saved tensors; the same random numbers twice</td></tr><tr><td>five <code>gemm</code> calls a pair of tiles</td><td>8</td><td>five multiplications</td></tr><tr><td><code>atomicAdd</code>; the deterministic mode</td><td>6, 8</td><td>an atomic add; the order of a sum</td></tr><tr><td><code>h_h_k_ratio</code></td><td>10</td><td>grouped-query attention</td></tr><tr><td>CuTe tensors and layouts; a template for every variant</td><td>12</td><td>CuTe; a layout; hundreds of kernels precompiled</td></tr><tr><td>one kernel forward, three backward</td><td>12</td><td>what a profile would list</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-15.4">Exhibit 15.4</span>.</strong> The map. Chapters&nbsp;1 and&nbsp;2 are in it as the whole: a kernel launched from a host, and its operational intensity (Box&nbsp;<a class="xref" href="#box-15.6">15.6</a>). Chapter&nbsp;13 has no part in it: the kernel is one device&rsquo;s. Chapter&nbsp;14 touches it only at the package&rsquo;s edge, which ships another maker&rsquo;s kernels by other means, unread.</p>
+<div class="tblwrap"><table><thead><tr><th>In the kernel, and in no chapter</th><th>What it is, as far as was read</th></tr></thead><tbody><tr><td>Asynchronous copies, global to shared (<code>cp.async</code>), their groups and waits</td><td>CuTe&rsquo;s comments: &ldquo;Copy via cp.async with caching at global level&rdquo;; a fence &ldquo;Does not block&rdquo;; a wait &ldquo;Blocks until all but N previous cp.async.commit_group operations have committed&rdquo;. NVIDIA&rsquo;s manual: not read</td></tr><tr><td>Loading tensor-core operands from shared memory (<code>ldmatrix</code>), plain and transposing</td><td>the instruction&rsquo;s name only; what it does thread by thread: not read</td></tr><tr><td>The tensor cores by a known layout of lanes, not by the warp matrix functions</td><td>the kernel computes which rows and columns a lane holds</td></tr><tr><td>Shared memory sized at the launch; leave asked for 48&nbsp;KiB or more</td><td>the source&rsquo;s own constant; NVIDIA&rsquo;s page: not read</td></tr><tr><td>Swizzled layouts in shared memory</td><td>named in the traits; what a swizzle does, and why: not read</td></tr><tr><td>Templates as the choice of kernel; switch macros; generated files</td><td>Chapter&nbsp;12 glossed a template in a clause</td></tr><tr><td>CuTe&rsquo;s partitioning calls</td><td>its tutorial&rsquo;s sentences for a few; for a dozen more, no page read</td></tr><tr><td>Predicated loads and identity tensors</td><td>the guard, by another means</td></tr><tr><td>The exponential as a power of two, with the scale folded in</td><td>the comment quoted at Reading&nbsp;S2</td></tr><tr><td>Inline assembly and compiler directives</td><td>not read</td></tr><tr><td>A counter-based random generator keyed by position</td><td>the comment at Reading&nbsp;F8</td></tr><tr><td>The joining of a hand-written kernel to autograd and to <code>torch.compile</code></td><td>not read</td></tr><tr><td>Indices in sixty-four bits</td><td>the one change to the kernels between two tags</td></tr><tr><td>ALiBi, softcapping, local attention, variable lengths</td><td>flags that vanish at compile time when false</td></tr><tr><td>The host&rsquo;s decision at every call</td><td>Box&nbsp;<a class="xref" href="#box-15.2">15.2</a></td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-15.5">Exhibit 15.5</span>.</strong> What no chapter taught. The honest answer to Chapter&nbsp;14&rsquo;s question follows from it: at every <em>move</em> of the kernel a reader of this volume knows which chapter he is in; at every <em>line</em>, no. By a rough count of this volume&rsquo;s (filed with the notes for this chapter), more than a third of the lines of code of each function are partitioning and templates, which Chapter&nbsp;12 named and did not walk: 107 of 294 forward, 189 of 507 backward.</p>
+<div class="tblwrap"><table><thead><tr><th>An earlier chapter said</th><th>The source</th></tr></thead><tbody><tr><td>Chapter&nbsp;8: the second kernel does &ldquo;load a tile, wait at the barrier, multiply, do the softmax, load the next&rdquo;</td><td>its loads are asynchronous copies issued ahead and waited for later (Box&nbsp;<a class="xref" href="#box-15.3">15.3</a>). What stands: every thread takes its turn at everything, and the multiplication is synchronous</td></tr><tr><td>Chapter&nbsp;8: the square matrix &ldquo;has never existed&rdquo;</td><td>it stands: the matrix never exists whole (unless the weights are asked for). A rider: backward, a tile of the weights is written to shared memory and read back</td></tr><tr><td>Chapter&nbsp;8: on the H100&rsquo;s generation a copy became asynchronous</td><td>true as worded; but an asynchronous copy from global to shared memory is in this kernel, written for the generation before</td></tr><tr><td>Chapter&nbsp;8: &ldquo;no need for communication between warps&rdquo;</td><td>the forward pass only</td></tr><tr><td>Chapter&nbsp;8: kept from forward to backward, &ldquo;one number a row&rdquo;, the inputs being &ldquo;still there&rdquo;</td><td>and the output, which kernel&nbsp;1 reads and Chapter&nbsp;8&rsquo;s bill did not count</td></tr><tr><td>Chapter&nbsp;8: &ldquo;the maximum begins at minus infinity&rdquo;; a sum carried</td><td>a first step of its own; the sum carried in four pieces until the end</td></tr><tr><td>Chapter&nbsp;8: one long sequence &ldquo;fills the device by itself&rdquo;</td><td>when the tiles of queries are too few, the host cuts the keys too, and another kernel runs</td></tr><tr><td>Chapter&nbsp;7: a kernel &ldquo;never asks which element is where&rdquo;</td><td>true of the warp matrix functions; this kernel goes beneath them and computes it from the lane</td></tr><tr><td>Chapters&nbsp;6,&nbsp;8,&nbsp;10: e to the power of the score less the maximum</td><td>two to the power of, with the scale folded into the exponent: the same number</td></tr><tr><td>Chapter&nbsp;10, of the reference formulation: a mask &ldquo;does not shorten the work&rdquo;</td><td>a causal mask here skips whole tiles</td></tr></tbody></table></div>
+<p class="excap"><strong><span id="exh-15.6">Exhibit 15.6</span>.</strong> What the source corrects or complicates in earlier chapters. The chapters stand as delivered. Most of these are said aloud in Chapter&nbsp;15; the first step of the maximum and the tiles a causal mask skips are made here only.</p>
+<p class="excap"><strong><span id="exh-15.7">Exhibit 15.7</span>.</strong> <em>Awaiting the device run.</em> Lab&nbsp;15b runs the package itself, on a machine with a card, PyTorch and the package, at the example&rsquo;s sizes. It first prints the product of Box&nbsp;<a class="xref" href="#box-15.2">15.2</a> against the device&rsquo;s own count of multiprocessors, and takes from the heuristic, ported, which forward kernel it expects. It asserts that the output agrees with attention computed plainly in double precision within a stated allowance, and that the same call twice gives the same output in every element; that the log-sum-exp the package returns agrees with one computed plainly, which is &ldquo;one number a row&rdquo; read from the device; that the three gradients agree with autograd&rsquo;s through the plain formulation within an allowance; and, the check that bites, that one element of the keys changed changes the output in that head of that sequence and nowhere else. It reports the kernels a profile lists, and expects, forward, what the heuristic says of the device and the batch run, and backward, three; and the same for a launch made small on purpose, one head of one sequence, where it expects the split kernel and its combining kernel. It repeats the backward call and reports how many different gradients of the queries it gets without the deterministic flag; with the flag it asserts that they are the same in every element. And it reports the memory the backward call allocates beside this volume&rsquo;s sum. No time is asserted or expected. Every name it uses of PyTorch and of the package beyond those transcribed is unverified, and is tried first on a small call.</p>
+<h2 id="s15.5">15.5&ensp;The Bill</h2>
+<p></p>
+<div class="box billbox"><div class="boxtitle">The Bill — <span id="box-15.6">Box 15.6</span>: the kernel&rsquo;s bill, for the example</div>
+<p><em>Forward, one thread block</em> (a tile of 128 queries of one head; 128 threads; 49,152 bytes of shared memory). Read from global memory: the tile of Q once, 16,384 bytes; eight tiles of K and eight of V, 262,144; in all 278,528. Written: the output tile and the log-sum-exp, 16,896. Traffic: 295,424 bytes. Arithmetic: 16,777,216 multiply-accumulates, which is 33,554,432 operations. <strong>Operational intensity: 113.6 operations per byte.</strong> Chapter&nbsp;8, by its own count of bytes, had said &ldquo;a hundred or so&rdquo; (its Exhibit&nbsp;8.1 has 113.7: it took the log-sum-exp at two bytes a row, and the kernel writes four). Also 131,072 exponentials of scores, 3,584 more for the rescaling factors, and 17 barriers.</p>
+<p><em>The same head by the library called twice</em> (Chapter&nbsp;8&rsquo;s count): 8,912,896 bytes for the same operations, 30.1 operations per byte. <strong>The same arithmetic for 3.77 times fewer bytes.</strong></p>
+<p><em>Backward, the main kernel, one thread block</em> (256 threads; 147,456 bytes of shared memory): 598,016 bytes of traffic, counting an atomic update once and the log-sum-exp and the dot products once a row; 41,943,040 multiply-accumulates; 65,536 atomic additions; 26 barriers. A head&rsquo;s backward pass is <strong>2.5 times</strong> its forward&rsquo;s arithmetic: five multiplications to two.</p>
+<p><em>Kept from forward to backward</em>: the log-sum-exp, 4,096 bytes a head, where the weights would have been 2,097,152: 512 to 1. And the output, which is the layer&rsquo;s output in any case. <em>Allocated by the backward</em>: the scratch array, twice <code>q</code>.</p>
+<p>All by this volume&rsquo;s arithmetic (lab&nbsp;15a): requests, not journeys, as in Chapters&nbsp;7 and&nbsp;8; what the caches make of eight thread blocks asking for the same keys is not in the source. No measurement.</p>
+</div>
+<p>The thesis of this volume is in the file, literally. Of the forward function&rsquo;s 294 lines of code, the multiplications are four calls on ten lines (source lines 319 to 322, 367, 386 to 389 and 428: the loop is written twice); and the instruction they come to is one line of somebody else&rsquo;s library. <em>On a GPU the multiplication is the solved part.</em> The other 284 lines are tensors over two memories, partitions, loads, waits, barriers and an epilogue, which is where the bytes are; and a mask, a softmax, a conversion and a logarithm, which is everything that is not multiplication. The author&rsquo;s comments, in the files read, say the same of his tuning: tile shapes chosen for registers, a thread layout chosen for bank conflicts, a wait chosen because it is slightly faster, an exponential rewritten so that the compiler may fuse a multiply and an add.</p>
+<p><strong>The register.</strong> <em>Debts paid</em>: one production attention kernel read whole, forward and backward, from its launch to its last write (Chapter&nbsp;14&rsquo;s question, with two riders: the forward is one kernel of two the host may choose, and the backward is three; and a reader knows his chapter at every move and not at every line). <em>Debts issued</em>: none; this is the last chapter. <em>The audio chapter</em>: 3,503 spoken words. <em>Labs</em>: 15a is a pencil lab; 15b is a device lab that needs PyTorch and the package, authored and unverified &mdash; Exhibit&nbsp;<a class="xref" href="#exh-15.7">15.7</a> awaits it.</p>
+<h2 id="s15.6">15.6&ensp;Problems</h2>
+<p></p>
+<h3>Tier I</h3>
+<div class="thm defn prob" id="prob:ch15-smem"><span class="thmhead">Problem 15.1 (Shared memory, to the byte).</span> 
+<p>From Reading&nbsp;T1: the forward kernel&rsquo;s shared memory for a head dimension of 128 with tiles of 128 queries by 64 keys, in half precision. Does its launch ask leave?</p>
+</div>
+<div class="thm defn prob" id="prob:ch15-grid"><span class="thmhead">Problem 15.2 (The grid).</span> 
+<p>A batch of 4 sequences of 2,048 tokens, 16 heads, head dimension 64. (a)&nbsp;The forward grid, and the thread blocks and threads in all. (b)&nbsp;The grid of the backward&rsquo;s main kernel. (c)&nbsp;How many tiles of keys does one forward thread block visit, and how many barriers does it pass?</p>
+</div>
+<div class="thm defn prob" id="prob:ch15-find"><span class="thmhead">Problem 15.3 (Find the chapter).</span> 
+<p>Four lines of the source follow, in four listings, (a) to (d). For each, name the chapter of this volume.</p>
+<pre class="listing"><code>        __syncthreads(); // Need syncthreads since we're writing to the same sdO location</code></pre>
+<pre class="listing"><code>        x = op(x, __shfl_xor_sync(uint32_t(-1), x, OFFSET));</code></pre>
+<pre class="listing"><code>                for (int i = 0; i &lt; size(acc_dq); ++i) { atomicAdd(&amp;tdQgdQaccum(i), acc_dq(i)); }</code></pre>
+<pre class="listing"><code>            float inv_sum = (sum == 0.f || sum != sum) ? 1.f : 1.f / sum;</code></pre>
+</div>
+<h3>Tier II</h3>
+<div class="thm defn prob" id="prob:ch15-sabotage"><span class="thmhead">Problem 15.4 (Sabotage: the wrong kernel).</span> 
+<p>To &ldquo;instrument the kernel of this chapter&rdquo; an engineer calls the package with one sequence of 1,024 tokens and one head, on a device of 108 multiprocessors, and profiles it. (a)&nbsp;By Box&nbsp;<a class="xref" href="#box-15.2">15.2</a>, what is the product, and what the threshold? (b)&nbsp;Which kernel has been profiled? (c)&nbsp;Give two ways to reach the kernel read here.</p>
+</div>
+<div class="thm defn prob" id="prob:ch15-intensity"><span class="thmhead">Problem 15.5 (The intensity).</span> 
+<p>With a causal mask a forward thread block for tile $m$ of the queries visits tiles 0 to $m$ of the keys. For the example&rsquo;s sizes: (a)&nbsp;how many pairs of tiles are visited for one head, of 64? (b)&nbsp;the traffic and the operational intensity of the thread block for $m = 0$, and for $m = 7$.</p>
+</div>
+<div class="thm defn prob" id="prob:ch15-waits"><span class="thmhead">Problem 15.6 (Two waits).</span> 
+<p>In Box&nbsp;<a class="xref" href="#box-15.3">15.3</a>, the wait at step 5 is removed and the barrier kept. (a)&nbsp;Which later step may then read bytes that have not arrived? (b)&nbsp;Why does the barrier alone not prevent it? (c)&nbsp;Which chapter&rsquo;s hazard is it?</p>
+</div>
+<h3>Tier III</h3>
+<div class="thm defn prob" id="prob:ch15-deterministic"><span class="thmhead">Problem 15.7 (Deterministic ($\ast$)).</span> 
+<p>From the reading of the deterministic mode: for the example on a device of 108 multiprocessors, how many copies of the scratch array are allocated, and how many bytes? Why must kernel&nbsp;3 add them in a fixed order, and what would be lost if it did not?</p>
+</div>
+<div class="thm defn prob" id="prob:ch15-unread"><span class="thmhead">Problem 15.8 (What you could not read ($\ast$)).</span> 
+<p>Choose three rows of Exhibit&nbsp;<a class="xref" href="#exh-15.5">15.5</a>. For each, say what you would have to read, and at whose page, before you could explain the corresponding lines of the kernel to another; and which chapter of this volume it would have belonged to.</p>
+</div>
+<h2 id="s15.7">15.7&ensp;Hints</h2>
+<p></p>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch15-smem">15.1</a>).</span> 
+<p>One tile of Q, and one each of K and V; two bytes a number; then compare with 48&nbsp;KiB.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch15-grid">15.2</a>).</span> 
+<p>Tiles of 128; the grid is tiles by batch by heads; two barriers a tile and one more.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch15-find">15.3</a>).</span> 
+<p>Exhibit&nbsp;<a class="xref" href="#exh-15.4">15.4</a>.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch15-sabotage">15.4</a>).</span> 
+<p>The heuristic takes tiles of queries of 64, and twice the multiprocessors.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch15-intensity">15.5</a>).</span> 
+<p>The sum of 1 to 8; then Box&nbsp;<a class="xref" href="#box-15.6">15.6</a> with fewer tiles of K and V.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch15-waits">15.6</a>).</span> 
+<p>A barrier makes threads meet. A copy that is still in flight is nobody&rsquo;s thread.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch15-deterministic">15.7</a>).</span> 
+<p>The grid&rsquo;s first dimension; four bytes a number.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Hint (Problem&nbsp;<a class="xref" href="#prob:ch15-unread">15.8</a>).</span> 
+<p>The second column of the exhibit says what was not read.</p>
+</div>
+<h2 id="s15.8">15.8&ensp;Solutions</h2>
+<p></p>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch15-smem">15.1</a>).</span> 
+<p>$128 \times 128 \times 2 = 32{,}768$ for Q; $2 \times 64 \times 128 \times 2 = 32{,}768$ for K and V; 65,536 bytes, 64&nbsp;KiB. It asks leave.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch15-grid">15.2</a>).</span> 
+<p>(a)&nbsp;16 tiles: a grid of $(16, 4, 16)$, 1,024 thread blocks, 131,072 threads. (b)&nbsp;$(16, 4, 16)$ again, of 256 threads each: the keys are as many as the queries. (c)&nbsp;16 tiles of keys; $2 \times 16 + 1 = 33$ barriers.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch15-find">15.3</a>).</span> 
+<p>(a)&nbsp;Chapter&nbsp;5 for the barrier, Chapter&nbsp;7 for the hazard. (b)&nbsp;Chapter&nbsp;6. (c)&nbsp;Chapter&nbsp;6, and Chapter&nbsp;8 for why. (d)&nbsp;Chapter&nbsp;8 for the one division at the end. The guard against a sum that is zero or not a number was taught by no chapter; its nearest kin is Chapter&nbsp;6&rsquo;s safe form, which guards against overflow.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch15-sabotage">15.4</a>).</span> 
+<p>(a)&nbsp;$1 \times 1 \times \lceil 1024 / 64 \rceil = 16$ against $0.8 \times 2 \times 108 = 172.8$. (b)&nbsp;The split kernel, with its combining kernel: four splits. (c)&nbsp;Give the call a batch or heads enough to pass the threshold; or set dropout above zero, for which the split is not implemented. <em>Demonstrated</em> (lab&nbsp;15a, the heuristic ported).</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch15-intensity">15.5</a>).</span> 
+<p>(a)&nbsp;$1 + 2 + \dots + 8 = 36$. (b)&nbsp;For $m = 0$: one tile each of Q, K and V read, 49,152 bytes, and 16,896 written, 66,048 bytes; $2 \times 2 \times 128 \times 128 \times 64 = 4{,}194{,}304$ operations; 63.5 operations per byte. For $m = 7$ it is the bill of Box&nbsp;<a class="xref" href="#box-15.6">15.6</a>: 113.6. The first tiles of a causal head are the poorest in intensity: the tile of Q and the output are a fixed charge.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch15-waits">15.6</a>).</span> 
+<p>(a)&nbsp;Step 9, the second multiplication, which reads V from shared memory. (b)&nbsp;The barrier waits for threads to reach it; the copy of V was issued by those threads and is completed by the device afterwards, and only the wait waits for it. (c)&nbsp;Chapter&nbsp;7&rsquo;s read-after-write hazard, with a copy for the writer.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch15-deterministic">15.7</a>).</span> 
+<p>Withheld; lab&nbsp;15a prints the count, which for the example is one.</p>
+</div>
+<div class="thm defn"><span class="thmhead">Solution (Problem&nbsp;<a class="xref" href="#prob:ch15-unread">15.8</a>).</span> 
+<p>Withheld.</p>
+</div>
+<h2 id="s15.9">15.9&ensp;The Reading</h2>
+<p></p>
+<p>Each entry of the package was read at the tag named, on 28 November 2026, through the relay.</p>
+<ul>
+<li>
+<p>The package <code>flash-attn</code>, from the repository <code>Dao-AILab/flash-attention</code>, at the tag <code>v2.8.3.post2</code>. Some 5,000 lines of it, in the files that follow.</p>
+<li>
+<p>Whole: the backward kernel and its launch; the traits; the softmax; the helpers (<code>utils.h</code>); the masks; the parameter structs; the licence.</p>
+<li>
+<p>In part: the forward kernel&rsquo;s file, source lines 1 to 494 and the wrapper (the split kernel was not read); the forward launch; the first and third backward kernels&rsquo; file; the C++ entry points (<code>flash_api.cpp</code>); the Python interface.</p>
+<li>
+<p>In short quotations only: the README&rsquo;s requirements.</p>
+<li>
+<p>NVIDIA, CUTLASS at the commit the package pins: a few structs and functions of CuTe&rsquo;s, and sentences of its tutorial and of its page on the multiply-accumulate atoms. Its headers, and NVIDIA&rsquo;s manual for the instructions, were not read.</p>
+<li>
+<p>T.&nbsp;Dao, &ldquo;FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning&rdquo;, as Chapter&nbsp;8 read it.</p>
+</li></ul>
+<h2 id="s15.10">15.10&ensp;The Licence of the Source Printed in This Chapter</h2>
+<p></p>
+<p>The listings of this chapter are from <code>Dao-AILab/flash-attention</code> and are redistributed under its licence, which follows whole. The annotations are this volume&rsquo;s.</p>
+<pre class="listing"><code>BSD 3-Clause License
+
+Copyright (c) 2022, the respective contributors, as shown by the AUTHORS file.
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+* Neither the name of the copyright holder nor the names of its
+  contributors may be used to endorse or promote products derived from
+  this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</code></pre>
+<nav class="bar bottom"><div class="brow"><a class="turn prev" href="ch14.html"><span class="ang">&lsaquo;</span><span class="t">Chapter 14</span></a><span class="grow"></span></div></nav>
+<script>
+(function(){
+ var b=document.querySelector('.navbtn'),d=document.querySelector('.drawer'),
+     s=document.querySelector('.navscrim');
+ if(!b||!d)return;
+ function set(open){document.body.classList.toggle('navopen',open);
+  b.setAttribute('aria-expanded',open?'true':'false');
+  if(open){var c=d.querySelector('li.cur');if(c)c.scrollIntoView({block:'center'});}}
+ b.addEventListener('click',function(){set(!document.body.classList.contains('navopen'));});
+ if(s)s.addEventListener('click',function(){set(false);});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false);});
+ // A jump within this page leaves the drawer standing over what you asked for.
+ d.addEventListener('click',function(e){
+  for(var t=e.target;t&&t!==d;t=t.parentNode){
+   if(t.tagName==='A'){if((t.getAttribute('href')||'').charAt(0)==='#')set(false);return;}}});
+ // Mark the part you are actually in, so the drawer says where you are.
+ var subs=d.querySelector('ol.subs');
+ if(subs){
+  var links=[].slice.call(subs.querySelectorAll('a')),
+      tgts=links.map(function(a){return document.getElementById(a.getAttribute('href').slice(1));}),
+      tick=false;
+  function mark(){
+   tick=false;
+   var at=-1;
+   for(var k=0;k<tgts.length;k++)
+    if(tgts[k]&&tgts[k].getBoundingClientRect().top<=90)at=k;
+   for(var j=0;j<links.length;j++)links[j].classList.toggle('here',j===at);}
+  addEventListener('scroll',function(){
+   if(!tick){tick=true;requestAnimationFrame(mark);}},{passive:true});
+  mark();}
+})();
+</script>
+<script>
+(function(){
+ var K='jeeves-theme',root=document.documentElement;
+ function cur(){try{var v=localStorage.getItem(K);
+  return (v==='light'||v==='dark')?v:'system';}catch(e){return 'system';}}
+ function paint(v){
+  if(v==='system')root.removeAttribute('data-theme');
+  else root.setAttribute('data-theme',v);
+  var b=document.querySelectorAll('[data-theme-set]');
+  for(var i=0;i<b.length;i++)
+   b[i].setAttribute('aria-pressed',b[i].getAttribute('data-theme-set')===v?'true':'false');}
+ document.addEventListener('click',function(e){
+  for(var t=e.target;t&&t!==document;t=t.parentNode){
+   var v=t.getAttribute&&t.getAttribute('data-theme-set');
+   if(v){e.preventDefault();
+    try{v==='system'?localStorage.removeItem(K):localStorage.setItem(K,v);}catch(err){}
+    paint(v);return;}}});
+ // A second tab, or the volume you left open next door, follows suit.
+ addEventListener('storage',function(e){if(e.key===K||e.key===null)paint(cur());});
+ paint(cur());
+})();
+</script>
+</body></html>
