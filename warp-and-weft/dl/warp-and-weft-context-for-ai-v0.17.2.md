@@ -3095,6 +3095,15 @@ Below $n^{*}$ the host is the quicker, however large the device's advantage per 
 
 Nor does the count say anything of how the bytes came to be on the device. If they start and must finish on the host, the journey is extra work, and Problem 1.4 shows that it does more than move $n^{*}$: a slow enough journey means the device never wins at all. Where the bytes are is thus already decisive in the first chapter, before any kernel has been examined.
 
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 1a, on a GPU};
+\end{tikzpicture}
+```
+
 **Exhibit 1.3.** *Awaiting the device run.* Lab 1a measures the host's time and the device's for one kernel, at lengths from $2^{4}$ to $2^{26}$ elements, with the bytes on the device and again with the journey counted, and reports $n^{*}$ for the card it runs on. The lab is authored and has not yet been run on a device; no figure from it is quoted here until it has.
 
 ### 1.2 Part Two — Triangles, a Brook, and a Kernel
@@ -3429,6 +3438,15 @@ Three pieces of folklore follow from it.
 
 **What was left out.** The decode bound counts the weights alone. At decode each request also reads its own stored context in the attention layers. That traffic is not shared as the weights are: every request brings its own, so a batch does not raise its intensity as it raises the weights', and a batched column stands further left than it is drawn. That traffic, and the price of reaching it, is the matter of Chapters 5 and 10. And every kernel here has been set on the roof. Attention in its plain form is a heavy mover of bytes and sits well down the slope; bringing it under the flat part is the work of Chapter 8.
 
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 2b, on a GPU};
+\end{tikzpicture}
+```
+
 **Exhibit 2.7.** *Awaiting the device run.* Lab 2b measures a machine's two numbers on the device it runs on — memory bandwidth from two kernels that do little or no arithmetic, the rate of arithmetic from a kernel that evaluates a polynomial of degree $k$ at every element, $2k$ operations for 8 bytes — and walks $k$ from 1 to 4096, an intensity of $1/4$ to $1024$, to show the slope give way to the flat. The lab is authored, its kernels compile and compute correctly on the host, and it has not yet been run on a device; no figure from it is quoted here until it has.
 
 ### 2.5 The Bill
@@ -3727,6 +3745,15 @@ Three qualifications.
 
 *Independent thread scheduling.* On later devices the picture is looser. "Starting with the NVIDIA Volta architecture, Independent Thread Scheduling allows full concurrency between threads, regardless of warp. With Independent Thread Scheduling, the GPU maintains execution state per thread, including a program counter and call stack […] A schedule optimizer determines how to group active threads from the same warp together into SIMT units. This retains the high throughput of SIMT execution as in prior NVIDIA GPUs, but with much more flexibility: threads can now diverge and reconverge at sub-warp granularity" (§7.1). The elided clause is that the device "can yield execution at a per-thread granularity, either to make better use of execution resources or to allow one thread to wait for data to be produced by another". For correctness the consequence is plain: code that assumed the threads of a warp to keep step at every instruction is no longer valid. For cost, this volume's reading is that the branch is not made free — an instruction is still issued to a group of threads that agree — and that the count above becomes a floor: "Starting with the Volta architecture, Independent Thread Scheduling allows a warp to remain diverged outside of the data-dependent conditional block" (*Best Practices Guide*, §15.1). And the current guide advises against leaning on the hardware's particulars at all: "Exploiting knowledge of how warp execution is actually mapped to real hardware is discouraged."
 
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 3b, on a GPU};
+\end{tikzpicture}
+```
+
 **Exhibit 3.6.** *Awaiting the device run.* Lab 3b times one kernel with a two-way branch under two sets of flags: half the threads on each path, arranged three ways (sorted, alternating by warp, alternating by thread); and one thread in thirty-two on the second path, arranged two ways (grouped, scattered). Within each set the work is the same. Two further runs, every thread on the first path and every thread on the second, measure what each path costs alone, so that the count of Part Four gives a figure to set beside every timing; and a run at half the turns checks that the kernel is bound by its arithmetic and not by memory. The lab is authored, its kernel compiles and computes correctly on the host (which runs threads one after another, and so cannot show divergence), and it has not yet been run on a device; no figure from it is quoted here until it has.
 
 ### 3.5 Part Five — Occupancy
@@ -3770,6 +3797,15 @@ returns "the maximum number of active blocks per streaming multiprocessor for th
 The fourth budget is shared memory, charged per block; the current guide's example is a kernel using 100 KB a block, of which a multiprocessor with 233,472 bytes admits two. It is priced when shared memory is used (Chapter 5).
 
 **Which kernels care.** The *Best Practices Guide* warns that "Higher occupancy does not always equate to higher performance", there being "a point above which additional occupancy does not improve performance. However, low occupancy always interferes with the ability to hide memory latency, resulting in performance degradation." The two waits of Part Two say where the point lies. On devices of capability 7.x, to cover an arithmetic wait of 4 cycles with 4 warp schedulers, "16 active warps per multiprocessor […] are required": a compute-bound kernel, its operands at hand, needs few. A wait for device memory is "hundreds of clock cycles", and a memory-bound kernel is by definition one that waits for memory: under the slope of the roof of Chapter 2, resident warps are what keep the memory busy.
+
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 3a, on a GPU};
+\end{tikzpicture}
+```
 
 **Exhibit 3.8.** *Awaiting the device run.* Lab 3a has every thread of a launch record its block index and thread index, in one dimension and in two, and checks the bookkeeping against the global index of Part One; it then reports such limits as the device itself states — threads to a block, the dimensions of a block and of a grid, the warp size, resident threads to a multiprocessor — the number of its streaming multiprocessors, and the registers per thread that the compiler reports for each of the lab's kernels. Authored, rehearsed on the host, not yet run on a device.
 
@@ -3994,6 +4030,15 @@ So a program, like a kernel, is bound by one of two things. The TensorRT documen
 
 The same article has the general statement: "Processing meta-data is a fixed cost while the cost of the computational work done by the GPUs is positively correlated with batch size. For large batch sizes, CPU overhead is a negligible percentage of total run time cost, but at small batch sizes CPU overhead can become larger than GPU run time. When that happens, GPUs go idle between kernel calls."
 
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 4a, on a GPU};
+\end{tikzpicture}
+```
+
 **Exhibit 4.5.** *Awaiting the device run.* Lab 4a times one kernel at two sizes, with a wait after every launch and with one wait at the end, sets the ratios beside the arrangements of this Part, reports the host's cost of a launch through CuPy — the clock read when a train of launches has been enqueued and before any wait — and shows a clock stopped when the launch returns against one stopped after a synchronization.
 
 In a framework $h$ is more than the driver's share: "CPU cores process meta-data like tensor shapes in order to prepare arguments needed to launch GPU kernels" — for every kernel, every step, though the answer does not change.
@@ -4037,6 +4082,15 @@ A graph may be defined by **stream capture**. A stream is placed in capture mode
 
 What a replay skips, in PyTorch's words: "a graph replay skips all layers of argument setup and kernel dispatch, including Python, C++, and CUDA driver overheads. Under the hood, a replay submits the entire graph's work to the GPU with a single call to `cudaGraphLaunch`." In the model of Part Three a step of $m$ kernels costs the host $mh$ launch by launch and one call's cost $g$ as a graph, so that a step takes $\max(mh, mk)$ or $\max(g, mk)$: the graph helps exactly when $h > k$ and $g < mh$ (Problem 4.4), that is, when the program is bound by the host and one call costs less than the launches it replaces. For sixteen kernels of 1 microsecond, with $h = 4$ and $g = 10$, the step falls from 64 to 16; for two hundred kernels of 100 microseconds it does not change at all (lab 4d). And the saving is host time and little else: "Kernels in a replay also execute slightly faster on the GPU, but eliding CPU overhead is the main benefit." Exhibit 4.3 is the measure of it in one experiment: the graph took 3.8 to 3.4, the host's twenty launches of 3.5 becoming one of about 7. (The guide claims a second benefit, not priced here: a graph presented whole "enables optimizations which might not be possible with the piecewise work submission mechanism of streams.")
 
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 4b, on a GPU};
+\end{tikzpicture}
+```
+
 **Exhibit 4.6.** *Awaiting the device run.* Lab 4b captures a step of sixteen small launches, checks that nothing ran during the capture and that a replay does what the launches do, and times a step launch by launch against a step replayed.
 
 **What a captured graph requires.** A graph replays the same kernels with the same arguments. "For pointer arguments this means the same memory addresses are used. By filling input memory with new data (e.g., from a new batch) before each replay, you can rerun the same work on new data." Three consequences:
@@ -4070,6 +4124,15 @@ In general, let a batch take time $l$ to prepare and a step take the device time
 The last link is the copy from host memory to device memory, which can be made without the host waiting only from *pinned*, or page-locked, host memory: "Host to GPU copies are much faster when they originate from pinned (page-locked) memory"; from ordinary memory "a pageable tensor must be copied to pinned memory before being sent to GPU" (PyTorch). It is not free — "Page-locking excessive amounts of memory […] may degrade system performance, since it reduces the amount of memory available to the system for paging" (the CUDA runtime manual) — and it belongs with transfers, in Chapter 5.
 
 The host must supply three things ahead of time: the kernels, written into the queue before the device is ready for them; the decisions, made a step in advance or once for all in a recording; and the data, prepared by workers while the device is busy.
+
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 4c, on a GPU};
+\end{tikzpicture}
+```
 
 **Exhibit 4.8.** *Awaiting the device run.* Lab 4c runs a training loop in miniature against a loader that takes twice as long to produce a batch as the device takes to consume one, three ways — each batch prepared when asked for by a loop that waits for every step, the same by a loop that never waits, and batches prepared ahead by two loader threads — and sets the three beside the count of workers above, which gives $3d$, $2d$ and $d$. The three device labs of this chapter are authored, their kernels compile and compute correctly on the host, and none has yet been run on a device; no figure from them is quoted here until they have been.
 
@@ -4266,6 +4329,15 @@ transactions, and its utilization is $4/T(s)$: $1/s$ up to a stride of 8, and $1
 >
 > By the count, an element of `read_field` moves $T(s)$ bytes read — $4s$ for $s \le 8$, and 32 beyond — and 4 written: its rate against the unit stride is $8/(T(s) + 4)$, which is $0.67$, $0.40$ and $0.22$ at strides 2, 4 and 8, and $0.22$ thereafter. An element of `gather` moves 4 for its index, 4 written, and 4 or 32 for its datum as the indices are in order or scattered: $12$ against $40$, a ratio of $0.30$.
 
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 5a, on a GPU};
+\end{tikzpicture}
+```
+
 **Exhibit 5.5.** *Awaiting the device run.* Lab 5a times `read_field` at strides from 1 to 32, at an offset of one word, and as one field of an array of structures; and `gather` with its indices in order, with the same indices in a random order, and with indices drawn at random over a larger array; asserts that each computes what the host computes; and sets each rate beside the count of Box 5.2. Its offset differs from NVIDIA's in Exhibit 5.4: `read_field` misplaces its read alone, so the count gives $8/9$ where `offsetCopy`, which misplaces its write as well, gives $4/5$.
 
 ### 5.3 Part Three — A Cache You Run Yourself
@@ -4373,6 +4445,15 @@ PyTorch's notes tell the same story of a batch that goes from $N$ to $N + 1$: th
 - *A limit on splitting* (`max_split_size_mb`): "a last resort for a workload that is aborting due to 'out of memory' and showing a large amount of inactive split blocks."
 
 The statistic for the slivers is `inactive_split_bytes`, "amount of inactive, non-releasable memory". `empty_cache()` gives back only whole blocks: "`empty_cache()` doesn't increase the amount of GPU memory available for PyTorch. However, it may help reduce fragmentation of GPU memory in certain cases." In the middle of the step of Box 5.4 it would recover nothing, the slivers being held by their neighbours; between the two steps, when all sixteen blocks were whole, it would have returned them all, and by item 8 of the box the run would have lived. Most deaths are not fragmentation: the first cause in PyTorch's own list is history kept alive ("total_loss is accumulating history across your training loop"). The message gives both figures: allocated near the device's capacity is a device that is full; reserved far above allocated is a pool that is fragmented.
+
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 5b, on a GPU};
+\end{tikzpicture}
+```
 
 **Exhibit 5.8.** *Awaiting the device run.* Lab 5b makes a fragmentation in CuPy's own pool, under a limit: a block of 192 MiB obtained and returned, twelve pieces of 16 MiB carved from it, alternate pieces given back; it asserts that 96 MiB are then free, that releasing free blocks returns nothing, that a request for 64 MiB is refused, and that the same request succeeds once the other six pieces are given back. Lab 5d computes the same on a model of the pool. CuPy's pool is taken from its documentation and source: "A split block is not released until all its parts are merged back into one even if `free_all_blocks()` is called."
 
@@ -4655,6 +4736,15 @@ Three properties of atomics.
 
 *There are few of them.* `atomicAdd` exists for the integer and floating-point types; `atomicMin` and `atomicMax` for integers only. "Any atomic operation can be implemented based on `atomicCAS()` (Compare And Swap)", which "computes `(old == compare ? val : old)`, and stores the result back to memory at the same address", returning `old`: a thread reads the old value, computes the new, and has it stored only if the old is still there, repeating until it is.
 
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 6b, on a GPU};
+\end{tikzpicture}
+```
+
 **Exhibit 6.5.** *Awaiting the device run.* Lab 6b counts $2^{22}$ items into one bin, into 256 and into $2^{20}$, with the kernels of Box 6.3; asserts that the atomic count equals the host's, and that an atomic sum of numbers chosen so that no addition rounds equals the host's exactly; expects the racy count to fall short where bins are shared, and reports by how much; adds the same single-precision numbers atomically twenty times and reports how many different totals result; and reports, at each number of bins, the time of three kernels that read the same index and go to the same word — a plain store, the racy increment and the atomic one — so that the atomic's own cost can be read apart from the scatter's.
 
 ### 6.4 Part Four — The Running Total
@@ -4747,6 +4837,15 @@ So the pair is a value a tree can reduce: the normalizer is a reduction, by an o
 > ```
 >
 > Two reads and a write for each element, where the safe form, with a loop for the maximum before a loop for the sum, makes three reads and a write. The two cases of the recurrence need the same exponential, $e^{-|x_j - m|}$, and differ only in what is done with it; so the kernel takes it once and is written so that the compiler may select between the two and need not branch: the threads of a warp, some of which meet a new maximum where others do not, then need not diverge (Chapter 3). Whether the compiler does select is its own affair. The kernel is this course's, authored and not yet run on a device.
+
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 6a, on a GPU};
+\end{tikzpicture}
+```
 
 **Exhibit 6.7.** *Awaiting the device run.* Lab 6a computes the softmax of a batch three ways — naive, safe and online — as kernels of the pattern of Box 6.5; asserts that each agrees with the host, that the safe and online forms agree with one another, and that the naive form overflows where they do not; expects the online form to be no slower than the safe; and reports the ratio beside the count's $4/3$, with the time of the safe form's first loop run alone, which is what the pass that the online form saves costs in this arrangement. Its arrangement is not the paper's — one thread a vector, 65,536 threads in all — and the count is no prediction for it: the ratio should near $4/3$ only where the memory's bandwidth binds, and near 1 where the exponentials do.
 
@@ -4981,6 +5080,15 @@ What the two barriers prevent, the guide calls hazards: "When some threads withi
 
 **What to expect of a device.** At tiles of 8, 16 and 32 a warp holds whole rows of the block. If the threads of a warp move together, item 5 of Box 7.4 applies: the hazards run through the tile of $B$ alone, between warps. That is a deduction from the source and a model of the schedule; the guide no longer promises that a warp's threads move in step (Chapter 3), and nothing here was observed on a device. Nor is a hazard obliged to occur: with the second barrier gone, a warp that has finished its products must still wait on a fetch from global memory before it can overwrite a cell, and the other warps may have finished by then. The fault is in the kernel whether or not a run shows it.
 
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 7b, on a GPU};
+\end{tikzpicture}
+```
+
 **Exhibit 7.2.** *Awaiting the device run.* Lab 7b launches the kernel of Box 7.2 and its two sabotaged forms, each with one barrier deleted, twenty times apiece on inputs of small integers, for which every correct order of addition gives the same bits; asserts that the true kernel is exact every time and that the sabotaged ones write nowhere they should not; and reports, for each sabotage, in how many launches the result was wrong, in how many elements, and whether two wrong results agreed. It expects the kernel without its first barrier to be wrong at least once; of the kernel without its second it sets no expectation, for the reason just given; and it reports a race that did not show as a finding that acquits nothing. On the host rehearsal, where each thread of a block is a thread of the host and the barrier a real one, the true kernel was exact and each sabotaged kernel was wrong in most elements of the result; that is a rehearsal's observation and not a measurement of any device.
 
 **The tiled bill.** Each of the $n^2$ threads of Box 7.2 makes $n/T$ rounds, and in each reads one element of $A$ and one of $B$ from global memory: $2n^3/T$ reads, a $T$-th of the careless kernel's, and the same $n^2$ writes. In each round it performs $T$ multiplications and $T$ additions, $2n$ in all, so the operations are still $2n^3$. With tiles of 16 at $n = 4096$ in single precision that is 34,426,847,232 bytes and an intensity of 3.9922, against the careless kernel's 0.2500 (lab 7c; Exhibit 7.3). In general, with $T$ dividing $n$, the bytes are $Q = b\,(2n^3/T + n^2)$ and the intensity
@@ -5025,6 +5133,15 @@ The depth $r$ of a stretch does not enter the bill: it decides only how much sha
 **Exhibit 7.4.** The tiled kernel under the two roofs of Chapter 2 (lab 7c, from the makers' printed figures: 3.35 and 4.8 TB/s). A rate "permitted" is bandwidth times intensity, the slope of the roof at that intensity, with $I$ taken as $T/4$. With the $n^2$ elements written counted too, at $n = 4096$, a tile of 80 gives 19.81 and one of 56 gives 13.90, and the least tiles are 81 and 57.
 
 **The wall.** The kernel of Box 7.2 gives one thread to each element of its tile, and a block holds at most 1,024 threads (Chapter 3): $T \le 32$ and $I \le 8$, on any card. Shared memory is not the constraint: two tiles of $T = 80$ are 51,200 bytes, and a block on a device of compute capability 9.0 may have 227 KB. To pass the ridge point a thread must hold more than one running sum.
+
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 7a, on a GPU};
+\end{tikzpicture}
+```
 
 **Exhibit 7.5.** *Awaiting the device run.* Lab 7a multiplies two single-precision matrices of 2,048 square five ways: by the kernel of Box 7.1, by that of Box 7.2 with tiles of 8, 16 and 32, and by the library through CuPy. It asserts that on inputs of small integers all five agree exactly with the host, and that on random inputs each is within the rounding bound that holds for any order of addition; measures the device's bandwidth with a copy; and reports each multiply's rate beside its bill and beside bandwidth times intensity, saying, where a rate exceeds what its bill by request permits, whether the count by transactions accounts for it or only a cache can (both in Part One). It expects the library to be fastest and a tile of 16 to be no slower than a tile of 8. A tile of 32 against 16 it reports without an expectation, beside the number of blocks of each size that a multiprocessor of the device can hold: a block of 1,024 threads is one or two to a multiprocessor, and the best practices guide advises: "Use several smaller thread blocks rather than one large thread block per multiprocessor if latency affects performance. This is particularly beneficial to kernels that frequently call `__syncthreads()`" (Chapter 3). Whether the tile of 16 beats the kernel of three lines on a given card it predicts, and will report as a finding if it does not.
 
@@ -5440,6 +5557,15 @@ By this count (Exhibit 8.1) the bytes fall by a factor of at most four at these 
 >
 > The running maximum begins at the most negative finite number, so that the first factor is $e^{-\infty} = 0$ applied to zeros. The three barriers are those of Chapter 7: the tile of queries whole; each tile of keys and values whole; every thread done with a tile before the next is loaded. It writes the output and the logsumexp, once.
 
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 8a, on a GPU};
+\end{tikzpicture}
+```
+
 **Exhibit 8.3.** *Awaiting the device run.* Lab 8a computes one head's forward pass two ways: by the library called twice with a softmax kernel between, the two $N \times N$ arrays held in global memory; and by the kernel of Box 8.3. It asserts that both agree with the host; that a row whose largest score is large enough to overflow an unguarded exponential is computed rightly, whether that score arrives in the last tile or in the first (a kernel that took each tile's own maximum would survive the one and not the other); and that a change made to the values on the device changes both outputs as the host predicts. It reports what each form holds in global memory, which is the ordering the chapter derives; says plainly that at its own tile of 32 queries and head dimension of 64 the kernel of Box 8.3 asks global memory for as many bytes as the standard form (Exhibit 8.1), so that what it shows is what is held and not what is fetched; and reports the time of each *without* an expectation: the standard form's two products are the library's, on its best kernels, and Box 8.3 is a teaching kernel of scalar loops with one thread to a row, where the papers' kernel is built on the tensor cores. Its bill, moreover, does not count the thread's own arrays: if the compiler keeps them in local memory and not in registers, every access to them is a journey (Chapter 5), and the lab reports what the device will say of where they went.
 
 ### 8.4 Part Four — The Step Backwards
@@ -5554,6 +5680,15 @@ The identity for $D_i$ is what makes a tiled backward pass possible: "we use Eq.
 > ```
 >
 > The weights are recomputed, one exponential each, from the stored logsumexp. A thread sums the gradients of its own key and its value in a fixed order and writes them once; into the gradient of the queries every thread of every block adds atomically, in whatever order the additions fall. A production kernel reduces within the block first and adds once a block; this one does not.
+
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 8b, on a GPU};
+\end{tikzpicture}
+```
 
 **Exhibit 8.6.** *Awaiting the device run.* Lab 8b runs the forward kernel of Box 8.3, keeping $O$ and the logsumexp, and then the backward kernel of Box 8.4. It asserts that the three gradients agree with the host's; checks the host's formulas themselves, in double precision, against finite differences; and asserts that the gradients of the keys and of the values, each summed by one thread in a fixed order, are the same bits in every one of ten runs. Of the gradient of the queries, summed by atomic additions, it expects that the ten runs do not all agree in their last bits, and will report it as a finding, which proves nothing, if they do. It also prints what its kernel asks of global memory, and that is *more* than the standard pass: at its own size ($N = 1024$, $d = 32$, single precision) 277,610,496 bytes against 30,408,704, by the lab's count, because Box 8.4 adds to the queries' gradient once for every row, key and column, each addition a read and a write. Reducing within the block and adding once a block would make it 17,563,648. What the kernel shows is what is kept and that recomputing is right, not a saving of traffic.
 
@@ -5696,6 +5831,15 @@ The paper's feeds and speeds are its authors', from documents of NVIDIA's that w
 **Who is called.** PyTorch: "There are currently three supported implementations of scaled dot product attention", of which the first named is FlashAttention-2; "Scaled dot product attention attempts to automatically select the most optimal implementation based on the inputs"; "Due to the nature of fusing floating point operations, the output of this function may be different depending on what backend kernel is chosen."
 
 **The two workloads.** Training is the backward pass of every section above. For inference, prefill is the forward kernel as walked; decode is one query against the keys a request has gathered, a single row of $S$. The package's record of changes has "Optimize for inference (iterative decoding) when query has very small sequence length (e.g., query sequence length = 1)" and "Support paged KV cache". Chapter 10 takes that shape up.
+
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 8e, on a GPU};
+\end{tikzpicture}
+```
 
 **Exhibit 8.12.** *Awaiting the device run.* Lab 8e times PyTorch's `scaled_dot_product_attention` with its fused implementation and with its plain one, forward and forward with backward, at sequence lengths from 512 to 8,192 with the number of tokens held constant, and records the peak memory of each. It rests on PyTorch's documentation alone, and needs PyTorch, which no other lab does.
 
@@ -5929,6 +6073,15 @@ To keep only some activations, and make the rest again when the backward pass ne
 >
 > Each is elementwise and memory bound: 8 bytes a number for one function call, and 12 for three operations.
 
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 9a, on a GPU};
+\end{tikzpicture}
+```
+
 **Exhibit 9.5.** *Awaiting the device run.* Lab 9a runs a chain of sixteen layers, each a product by the library followed by the kernels of Box 9.3, forward and backward three ways: keeping every activation; in four segments, as in Box 9.2; and forward only, as inference would. It asserts that every step of every way is within a derived bound of the host's double precision on what the step was handed, and that the host's own formulas are the gradients, which it checks against finite differences. It expects the checkpointed gradients to be the kept ones' to the bit. It samples the memory in use after every allocation and release, and expects the peak of activations held to be least for inference and greatest for keeping, beside its own counts of 2, 9 and 18: this chapter's 2, 8 and 17 and, for the two that train, one more for the gradient in flight. It expects keeping's use to be greatest at the turn, and checkpointing to be the slower, and reports the ratio beside the two values of the price above, a third more and a half more, without judging between them. It reports the time of each kind of kernel in the step beside its bill.
 
 ### 9.4 Part Four — Gradients, Kept and Added
@@ -6036,7 +6189,25 @@ Adam's lines are those of Kingma and Ba's Algorithm 1. Loshchilov and Hutter's o
 
 **Mixed sizes.** Under automatic mixed precision the model and optimizer are created "in default precision" and the eligible operations of the forward pass run in half precision, the backward operations "in the same dtype autocast chose for corresponding forward ops". So, by this volume's inference from those two statements, kept activations are two bytes a number while weights, gradients and optimizer state are four (lab 9c prints the layer of Exhibit 9.1 so). Chapter 11 has the formats.
 
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 9b, on a GPU};
+\end{tikzpicture}
+```
+
 **Exhibit 9.9.** *Awaiting the device run.* Lab 9b takes the optimizer's step as kernels over $2^{25}$ weights: plain descent, descent with momentum, Adam in one kernel (Box 9.5) and Adam a printed line a kernel. It asserts that through three steps, the state carried from each to the next, every tensor written is within a derived bound of the host's double precision; measures the device's bandwidth with a copy; derives each bill from the kernels' own source; and, since every one of these kernels is far beneath the ridge point of the ordinary arithmetic units, expects their times to stand in the order of the bytes they move, and reports each ratio of times beside the ratio of bytes.
+
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 9e, on a GPU};
+\end{tikzpicture}
+```
 
 **Exhibit 9.10.** *Awaiting the device run.* Lab 9e asks PyTorch itself, and needs PyTorch: which tensors a handful of operations save, by the documentation's own method; the peak of memory of a forward pass with and without no-grad mode, as the stack deepens; the same stack checkpointed in segments, its gradients held to the plain run's and to the host's; and Adam's step by its for-loop, foreach and fused implementations, in time and in peak memory. Its expectations are those the pages state, the ordering of the three implementations among them, which is the pages' and not a derivation of this volume's.
 
@@ -6445,7 +6616,25 @@ A kernel carries the pair in the clothes of Chapters 6 and 8: a maximum and a su
 
 **Prompts and decoding in one step.** To the call of Box 10.7 a decoding request is a stretch of queries one token long and a prompt a longer one. vLLM's documentation: "Chunked prefill allows vLLM to process large prefills in smaller chunks and batch them together with decode requests. This feature helps improve both throughput and latency by better balancing compute-bound (prefill) and memory-bound (decode) operations." NVIDIA: "This feature splits the context into several chunks. In this way, the context chunks can be batched with more tokens during the generation phase". Neither page claims the technique, and the papers they point to were not read.
 
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 10a, on a GPU};
+\end{tikzpicture}
+```
+
 **Exhibit 10.11.** *Awaiting the device run.* Lab 10a runs one decode step for sixty-four requests of unequal contexts with three kernels of one design, a thread block to each head of each request and the safe form in two passes: one handed a rectangle and a mask, which reads every place; one handed the rectangle and the lengths; one handed pages, a block table and the lengths. They are teaching kernels after the arrangement of Box 10.3, not its code. It asserts each within a derived bound of the host's double precision, and that a key changed on the device moves its own request and no other. It derives each kernel's bill by request from its source. It expects the kernel that reads its padding to be the slower, and reports the ratio of times beside the ratio of bytes. Of paged against unbroken it expects nothing, the two published measurements differing, and reports the ratio with the pages scattered and in order, and with the table read for every token and once a page. Its rehearsal on the host already shows Problem 10.4's failure: with a NaN in the padding the mask *added* gives NaN in every padded request, and the form that selects, and multiplies no value by a weight of nothing, is right to the bit.
+
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 10b, on a GPU};
+\end{tikzpicture}
+```
 
 **Exhibit 10.12.** *Awaiting the device run.* Lab 10b makes the plan of the paper's Algorithm 1 (Part Five) on the host and runs it: a kernel launched with a fixed grid, each thread block reading its list of chunks from a buffer at a fixed place and writing an attention state for each; a second kernel joining the states. It asserts the output within the bound whatever the number of thread blocks, and right again at a second step of other lengths with the launch's arguments unchanged and only the buffer rewritten. With the skewed lengths it expects the planned kernel not slower than a block to a request, on the bound of Exhibit 10.10 and no more; with equal lengths it expects nothing. It reports the host's time to make the plan beside the kernel's.
 
@@ -6710,6 +6899,15 @@ The paper's scales were constants; "automating loss-scaling factor selection" is
 
 **Exhibit 11.7.** What mixed precision halves and what it does not (lab 11d): the kept activations of the multiplications, and nothing that stands. The last row is Adam's 28 bytes (Chapter 9) and the 8 of the scaler's examining where that is a pass of its own, which the lab counts by walking the kernel's own lines of Box 11.2 over a memory that counts. In the paper's scheme, with its half-precision copy of the weights and half-precision gradients, 14 GB stand and 16 are wanted at the step.
 
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 11a, on a GPU};
+\end{tikzpicture}
+```
+
 **Exhibit 11.8.** *Awaiting the device run.* Lab 11a puts mixed precision to PyTorch as its pages document it. A stack of four linear layers is trained to match a teacher, its loss multiplied by a constant that the lab does not type but chooses from a measurement: one pass in single precision reads the gradient arriving at each linear layer's output, and the constant is the largest power of two that puts the largest of them at or below $2^{-26}$. The same seeded training is then run four ways by one loop: in single precision; under autocast to half precision with the scaler disabled; with the scaler at its defaults; under autocast to bfloat16 with no scaler. It asserts that the reference is what it is called (its output is single precision); that the scaled run's parameters stand within a twentieth of the distance the reference travelled, and that the comparison bites (the scale put into the loss and never taken out stands outside it, or is not a number); that every parameter's gradient is single precision under autocast; and, in a run with one loss made enormous at a known step, that the step is skipped, every parameter unchanged in every bit, and the scale exactly halved. It expects, each derived: the types of Exhibit 11.6; that the run without the scale has every gradient exactly zero and does not learn at all, which is no divergence; that bfloat16 loses fewer to zero than that run, its share reported beside single precision's; and neither a halving nor a doubling of the scale in the main run, which is shorter than the growth interval. It reports peak memory, single against mixed, to set beside Exhibit 11.7. What it uses of PyTorch beyond the pages read here is marked unverified in its docstring.
 
 ### 11.4 Part Four — Eight Bits
@@ -6871,6 +7069,15 @@ No source read defines a **native kernel** for a format, so this volume gives it
 | Eight bits, dequantized first | 16 | 4.31 | 8.32 | 1.04 | 2.06 |
 
 **Exhibit 11.13.** The bill by request of the kernels of Box 11.4, a weight, a vector, derived by lab 11b from their source as compiled; it needs no device. The weights' bytes are those of the bill of a stored format, above: 4, 1 and $1 + 2 \times 4 = 9$. By request there are four more, for the kernel asks for a number of the vector at every weight. The vector is $C$ numbers, which a cache may serve, and a count by request cannot know: the ratio that time should follow lies between the two columns. The conversion of an integer is not counted among the operations. What stands in memory for this layer, computed: 64 MiB in single precision; 16.02 in eight bits with its scales, at every moment; and for the two-step way 80.02 at the moment of use, more than the baseline holds.
+
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 11b, on a GPU};
+\end{tikzpicture}
+```
 
 **Exhibit 11.14.** *Awaiting the device run.* Lab 11b runs the product the four ways of Exhibit 11.13, for one vector and for sixteen. The weights are quantized on the host with six rows made on purpose: one of nothing, one with a scale of exactly one, two that saturate, two with a poor scale. It asserts each way within a derived bound of the host's double precision on what the kernel was handed, so that the arithmetic is judged apart from the quantization; that the row of nothing gives exactly nothing; that one weight changed on the device moves its own row out of the bound and no other row in any bit; that nothing is written outside the outputs and the copy; and that every row that did not saturate is within half a step a weight of the product on the original weights. It expects the conversion in the kernel not slower than the baseline, and dequantizing first slower than both; it reports the rest. Then a fallback, found: a dispatcher of the lab's own, after `matmul_4bit` of Box 11.3, takes the kernel of Box 11.4 for one vector whose length 64 divides and otherwise dequantizes first, with a warning in one case and without a word in the other. The lab asserts that the announced one is found by its warning, and the quiet ones by no message but by the memory the pool holds after the call, a whole single-precision copy more, and by the bytes by request of the kernels launched.
 
@@ -7323,7 +7530,25 @@ Self CUDA time total: 11.666ms
 
 **The instrument's cost, and what it shows of a compiled step.** vLLM: "vLLM end-users should never turn on profiling as it will significantly slow down the inference." The recipe: "Tracing all of the execution can be slow and result in very large trace files." And of kernels a compiler wrote, PyTorch's page on profiling compiled code: "The CPU-side event should appear as an event prefixed with 'triton_'. The events currently have minimal information - the kernel name and a launch, but less information than typical aten kernel launches (which contain input shapes, types, etc.)." A Triton kernel written by hand "may not appear in traces, unless users have annotated them manually."
 
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 12c, on a GPU};
+\end{tikzpicture}
+```
+
 **Exhibit 12.13.** *Awaiting the device run.* Lab 12c runs steps of its own making under PyTorch's profiler: a training step and an inference step, each in an arrangement bound by the device and in one bound by the host, by construction. It measures a step's time by the clock apart from the profiler, with a wait before each reading. It asserts that the profiler returns events of both kinds; that the device's total for the labelled steps does not exceed those same steps' time by the clock, each timed inside the profile with a wait before the reading; that the steps recorded are those the schedule's rule gives; and that a multiplication made heavy on purpose, under a label of its own, stands among the first five rows with at least a tenth of the device's time, and with the multiplication removed has less than a tenth and stands lower in the order. It reports whether the Self CUDA column is additive on its PyTorch, which is Exhibit 12.11's question put to a device. It expects, from Chapter 4, the device's share of the clock time to be smaller in the arrangement bound by the host than in the other; and, where the compiler can be had, fewer kernels a step after compiling than before.
+
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 12d, on a GPU};
+\end{tikzpicture}
+```
 
 **Exhibit 12.14.** *Awaiting the device run.* Lab 12d runs the two ways of Exhibit 12.3, each within a derived bound of the host's double precision, and asserts that an element changed on the device moves the sum beyond the bound. It expects the fused way not slower, and reports the ratio of times beside the ratio of bytes and the device memory each way holds. Beside it, horizontal fusion: 256 small arrays laid end to end, three of them of no length, and updated by one kernel in 253 launches, one for each array that is not empty, against one launch that is handed the arrays' offsets. The weights' bytes are the same; by request the one launch also asks for two offsets in every thread it launches, and its grid is as wide as the longest array, so that nearly half its threads stand past an end. The lab asserts the two agree bit for bit where one compiled kernel does both, and within a bound otherwise; it expects the single launch not slower for many small arrays, and it prints what the threads past an end ask for, on whose cheapness that expectation rests; of a few large arrays it expects nothing.
 
@@ -7591,7 +7816,25 @@ Of a broadcast the same note says "all data has to get out of the root rank, hen
 
 **Where it was found at work.** In expert parallelism: one engine's page, a developer preview, lists a one-sided strategy over NVLink beside a two-sided one; the same page says of one receive buffer that "senders write into it directly", and whether that is the same strategy's buffer the part read does not say. Inside one server the write is no network's at all: "When the destination is in the same NVLink domain (same LSA team), LL kernels leverage NVLink network using load/store instructions. Otherwise, the RDMA network is used via NCCL GIN API." No source read says that an engine moves a K V cache between machines by a one-sided write. A network card that reads and writes a device's memory is a further thing, GPUDirect RDMA: "in the GPU memory case the pinning and unpinning has to be handled by functions provided by the NVIDIA Kernel driver".
 
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 13c, on two GPUs};
+\end{tikzpicture}
+```
+
 **Exhibit 13.10.** *Awaiting the device run.* Lab 13c, on two devices, does an all-reduce by hand in the plain way, each device the root in turn: the other's array is copied across, added at the root by a kernel, and the sum copied back, with a wait at every hand-over. It asserts that both devices then hold the same array in every bit, that every element is within one rounding of the host's double precision, and that an element changed on one device before the exchange changes the result on both, there and nowhere else. It reports the rate of a copy between the devices beside the rate of the same copy within one, and expects only an ordering: between not faster than within. That does not follow from "narrower" alone: a copy within one device asks one memory for 8 bytes a number, and a copy between asks each memory for 4; the ordering needs the road narrower than half the memory's bandwidth, which NVIDIA's printed figures for an H100 give (1,675 against 900, or against 128). With two ranks the factor $2(n-1)/n$ is exactly one, and the lab says that it cannot show the factor change; nor is the plain way NVIDIA's best in time even at two, since it uses the two directions one after the other. Nothing in it is NCCL's.
+
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 13d, on two GPUs};
+\end{tikzpicture}
+```
 
 **Exhibit 13.11.** *Awaiting the device run.* Lab 13d, on two devices, does data parallelism by hand in one process: two replicas that begin identical, each running forward and backward on its own share, their gradients averaged across the devices (copied, added, halved, copied back), each then taking its own step. It asserts that after the averaging the two gradients are the same in every bit; that after five steps the replicas' weights, never copied from one device to the other, are still the same in every bit; and that with the averaging left out they differ after one step. It times a step under weak and under strong scaling, and expects the averaging to take much the same time under both and a larger part of the step under strong. It says of itself that two devices are the least that can show anything, and that nothing in it is PyTorch's bucketing or its overlap.
 
@@ -9249,6 +9492,15 @@ The loop usually runs once: the grid's first dimension is the number of tiles of
 | Chapter 10, of the reference formulation: a mask "does not shorten the work" | a causal mask here skips whole tiles |
 
 **Exhibit 15.6.** What the source corrects or complicates in earlier chapters. The chapters stand as delivered. Most of these are said aloud in Chapter 15; the first step of the maximum and the tiles a causal mask skips are made here only.
+
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[densely dashed,black!35,rounded corners=1.5pt] (0,0) rectangle (110,16);
+\node[lbl,text=black!55] at (55,8) {Reserved for the measurements of lab 15b, on a GPU};
+\end{tikzpicture}
+```
 
 **Exhibit 15.7.** *Awaiting the device run.* Lab 15b runs the package itself, on a machine with a card, PyTorch and the package, at the example's sizes. It first prints the product of Box 15.2 against the device's own count of multiprocessors, and takes from the heuristic, ported, which forward kernel it expects. It asserts that the output agrees with attention computed plainly in double precision within a stated allowance, and that the same call twice gives the same output in every element; that the log-sum-exp the package returns agrees with one computed plainly, which is "one number a row" read from the device; that the three gradients agree with autograd's through the plain formulation within an allowance; and, the check that bites, that one element of the keys changed changes the output in that head of that sequence and nowhere else. It reports the kernels a profile lists, and expects, forward, what the heuristic says of the device and the batch run, and backward, three; and the same for a launch made small on purpose, one head of one sequence, where it expects the split kernel and its combining kernel. It repeats the backward call and reports how many different gradients of the queries it gets without the deterministic flag; with the flag it asserts that they are the same in every element. And it reports the memory the backward call allocates beside this volume's sum. No time is asserted or expected. Every name it uses of PyTorch and of the package beyond those transcribed is unverified, and is tried first on a small call.
 

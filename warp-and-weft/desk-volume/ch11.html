@@ -270,9 +270,9 @@ html[data-theme="light"] .exhibit svg{filter:initial;}
 <ol><li><a class="u" href="../desk-volume/ch01.html"><span class="n">1</span>Two Kinds of Machine</a></li><li><a class="u" href="../desk-volume/ch02.html"><span class="n">2</span>The Roof</a></li><li><a class="u" href="../desk-volume/ch03.html"><span class="n">3</span>Threads, Blocks and Warps</a></li><li><a class="u" href="../desk-volume/ch04.html"><span class="n">4</span>The Launch</a></li><li><a class="u" href="../desk-volume/ch05.html"><span class="n">5</span>Where the Bytes Live</a></li><li><a class="u" href="../desk-volume/ch06.html"><span class="n">6</span>Things That Are Not Multiplication</a></li><li><a class="u" href="../desk-volume/ch07.html"><span class="n">7</span>The Solved Problem</a></li><li><a class="u" href="../desk-volume/ch08.html"><span class="n">8</span>Attention as a Kernel</a></li><li><a class="u" href="../desk-volume/ch09.html"><span class="n">9</span>The Step Run Backwards</a></li><li><a class="u" href="../desk-volume/ch10.html"><span class="n">10</span>One Query, Many Contexts</a></li><li class="cur"><a class="u" href="../desk-volume/ch11.html"><span class="n">11</span>Sixteen, Eight, Four</a><ol class="subs"><li><a href="#s11.1"><span class="n">11.1</span>Part One &mdash; What a Format Gives Up</a></li><li><a href="#s11.2"><span class="n">11.2</span>Part Two &mdash; Half Precision in Training</a></li><li><a href="#s11.3"><span class="n">11.3</span>Part Three &mdash; The Scale That Finds Itself</a></li><li><a href="#s11.4"><span class="n">11.4</span>Part Four &mdash; Eight Bits</a></li><li><a href="#s11.5"><span class="n">11.5</span>Part Five &mdash; Stored In, Multiplied In</a></li><li><a href="#s11.6"><span class="n">11.6</span>Part Six &mdash; Four</a></li><li><a href="#s11.7"><span class="n">11.7</span>The Bill</a></li><li><a href="#s11.8"><span class="n">11.8</span>Problems</a></li><li><a href="#s11.9"><span class="n">11.9</span>Hints</a></li><li><a href="#s11.10"><span class="n">11.10</span>Solutions</a></li><li><a href="#s11.11"><span class="n">11.11</span>The Reading</a></li></ol></li><li><a class="u" href="../desk-volume/ch12.html"><span class="n">12</span>Who Writes Kernels Now</a></li><li><a class="u" href="../desk-volume/ch13.html"><span class="n">13</span>Many Looms</a></li><li><a class="u" href="../desk-volume/ch14.html"><span class="n">14</span>Other Silicon</a></li><li><a class="u" href="../desk-volume/ch15.html"><span class="n">15</span>A Kernel Read Whole</a></li></ol>
 <div class="dfront"><a href="../desk-volume/index.html">Desk Volume: contents &amp; front matter &rsaquo;</a></div>
 <div class="dsec">Take it away</div><div class="dl">
-<a href="../dl/warp-and-weft-v0.17.1.epub">EPUB (listen)</a>
-<a href="../dl/warp-and-weft-desk-volume-v0.17.1.pdf">Desk PDF</a>
-<a href="../dl/warp-and-weft-context-for-ai-v0.17.1.md">Context for AI</a>
+<a href="../dl/warp-and-weft-v0.17.2.epub">EPUB (listen)</a>
+<a href="../dl/warp-and-weft-desk-volume-v0.17.2.pdf">Desk PDF</a>
+<a href="../dl/warp-and-weft-context-for-ai-v0.17.2.md">Context for AI</a>
 <a href="../index.html">All resources &rsaquo;</a>
 </div>
 <div class="dfoot"><span class="lbl">Appearance</span><div class="themeset" role="group" aria-label="Colour scheme"><button type="button" data-theme-set="light" aria-pressed="false">Light</button><button type="button" data-theme-set="dark" aria-pressed="false">Dark</button><button type="button" data-theme-set="system" aria-pressed="true">System</button></div></div>
@@ -378,6 +378,155 @@ return static_cast&lt;opmath_t&gt;(inv_scale_val == 1.f ? val : val * inv_scale_
 <p><strong class="parahead">Chapter 9 corrected: what is two bytes and what is four.</strong>&ensp; Chapter&nbsp;9 said that under mixed precision &ldquo;the kept activations are two bytes a number, and everything that stands is four&rdquo;. The second half is now firm: the model is not converted, and the scaler refuses a half-precision parameter gradient, so weights, their gradients and the optimizer&rsquo;s state are single precision. The first half is too wide: it is the outputs of the operations of Exhibit&nbsp;<a class="xref" href="#exh-11.6">11.6</a>&rsquo;s first row that are two bytes, and of any unlisted operation fed by them; those of a softmax or a layer normalization run as an operation of its own are four (a fused attention kernel, which keeps neither scores nor weights, is on neither list, and the page does not say in what it runs). No page says either; both are this volume&rsquo;s reading. The paper&rsquo;s own scheme differs from PyTorch&rsquo;s: there a half-precision copy of the weights is made each step and the weights&rsquo; gradients are half precision (PyTorch&rsquo;s autocast has a &ldquo;weight cache&rdquo;, by a parameter of that name; what it holds, and for how long, was not read), so that the weights take &ldquo;50%&rdquo; more memory than in single-precision training, while &ldquo;the overall memory consumption for training deep neural networks is roughly halved&rdquo; because &ldquo;memory consumption is dominated by activations&rdquo;. Where the optimizer&rsquo;s state dominates (Chapter&nbsp;9), nothing of it is halved.</p>
 <div class="tblwrap"><table class="wide"><thead><tr><th>Chapter&nbsp;9&rsquo;s layer and model</th><th>Single precision</th><th>Mixed, as PyTorch documents it</th></tr></thead><tbody><tr><td>The layer&rsquo;s kept input (4,096 wide, 65,536 tokens)</td><td>1,024 MiB</td><td>512 MiB</td></tr><tr><td>The layer&rsquo;s weights</td><td>64 MiB</td><td>64 MiB</td></tr><tr><td>A billion weights under Adam: weights and two moments, standing</td><td>12 GB</td><td>12 GB</td></tr><tr><td>The same, at the optimizer&rsquo;s step, with the gradients</td><td>16 GB</td><td>16 GB</td></tr><tr><td>The step&rsquo;s traffic in the optimizer, a weight</td><td>28 bytes</td><td>36 bytes</td></tr></tbody></table></div>
 <p class="excap"><strong><span id="exh-11.7">Exhibit 11.7</span>.</strong> What mixed precision halves and what it does not (lab&nbsp;11d): the kept activations of the multiplications, and nothing that stands. The last row is Adam&rsquo;s 28 bytes (Chapter&nbsp;9) and the 8 of the scaler&rsquo;s examining where that is a pass of its own, which the lab counts by walking the kernel&rsquo;s own lines of Box&nbsp;<a class="xref" href="#box-11.2">11.2</a> over a memory that counts. In the paper&rsquo;s scheme, with its half-precision copy of the weights and half-precision gradients, 14&nbsp;GB stand and 16 are wanted at the step.</p>
+<figure class="exhibit"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="318.185" height="51.73" viewBox="0 0 318.185 51.73">
+<defs>
+<g>
+<g id="e34-glyph-0-0">
+<path d="M 3.1875 0 L 3.953125 0 L 2.6875 -2.109375 C 3.359375 -2.3125 3.703125 -2.703125 3.703125 -3.359375 C 3.703125 -4.25 3.09375 -4.6875 1.921875 -4.6875 L 0.6875 -4.6875 L 0.6875 0 L 1.328125 0 L 1.328125 -1.984375 L 2.0625 -1.984375 Z M 1.328125 -2.484375 L 1.328125 -4.1875 L 1.90625 -4.1875 C 2.671875 -4.1875 3.015625 -3.953125 3.015625 -3.359375 C 3.015625 -2.734375 2.640625 -2.484375 1.984375 -2.484375 Z M 1.328125 -2.484375 "/>
+</g>
+<g id="e34-glyph-0-1">
+<path d="M 3.359375 -1.90625 C 3.359375 -3 2.84375 -3.671875 1.875 -3.671875 C 0.953125 -3.671875 0.390625 -2.875 0.390625 -1.75 C 0.390625 -0.625 0.96875 0.078125 1.96875 0.078125 C 2.46875 0.078125 2.875 -0.09375 3.234375 -0.375 L 2.953125 -0.75 C 2.640625 -0.53125 2.375 -0.421875 2.015625 -0.421875 C 1.5 -0.421875 1.125 -0.75 1.0625 -1.578125 L 3.34375 -1.578125 C 3.359375 -1.65625 3.359375 -1.78125 3.359375 -1.90625 Z M 2.734375 -2.046875 L 1.0625 -2.046875 C 1.109375 -2.84375 1.421875 -3.171875 1.890625 -3.171875 C 2.453125 -3.171875 2.734375 -2.78125 2.734375 -2.078125 Z M 2.734375 -2.046875 "/>
+</g>
+<g id="e34-glyph-0-2">
+<path d="M 1.625 -3.671875 C 0.875 -3.671875 0.328125 -3.25 0.328125 -2.6875 C 0.328125 -2.1875 0.640625 -1.84375 1.40625 -1.640625 C 2.109375 -1.453125 2.28125 -1.328125 2.28125 -0.96875 C 2.28125 -0.625 1.984375 -0.421875 1.515625 -0.421875 C 1.125 -0.421875 0.796875 -0.546875 0.5 -0.765625 L 0.171875 -0.390625 C 0.484375 -0.109375 0.921875 0.078125 1.53125 0.078125 C 2.25 0.078125 2.9375 -0.265625 2.9375 -1.015625 C 2.9375 -1.640625 2.5 -1.9375 1.75 -2.125 C 1.171875 -2.28125 0.984375 -2.40625 0.984375 -2.703125 C 0.984375 -2.984375 1.234375 -3.171875 1.640625 -3.171875 C 1.96875 -3.171875 2.25 -3.078125 2.578125 -2.875 L 2.84375 -3.265625 C 2.5 -3.515625 2.125 -3.671875 1.625 -3.671875 Z M 1.625 -3.671875 "/>
+</g>
+<g id="e34-glyph-0-3">
+<path d="M 2.1875 -3.671875 C 1.75 -3.671875 1.421875 -3.40625 1.21875 -2.859375 L 1.171875 -3.59375 L 0.625 -3.59375 L 0.625 0 L 1.25 0 L 1.25 -2.046875 C 1.40625 -2.734375 1.65625 -3.0625 2.109375 -3.0625 C 2.234375 -3.0625 2.3125 -3.046875 2.421875 -3.015625 L 2.546875 -3.625 C 2.4375 -3.65625 2.296875 -3.671875 2.1875 -3.671875 Z M 2.1875 -3.671875 "/>
+</g>
+<g id="e34-glyph-0-4">
+<path d="M 3.28125 -3.59375 L 2.625 -3.59375 L 1.6875 -0.5625 L 0.75 -3.59375 L 0.0625 -3.59375 L 1.3125 0 L 2.0625 0 Z M 3.28125 -3.59375 "/>
+</g>
+<g id="e34-glyph-0-5">
+<path d="M 2.765625 -5.109375 L 2.765625 -3.234375 C 2.53125 -3.484375 2.21875 -3.671875 1.796875 -3.671875 C 0.921875 -3.671875 0.390625 -2.875 0.390625 -1.78125 C 0.390625 -0.65625 0.875 0.078125 1.75 0.078125 C 2.1875 0.078125 2.546875 -0.140625 2.78125 -0.5 L 2.84375 0 L 3.390625 0 L 3.390625 -5.03125 Z M 1.875 -0.421875 C 1.359375 -0.421875 1.0625 -0.84375 1.0625 -1.796875 C 1.0625 -2.71875 1.390625 -3.171875 1.9375 -3.171875 C 2.28125 -3.171875 2.546875 -2.984375 2.765625 -2.703125 L 2.765625 -0.953125 C 2.53125 -0.609375 2.28125 -0.421875 1.875 -0.421875 Z M 1.875 -0.421875 "/>
+</g>
+<g id="e34-glyph-0-6">
+<path d="M 1.859375 -4.609375 C 2.046875 -4.609375 2.265625 -4.578125 2.5 -4.46875 L 2.6875 -4.921875 C 2.40625 -5.046875 2.171875 -5.109375 1.828125 -5.109375 C 1.109375 -5.109375 0.703125 -4.6875 0.703125 -4.078125 L 0.703125 -3.59375 L 0.0625 -3.59375 L 0.0625 -3.109375 L 0.703125 -3.109375 L 0.703125 0 L 1.328125 0 L 1.328125 -3.109375 L 2.140625 -3.109375 L 2.203125 -3.59375 L 1.328125 -3.59375 L 1.328125 -4.09375 C 1.328125 -4.4375 1.46875 -4.609375 1.859375 -4.609375 Z M 1.859375 -4.609375 "/>
+</g>
+<g id="e34-glyph-0-7">
+<path d="M 2 -3.671875 C 0.96875 -3.671875 0.390625 -2.90625 0.390625 -1.796875 C 0.390625 -0.65625 0.96875 0.078125 1.984375 0.078125 C 3 0.078125 3.59375 -0.6875 3.59375 -1.796875 C 3.59375 -2.9375 3.015625 -3.671875 2 -3.671875 Z M 2 -3.171875 C 2.59375 -3.171875 2.921875 -2.734375 2.921875 -1.796875 C 2.921875 -0.859375 2.59375 -0.421875 1.984375 -0.421875 C 1.390625 -0.421875 1.0625 -0.859375 1.0625 -1.796875 C 1.0625 -2.734375 1.390625 -3.171875 2 -3.171875 Z M 2 -3.171875 "/>
+</g>
+<g id="e34-glyph-0-8">
+<path d="M 2.21875 -0.578125 C 2.046875 -0.484375 1.90625 -0.4375 1.75 -0.4375 C 1.4375 -0.4375 1.3125 -0.609375 1.3125 -0.96875 L 1.3125 -3.109375 L 2.09375 -3.109375 L 2.171875 -3.59375 L 1.3125 -3.59375 L 1.3125 -4.46875 L 0.6875 -4.40625 L 0.6875 -3.59375 L 0.0625 -3.59375 L 0.0625 -3.109375 L 0.6875 -3.109375 L 0.6875 -0.9375 C 0.6875 -0.265625 1.046875 0.078125 1.65625 0.078125 C 1.96875 0.078125 2.21875 0 2.453125 -0.15625 Z M 2.21875 -0.578125 "/>
+</g>
+<g id="e34-glyph-0-9">
+<path d="M 2.3125 -3.671875 C 1.859375 -3.671875 1.515625 -3.453125 1.25 -3.09375 L 1.25 -5.09375 L 0.625 -5.03125 L 0.625 0 L 1.25 0 L 1.25 -2.5625 C 1.484375 -2.921875 1.765625 -3.1875 2.15625 -3.1875 C 2.5 -3.1875 2.734375 -3.03125 2.734375 -2.484375 L 2.734375 0 L 3.359375 0 L 3.359375 -2.578125 C 3.359375 -3.25 2.96875 -3.671875 2.3125 -3.671875 Z M 2.3125 -3.671875 "/>
+</g>
+<g id="e34-glyph-0-10">
+<path d="M 4.234375 -3.671875 C 3.75 -3.671875 3.421875 -3.40625 3.15625 -3.03125 C 3.03125 -3.4375 2.703125 -3.671875 2.25 -3.671875 C 1.78125 -3.671875 1.453125 -3.421875 1.21875 -3.0625 L 1.171875 -3.59375 L 0.625 -3.59375 L 0.625 0 L 1.25 0 L 1.25 -2.546875 C 1.484375 -2.921875 1.703125 -3.1875 2.09375 -3.1875 C 2.375 -3.1875 2.609375 -3.03125 2.609375 -2.484375 L 2.609375 0 L 3.234375 0 L 3.234375 -2.546875 C 3.46875 -2.921875 3.6875 -3.1875 4.078125 -3.1875 C 4.34375 -3.1875 4.578125 -3.03125 4.578125 -2.484375 L 4.578125 0 L 5.203125 0 L 5.203125 -2.578125 C 5.203125 -3.25 4.8125 -3.671875 4.234375 -3.671875 Z M 4.234375 -3.671875 "/>
+</g>
+<g id="e34-glyph-0-11">
+<path d="M 3.03125 -0.84375 L 3.03125 -2.484375 C 3.03125 -3.234375 2.640625 -3.671875 1.765625 -3.671875 C 1.375 -3.671875 0.96875 -3.59375 0.53125 -3.421875 L 0.6875 -2.96875 C 1.0625 -3.09375 1.390625 -3.15625 1.65625 -3.15625 C 2.15625 -3.15625 2.40625 -2.96875 2.40625 -2.453125 L 2.40625 -2.1875 L 1.859375 -2.1875 C 0.859375 -2.1875 0.265625 -1.765625 0.265625 -1 C 0.265625 -0.359375 0.703125 0.078125 1.421875 0.078125 C 1.859375 0.078125 2.234375 -0.078125 2.484375 -0.453125 C 2.59375 -0.109375 2.828125 0.046875 3.1875 0.078125 L 3.328125 -0.359375 C 3.140625 -0.421875 3.03125 -0.53125 3.03125 -0.84375 Z M 1.5625 -0.390625 C 1.15625 -0.390625 0.9375 -0.609375 0.9375 -1.03125 C 0.9375 -1.53125 1.28125 -1.765625 1.9375 -1.765625 L 2.40625 -1.765625 L 2.40625 -0.953125 C 2.203125 -0.578125 1.921875 -0.390625 1.5625 -0.390625 Z M 1.5625 -0.390625 "/>
+</g>
+<g id="e34-glyph-0-12">
+<path d="M 3.296875 -3.59375 L 2.65625 -3.59375 L 2.65625 -1.03125 C 2.453125 -0.671875 2.15625 -0.40625 1.765625 -0.40625 C 1.375 -0.40625 1.21875 -0.59375 1.21875 -1.078125 L 1.21875 -3.59375 L 0.578125 -3.59375 L 0.578125 -1.015625 C 0.578125 -0.3125 0.953125 0.078125 1.59375 0.078125 C 2.09375 0.078125 2.4375 -0.125 2.703125 -0.5625 L 2.75 0 L 3.296875 0 Z M 3.296875 -3.59375 "/>
+</g>
+<g id="e34-glyph-0-13">
+<path d="M 2.3125 -3.671875 C 1.84375 -3.671875 1.46875 -3.421875 1.21875 -3.0625 L 1.171875 -3.59375 L 0.625 -3.59375 L 0.625 0 L 1.25 0 L 1.25 -2.546875 C 1.484375 -2.921875 1.765625 -3.1875 2.171875 -3.1875 C 2.515625 -3.1875 2.734375 -3.03125 2.734375 -2.484375 L 2.734375 0 L 3.359375 0 L 3.359375 -2.578125 C 3.359375 -3.25 2.984375 -3.671875 2.3125 -3.671875 Z M 2.3125 -3.671875 "/>
+</g>
+<g id="e34-glyph-0-14">
+<path d="M 1.328125 0.078125 C 1.515625 0.078125 1.703125 0.03125 1.828125 -0.046875 L 1.671875 -0.484375 C 1.59375 -0.453125 1.53125 -0.4375 1.4375 -0.4375 C 1.28125 -0.4375 1.21875 -0.53125 1.21875 -0.71875 L 1.21875 -5.109375 L 0.578125 -5.03125 L 0.578125 -0.703125 C 0.578125 -0.203125 0.875 0.078125 1.328125 0.078125 Z M 1.328125 0.078125 "/>
+</g>
+<g id="e34-glyph-0-15">
+<path d="M 2.265625 -3.671875 C 1.828125 -3.671875 1.5 -3.46875 1.25 -3.140625 L 1.25 -5.109375 L 0.625 -5.03125 L 0.625 0 L 1.171875 0 L 1.234375 -0.390625 C 1.484375 -0.09375 1.796875 0.078125 2.1875 0.078125 C 3.0625 0.078125 3.609375 -0.671875 3.609375 -1.796875 C 3.609375 -3 3.078125 -3.671875 2.265625 -3.671875 Z M 2.046875 -0.421875 C 1.71875 -0.421875 1.4375 -0.609375 1.25 -0.90625 L 1.25 -2.609375 C 1.4375 -2.90625 1.703125 -3.171875 2.09375 -3.171875 C 2.59375 -3.171875 2.921875 -2.828125 2.921875 -1.796875 C 2.921875 -0.8125 2.5625 -0.421875 2.046875 -0.421875 Z M 2.046875 -0.421875 "/>
+</g>
+<g id="e34-glyph-0-16">
+<path d="M 2.5 -0.5 L 2.5 -4.6875 L 1.953125 -4.6875 L 0.546875 -3.828125 L 0.8125 -3.375 L 1.875 -4.03125 L 1.875 -0.5 L 0.734375 -0.5 L 0.734375 0 L 3.46875 0 L 3.46875 -0.5 Z M 2.5 -0.5 "/>
+</g>
+<g id="e34-glyph-0-17">
+<path d="M 0.8125 -0.859375 C 0.546875 -0.859375 0.34375 -0.65625 0.34375 -0.390625 C 0.34375 -0.234375 0.421875 -0.09375 0.53125 0 L 0.265625 1.125 L 0.703125 1.125 L 1.171875 0.09375 C 1.25 -0.109375 1.28125 -0.25 1.28125 -0.390625 C 1.28125 -0.65625 1.078125 -0.859375 0.8125 -0.859375 Z M 0.8125 -0.859375 "/>
+</g>
+<g id="e34-glyph-0-18">
+<path d="M 2.40625 -4.78125 C 1.328125 -4.78125 0.375 -3.9375 0.375 -2.34375 C 0.375 -0.734375 1.125 0.078125 2.34375 0.078125 C 2.9375 0.078125 3.4375 -0.078125 3.875 -0.328125 L 3.875 -2.609375 L 2.328125 -2.609375 L 2.40625 -2.078125 L 3.234375 -2.078125 L 3.234375 -0.65625 C 2.96875 -0.515625 2.65625 -0.453125 2.34375 -0.453125 C 1.515625 -0.453125 1.0625 -1 1.0625 -2.34375 C 1.0625 -3.734375 1.734375 -4.25 2.40625 -4.25 C 2.828125 -4.25 3.109375 -4.125 3.4375 -3.859375 L 3.828125 -4.265625 C 3.421875 -4.59375 3.03125 -4.78125 2.40625 -4.78125 Z M 2.40625 -4.78125 "/>
+</g>
+<g id="e34-glyph-0-19">
+<path d="M 1.921875 -4.6875 L 0.6875 -4.6875 L 0.6875 0 L 1.328125 0 L 1.328125 -1.71875 L 1.921875 -1.71875 C 2.953125 -1.71875 3.734375 -2.171875 3.734375 -3.25 C 3.734375 -4.234375 3.046875 -4.6875 1.921875 -4.6875 Z M 1.890625 -2.234375 L 1.328125 -2.234375 L 1.328125 -4.1875 L 1.90625 -4.1875 C 2.609375 -4.1875 3.046875 -3.9375 3.046875 -3.234375 C 3.046875 -2.4375 2.59375 -2.234375 1.890625 -2.234375 Z M 1.890625 -2.234375 "/>
+</g>
+<g id="e34-glyph-0-20">
+<path d="M 3.890625 -4.6875 L 3.25 -4.6875 L 3.25 -1.546875 C 3.25 -0.828125 2.921875 -0.46875 2.25 -0.46875 C 1.578125 -0.46875 1.265625 -0.828125 1.265625 -1.546875 L 1.265625 -4.6875 L 0.609375 -4.6875 L 0.609375 -1.5 C 0.609375 -0.578125 1.171875 0.078125 2.25 0.078125 C 3.296875 0.078125 3.890625 -0.578125 3.890625 -1.5 Z M 3.890625 -4.6875 "/>
+</g>
+</g>
+<clipPath id="e34-clip-0">
+<path clip-rule="nonzero" d="M 0.421875 0 L 316.953125 0 L 316.953125 51.460938 L 0.421875 51.460938 Z M 0.421875 0 "/>
+</clipPath>
+</defs>
+<g clip-path="url(#e34-clip-0)">
+<path fill="none" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(64.99939%, 64.99939%, 64.99939%)" stroke-opacity="1" stroke-dasharray="2.98883 1.99255" stroke-miterlimit="10" d="M 0.00163851 1.49302 L 0.00163851 43.861447 C 0.00163851 44.686041 0.669167 45.35357 1.493761 45.35357 L 310.319938 45.35357 C 311.144532 45.35357 311.81206 44.686041 311.81206 43.861447 L 311.81206 1.49302 C 311.81206 0.668426 311.144532 0.000897158 310.319938 0.000897158 L 1.493761 0.000897158 C 0.669167 0.000897158 0.00163851 0.668426 0.00163851 1.49302 Z M 0.00163851 1.49302 " transform="matrix(0.994808, 0, 0, -0.994808, 3.59212, 48.289955)"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e34-glyph-0-0" x="77.521254" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e34-glyph-0-1" x="81.61248" y="27.703405"/>
+<use xlink:href="#e34-glyph-0-2" x="85.321858" y="27.703405"/>
+<use xlink:href="#e34-glyph-0-1" x="88.506196" y="27.703405"/>
+<use xlink:href="#e34-glyph-0-3" x="92.215574" y="27.703405"/>
+<use xlink:href="#e34-glyph-0-4" x="94.827141" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e34-glyph-0-1" x="98.154671" y="27.703405"/>
+<use xlink:href="#e34-glyph-0-5" x="101.86405" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e34-glyph-0-6" x="107.694047" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e34-glyph-0-7" x="109.910128" y="27.703405"/>
+<use xlink:href="#e34-glyph-0-3" x="113.892255" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e34-glyph-0-8" x="118.310779" y="27.703405"/>
+<use xlink:href="#e34-glyph-0-9" x="120.772334" y="27.703405"/>
+<use xlink:href="#e34-glyph-0-1" x="124.720367" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e34-glyph-0-10" x="130.236703" y="27.703405"/>
+<use xlink:href="#e34-glyph-0-1" x="136.032607" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e34-glyph-0-11" x="139.707892" y="27.703405"/>
+<use xlink:href="#e34-glyph-0-2" x="143.383177" y="27.703405"/>
+<use xlink:href="#e34-glyph-0-12" x="146.567515" y="27.703405"/>
+<use xlink:href="#e34-glyph-0-3" x="150.488273" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e34-glyph-0-1" x="152.963465" y="27.703405"/>
+<use xlink:href="#e34-glyph-0-10" x="156.672844" y="27.703405"/>
+<use xlink:href="#e34-glyph-0-1" x="162.468747" y="27.703405"/>
+<use xlink:href="#e34-glyph-0-13" x="166.178126" y="27.703405"/>
+<use xlink:href="#e34-glyph-0-8" x="170.126159" y="27.703405"/>
+<use xlink:href="#e34-glyph-0-2" x="172.587714" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e34-glyph-0-7" x="177.57901" y="27.703405"/>
+<use xlink:href="#e34-glyph-0-6" x="181.561136" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e34-glyph-0-14" x="185.652363" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e34-glyph-0-11" x="187.62297" y="27.703405"/>
+<use xlink:href="#e34-glyph-0-15" x="191.298255" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e34-glyph-0-16" x="197.100977" y="27.703405"/>
+<use xlink:href="#e34-glyph-0-16" x="200.919455" y="27.703405"/>
+<use xlink:href="#e34-glyph-0-11" x="204.737933" y="27.703405"/>
+<use xlink:href="#e34-glyph-0-17" x="208.413218" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e34-glyph-0-7" x="211.856667" y="27.703405"/>
+<use xlink:href="#e34-glyph-0-13" x="215.838793" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e34-glyph-0-11" x="221.593785" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e34-glyph-0-18" x="227.076028" y="27.703405"/>
+<use xlink:href="#e34-glyph-0-19" x="231.378634" y="27.703405"/>
+<use xlink:href="#e34-glyph-0-20" x="235.340305" y="27.703405"/>
+</g>
+</svg>
+</figure>
 <p class="excap"><strong><span id="exh-11.8">Exhibit 11.8</span>.</strong> <em>Awaiting the device run.</em> Lab&nbsp;11a puts mixed precision to PyTorch as its pages document it. A stack of four linear layers is trained to match a teacher, its loss multiplied by a constant that the lab does not type but chooses from a measurement: one pass in single precision reads the gradient arriving at each linear layer&rsquo;s output, and the constant is the largest power of two that puts the largest of them at or below $2^{-26}$. The same seeded training is then run four ways by one loop: in single precision; under autocast to half precision with the scaler disabled; with the scaler at its defaults; under autocast to bfloat16 with no scaler. It asserts that the reference is what it is called (its output is single precision); that the scaled run&rsquo;s parameters stand within a twentieth of the distance the reference travelled, and that the comparison bites (the scale put into the loss and never taken out stands outside it, or is not a number); that every parameter&rsquo;s gradient is single precision under autocast; and, in a run with one loss made enormous at a known step, that the step is skipped, every parameter unchanged in every bit, and the scale exactly halved. It expects, each derived: the types of Exhibit&nbsp;<a class="xref" href="#exh-11.6">11.6</a>; that the run without the scale has every gradient exactly zero and does not learn at all, which is no divergence; that bfloat16 loses fewer to zero than that run, its share reported beside single precision&rsquo;s; and neither a halving nor a doubling of the scale in the main run, which is shorter than the growth interval. It reports peak memory, single against mixed, to set beside Exhibit&nbsp;<a class="xref" href="#exh-11.7">11.7</a>. What it uses of PyTorch beyond the pages read here is marked unverified in its docstring.</p>
 <h2 id="s11.4">11.4&ensp;Part Four &mdash; Eight Bits</h2>
 <p></p>
@@ -461,6 +610,157 @@ kernel[form]((rows,), (threads,), (on['Wq'], on['scale_inv'], out, nr, nc))</cod
 </div>
 <div class="tblwrap"><table class="wide"><thead><tr><th>One product, 4,096 by 4,096</th><th>Vectors</th><th>The weights&rsquo; bytes</th><th>Bytes by request</th><th>Over the baseline</th><th>Operations</th></tr></thead><tbody><tr><td>Single precision, the baseline</td><td>1</td><td>4.00</td><td>8.00</td><td>1.00</td><td>2.00</td></tr><tr><td>Eight bits, in the kernel</td><td>1</td><td>1.00</td><td>5.00</td><td>0.63</td><td>2.00</td></tr><tr><td>The same, scale every weight</td><td>1</td><td>1.00</td><td>5.13</td><td>0.64</td><td>3.00</td></tr><tr><td>Eight bits, dequantized first</td><td>1</td><td>9.00</td><td>13.13</td><td>1.64</td><td>3.00</td></tr><tr><td>Single precision, the baseline</td><td>16</td><td>4.00</td><td>8.00</td><td>1.00</td><td>2.00</td></tr><tr><td>Eight bits, in the kernel</td><td>16</td><td>1.00</td><td>5.00</td><td>0.63</td><td>2.00</td></tr><tr><td>The same, scale every weight</td><td>16</td><td>1.00</td><td>5.13</td><td>0.64</td><td>3.00</td></tr><tr><td>Eight bits, dequantized first</td><td>16</td><td>4.31</td><td>8.32</td><td>1.04</td><td>2.06</td></tr></tbody></table></div>
 <p class="excap"><strong><span id="exh-11.13">Exhibit 11.13</span>.</strong> The bill by request of the kernels of Box&nbsp;<a class="xref" href="#box-11.4">11.4</a>, a weight, a vector, derived by lab&nbsp;11b from their source as compiled; it needs no device. The weights&rsquo; bytes are those of the bill of a stored format, above: 4, 1 and $1 + 2 \times 4 = 9$. By request there are four more, for the kernel asks for a number of the vector at every weight. The vector is $C$ numbers, which a cache may serve, and a count by request cannot know: the ratio that time should follow lies between the two columns. The conversion of an integer is not counted among the operations. What stands in memory for this layer, computed: 64&nbsp;MiB in single precision; 16.02 in eight bits with its scales, at every moment; and for the two-step way 80.02 at the moment of use, more than the baseline holds.</p>
+<figure class="exhibit"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="318.185" height="51.73" viewBox="0 0 318.185 51.73">
+<defs>
+<g>
+<g id="e35-glyph-0-0">
+<path d="M 3.1875 0 L 3.953125 0 L 2.6875 -2.109375 C 3.359375 -2.3125 3.703125 -2.703125 3.703125 -3.359375 C 3.703125 -4.25 3.09375 -4.6875 1.921875 -4.6875 L 0.6875 -4.6875 L 0.6875 0 L 1.328125 0 L 1.328125 -1.984375 L 2.0625 -1.984375 Z M 1.328125 -2.484375 L 1.328125 -4.1875 L 1.90625 -4.1875 C 2.671875 -4.1875 3.015625 -3.953125 3.015625 -3.359375 C 3.015625 -2.734375 2.640625 -2.484375 1.984375 -2.484375 Z M 1.328125 -2.484375 "/>
+</g>
+<g id="e35-glyph-0-1">
+<path d="M 3.359375 -1.90625 C 3.359375 -3 2.84375 -3.671875 1.875 -3.671875 C 0.953125 -3.671875 0.390625 -2.875 0.390625 -1.75 C 0.390625 -0.625 0.96875 0.078125 1.96875 0.078125 C 2.46875 0.078125 2.875 -0.09375 3.234375 -0.375 L 2.953125 -0.75 C 2.640625 -0.53125 2.375 -0.421875 2.015625 -0.421875 C 1.5 -0.421875 1.125 -0.75 1.0625 -1.578125 L 3.34375 -1.578125 C 3.359375 -1.65625 3.359375 -1.78125 3.359375 -1.90625 Z M 2.734375 -2.046875 L 1.0625 -2.046875 C 1.109375 -2.84375 1.421875 -3.171875 1.890625 -3.171875 C 2.453125 -3.171875 2.734375 -2.78125 2.734375 -2.078125 Z M 2.734375 -2.046875 "/>
+</g>
+<g id="e35-glyph-0-2">
+<path d="M 1.625 -3.671875 C 0.875 -3.671875 0.328125 -3.25 0.328125 -2.6875 C 0.328125 -2.1875 0.640625 -1.84375 1.40625 -1.640625 C 2.109375 -1.453125 2.28125 -1.328125 2.28125 -0.96875 C 2.28125 -0.625 1.984375 -0.421875 1.515625 -0.421875 C 1.125 -0.421875 0.796875 -0.546875 0.5 -0.765625 L 0.171875 -0.390625 C 0.484375 -0.109375 0.921875 0.078125 1.53125 0.078125 C 2.25 0.078125 2.9375 -0.265625 2.9375 -1.015625 C 2.9375 -1.640625 2.5 -1.9375 1.75 -2.125 C 1.171875 -2.28125 0.984375 -2.40625 0.984375 -2.703125 C 0.984375 -2.984375 1.234375 -3.171875 1.640625 -3.171875 C 1.96875 -3.171875 2.25 -3.078125 2.578125 -2.875 L 2.84375 -3.265625 C 2.5 -3.515625 2.125 -3.671875 1.625 -3.671875 Z M 1.625 -3.671875 "/>
+</g>
+<g id="e35-glyph-0-3">
+<path d="M 2.1875 -3.671875 C 1.75 -3.671875 1.421875 -3.40625 1.21875 -2.859375 L 1.171875 -3.59375 L 0.625 -3.59375 L 0.625 0 L 1.25 0 L 1.25 -2.046875 C 1.40625 -2.734375 1.65625 -3.0625 2.109375 -3.0625 C 2.234375 -3.0625 2.3125 -3.046875 2.421875 -3.015625 L 2.546875 -3.625 C 2.4375 -3.65625 2.296875 -3.671875 2.1875 -3.671875 Z M 2.1875 -3.671875 "/>
+</g>
+<g id="e35-glyph-0-4">
+<path d="M 3.28125 -3.59375 L 2.625 -3.59375 L 1.6875 -0.5625 L 0.75 -3.59375 L 0.0625 -3.59375 L 1.3125 0 L 2.0625 0 Z M 3.28125 -3.59375 "/>
+</g>
+<g id="e35-glyph-0-5">
+<path d="M 2.765625 -5.109375 L 2.765625 -3.234375 C 2.53125 -3.484375 2.21875 -3.671875 1.796875 -3.671875 C 0.921875 -3.671875 0.390625 -2.875 0.390625 -1.78125 C 0.390625 -0.65625 0.875 0.078125 1.75 0.078125 C 2.1875 0.078125 2.546875 -0.140625 2.78125 -0.5 L 2.84375 0 L 3.390625 0 L 3.390625 -5.03125 Z M 1.875 -0.421875 C 1.359375 -0.421875 1.0625 -0.84375 1.0625 -1.796875 C 1.0625 -2.71875 1.390625 -3.171875 1.9375 -3.171875 C 2.28125 -3.171875 2.546875 -2.984375 2.765625 -2.703125 L 2.765625 -0.953125 C 2.53125 -0.609375 2.28125 -0.421875 1.875 -0.421875 Z M 1.875 -0.421875 "/>
+</g>
+<g id="e35-glyph-0-6">
+<path d="M 1.859375 -4.609375 C 2.046875 -4.609375 2.265625 -4.578125 2.5 -4.46875 L 2.6875 -4.921875 C 2.40625 -5.046875 2.171875 -5.109375 1.828125 -5.109375 C 1.109375 -5.109375 0.703125 -4.6875 0.703125 -4.078125 L 0.703125 -3.59375 L 0.0625 -3.59375 L 0.0625 -3.109375 L 0.703125 -3.109375 L 0.703125 0 L 1.328125 0 L 1.328125 -3.109375 L 2.140625 -3.109375 L 2.203125 -3.59375 L 1.328125 -3.59375 L 1.328125 -4.09375 C 1.328125 -4.4375 1.46875 -4.609375 1.859375 -4.609375 Z M 1.859375 -4.609375 "/>
+</g>
+<g id="e35-glyph-0-7">
+<path d="M 2 -3.671875 C 0.96875 -3.671875 0.390625 -2.90625 0.390625 -1.796875 C 0.390625 -0.65625 0.96875 0.078125 1.984375 0.078125 C 3 0.078125 3.59375 -0.6875 3.59375 -1.796875 C 3.59375 -2.9375 3.015625 -3.671875 2 -3.671875 Z M 2 -3.171875 C 2.59375 -3.171875 2.921875 -2.734375 2.921875 -1.796875 C 2.921875 -0.859375 2.59375 -0.421875 1.984375 -0.421875 C 1.390625 -0.421875 1.0625 -0.859375 1.0625 -1.796875 C 1.0625 -2.734375 1.390625 -3.171875 2 -3.171875 Z M 2 -3.171875 "/>
+</g>
+<g id="e35-glyph-0-8">
+<path d="M 2.21875 -0.578125 C 2.046875 -0.484375 1.90625 -0.4375 1.75 -0.4375 C 1.4375 -0.4375 1.3125 -0.609375 1.3125 -0.96875 L 1.3125 -3.109375 L 2.09375 -3.109375 L 2.171875 -3.59375 L 1.3125 -3.59375 L 1.3125 -4.46875 L 0.6875 -4.40625 L 0.6875 -3.59375 L 0.0625 -3.59375 L 0.0625 -3.109375 L 0.6875 -3.109375 L 0.6875 -0.9375 C 0.6875 -0.265625 1.046875 0.078125 1.65625 0.078125 C 1.96875 0.078125 2.21875 0 2.453125 -0.15625 Z M 2.21875 -0.578125 "/>
+</g>
+<g id="e35-glyph-0-9">
+<path d="M 2.3125 -3.671875 C 1.859375 -3.671875 1.515625 -3.453125 1.25 -3.09375 L 1.25 -5.09375 L 0.625 -5.03125 L 0.625 0 L 1.25 0 L 1.25 -2.5625 C 1.484375 -2.921875 1.765625 -3.1875 2.15625 -3.1875 C 2.5 -3.1875 2.734375 -3.03125 2.734375 -2.484375 L 2.734375 0 L 3.359375 0 L 3.359375 -2.578125 C 3.359375 -3.25 2.96875 -3.671875 2.3125 -3.671875 Z M 2.3125 -3.671875 "/>
+</g>
+<g id="e35-glyph-0-10">
+<path d="M 4.234375 -3.671875 C 3.75 -3.671875 3.421875 -3.40625 3.15625 -3.03125 C 3.03125 -3.4375 2.703125 -3.671875 2.25 -3.671875 C 1.78125 -3.671875 1.453125 -3.421875 1.21875 -3.0625 L 1.171875 -3.59375 L 0.625 -3.59375 L 0.625 0 L 1.25 0 L 1.25 -2.546875 C 1.484375 -2.921875 1.703125 -3.1875 2.09375 -3.1875 C 2.375 -3.1875 2.609375 -3.03125 2.609375 -2.484375 L 2.609375 0 L 3.234375 0 L 3.234375 -2.546875 C 3.46875 -2.921875 3.6875 -3.1875 4.078125 -3.1875 C 4.34375 -3.1875 4.578125 -3.03125 4.578125 -2.484375 L 4.578125 0 L 5.203125 0 L 5.203125 -2.578125 C 5.203125 -3.25 4.8125 -3.671875 4.234375 -3.671875 Z M 4.234375 -3.671875 "/>
+</g>
+<g id="e35-glyph-0-11">
+<path d="M 3.03125 -0.84375 L 3.03125 -2.484375 C 3.03125 -3.234375 2.640625 -3.671875 1.765625 -3.671875 C 1.375 -3.671875 0.96875 -3.59375 0.53125 -3.421875 L 0.6875 -2.96875 C 1.0625 -3.09375 1.390625 -3.15625 1.65625 -3.15625 C 2.15625 -3.15625 2.40625 -2.96875 2.40625 -2.453125 L 2.40625 -2.1875 L 1.859375 -2.1875 C 0.859375 -2.1875 0.265625 -1.765625 0.265625 -1 C 0.265625 -0.359375 0.703125 0.078125 1.421875 0.078125 C 1.859375 0.078125 2.234375 -0.078125 2.484375 -0.453125 C 2.59375 -0.109375 2.828125 0.046875 3.1875 0.078125 L 3.328125 -0.359375 C 3.140625 -0.421875 3.03125 -0.53125 3.03125 -0.84375 Z M 1.5625 -0.390625 C 1.15625 -0.390625 0.9375 -0.609375 0.9375 -1.03125 C 0.9375 -1.53125 1.28125 -1.765625 1.9375 -1.765625 L 2.40625 -1.765625 L 2.40625 -0.953125 C 2.203125 -0.578125 1.921875 -0.390625 1.5625 -0.390625 Z M 1.5625 -0.390625 "/>
+</g>
+<g id="e35-glyph-0-12">
+<path d="M 3.296875 -3.59375 L 2.65625 -3.59375 L 2.65625 -1.03125 C 2.453125 -0.671875 2.15625 -0.40625 1.765625 -0.40625 C 1.375 -0.40625 1.21875 -0.59375 1.21875 -1.078125 L 1.21875 -3.59375 L 0.578125 -3.59375 L 0.578125 -1.015625 C 0.578125 -0.3125 0.953125 0.078125 1.59375 0.078125 C 2.09375 0.078125 2.4375 -0.125 2.703125 -0.5625 L 2.75 0 L 3.296875 0 Z M 3.296875 -3.59375 "/>
+</g>
+<g id="e35-glyph-0-13">
+<path d="M 2.3125 -3.671875 C 1.84375 -3.671875 1.46875 -3.421875 1.21875 -3.0625 L 1.171875 -3.59375 L 0.625 -3.59375 L 0.625 0 L 1.25 0 L 1.25 -2.546875 C 1.484375 -2.921875 1.765625 -3.1875 2.171875 -3.1875 C 2.515625 -3.1875 2.734375 -3.03125 2.734375 -2.484375 L 2.734375 0 L 3.359375 0 L 3.359375 -2.578125 C 3.359375 -3.25 2.984375 -3.671875 2.3125 -3.671875 Z M 2.3125 -3.671875 "/>
+</g>
+<g id="e35-glyph-0-14">
+<path d="M 1.328125 0.078125 C 1.515625 0.078125 1.703125 0.03125 1.828125 -0.046875 L 1.671875 -0.484375 C 1.59375 -0.453125 1.53125 -0.4375 1.4375 -0.4375 C 1.28125 -0.4375 1.21875 -0.53125 1.21875 -0.71875 L 1.21875 -5.109375 L 0.578125 -5.03125 L 0.578125 -0.703125 C 0.578125 -0.203125 0.875 0.078125 1.328125 0.078125 Z M 1.328125 0.078125 "/>
+</g>
+<g id="e35-glyph-0-15">
+<path d="M 2.265625 -3.671875 C 1.828125 -3.671875 1.5 -3.46875 1.25 -3.140625 L 1.25 -5.109375 L 0.625 -5.03125 L 0.625 0 L 1.171875 0 L 1.234375 -0.390625 C 1.484375 -0.09375 1.796875 0.078125 2.1875 0.078125 C 3.0625 0.078125 3.609375 -0.671875 3.609375 -1.796875 C 3.609375 -3 3.078125 -3.671875 2.265625 -3.671875 Z M 2.046875 -0.421875 C 1.71875 -0.421875 1.4375 -0.609375 1.25 -0.90625 L 1.25 -2.609375 C 1.4375 -2.90625 1.703125 -3.171875 2.09375 -3.171875 C 2.59375 -3.171875 2.921875 -2.828125 2.921875 -1.796875 C 2.921875 -0.8125 2.5625 -0.421875 2.046875 -0.421875 Z M 2.046875 -0.421875 "/>
+</g>
+<g id="e35-glyph-0-16">
+<path d="M 2.5 -0.5 L 2.5 -4.6875 L 1.953125 -4.6875 L 0.546875 -3.828125 L 0.8125 -3.375 L 1.875 -4.03125 L 1.875 -0.5 L 0.734375 -0.5 L 0.734375 0 L 3.46875 0 L 3.46875 -0.5 Z M 2.5 -0.5 "/>
+</g>
+<g id="e35-glyph-0-17">
+<path d="M 0.8125 -0.859375 C 0.546875 -0.859375 0.34375 -0.65625 0.34375 -0.390625 C 0.34375 -0.234375 0.421875 -0.09375 0.53125 0 L 0.265625 1.125 L 0.703125 1.125 L 1.171875 0.09375 C 1.25 -0.109375 1.28125 -0.25 1.28125 -0.390625 C 1.28125 -0.65625 1.078125 -0.859375 0.8125 -0.859375 Z M 0.8125 -0.859375 "/>
+</g>
+<g id="e35-glyph-0-18">
+<path d="M 2.40625 -4.78125 C 1.328125 -4.78125 0.375 -3.9375 0.375 -2.34375 C 0.375 -0.734375 1.125 0.078125 2.34375 0.078125 C 2.9375 0.078125 3.4375 -0.078125 3.875 -0.328125 L 3.875 -2.609375 L 2.328125 -2.609375 L 2.40625 -2.078125 L 3.234375 -2.078125 L 3.234375 -0.65625 C 2.96875 -0.515625 2.65625 -0.453125 2.34375 -0.453125 C 1.515625 -0.453125 1.0625 -1 1.0625 -2.34375 C 1.0625 -3.734375 1.734375 -4.25 2.40625 -4.25 C 2.828125 -4.25 3.109375 -4.125 3.4375 -3.859375 L 3.828125 -4.265625 C 3.421875 -4.59375 3.03125 -4.78125 2.40625 -4.78125 Z M 2.40625 -4.78125 "/>
+</g>
+<g id="e35-glyph-0-19">
+<path d="M 1.921875 -4.6875 L 0.6875 -4.6875 L 0.6875 0 L 1.328125 0 L 1.328125 -1.71875 L 1.921875 -1.71875 C 2.953125 -1.71875 3.734375 -2.171875 3.734375 -3.25 C 3.734375 -4.234375 3.046875 -4.6875 1.921875 -4.6875 Z M 1.890625 -2.234375 L 1.328125 -2.234375 L 1.328125 -4.1875 L 1.90625 -4.1875 C 2.609375 -4.1875 3.046875 -3.9375 3.046875 -3.234375 C 3.046875 -2.4375 2.59375 -2.234375 1.890625 -2.234375 Z M 1.890625 -2.234375 "/>
+</g>
+<g id="e35-glyph-0-20">
+<path d="M 3.890625 -4.6875 L 3.25 -4.6875 L 3.25 -1.546875 C 3.25 -0.828125 2.921875 -0.46875 2.25 -0.46875 C 1.578125 -0.46875 1.265625 -0.828125 1.265625 -1.546875 L 1.265625 -4.6875 L 0.609375 -4.6875 L 0.609375 -1.5 C 0.609375 -0.578125 1.171875 0.078125 2.25 0.078125 C 3.296875 0.078125 3.890625 -0.578125 3.890625 -1.5 Z M 3.890625 -4.6875 "/>
+</g>
+</g>
+<clipPath id="e35-clip-0">
+<path clip-rule="nonzero" d="M 0.421875 0 L 316.953125 0 L 316.953125 51.460938 L 0.421875 51.460938 Z M 0.421875 0 "/>
+</clipPath>
+</defs>
+<g clip-path="url(#e35-clip-0)">
+<path fill="none" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(64.99939%, 64.99939%, 64.99939%)" stroke-opacity="1" stroke-dasharray="2.98883 1.99255" stroke-miterlimit="10" d="M 0.00163851 1.49302 L 0.00163851 43.861447 C 0.00163851 44.686041 0.669167 45.35357 1.493761 45.35357 L 310.319938 45.35357 C 311.144532 45.35357 311.81206 44.686041 311.81206 43.861447 L 311.81206 1.49302 C 311.81206 0.668426 311.144532 0.000897158 310.319938 0.000897158 L 1.493761 0.000897158 C 0.669167 0.000897158 0.00163851 0.668426 0.00163851 1.49302 Z M 0.00163851 1.49302 " transform="matrix(0.994808, 0, 0, -0.994808, 3.59212, 48.289955)"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e35-glyph-0-0" x="77.394913" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e35-glyph-0-1" x="81.486139" y="27.703405"/>
+<use xlink:href="#e35-glyph-0-2" x="85.195518" y="27.703405"/>
+<use xlink:href="#e35-glyph-0-1" x="88.379855" y="27.703405"/>
+<use xlink:href="#e35-glyph-0-3" x="92.089234" y="27.703405"/>
+<use xlink:href="#e35-glyph-0-4" x="94.7008" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e35-glyph-0-1" x="98.028331" y="27.703405"/>
+<use xlink:href="#e35-glyph-0-5" x="101.737709" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e35-glyph-0-6" x="107.567706" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e35-glyph-0-7" x="109.783787" y="27.703405"/>
+<use xlink:href="#e35-glyph-0-3" x="113.765914" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e35-glyph-0-8" x="118.184438" y="27.703405"/>
+<use xlink:href="#e35-glyph-0-9" x="120.645993" y="27.703405"/>
+<use xlink:href="#e35-glyph-0-1" x="124.594026" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e35-glyph-0-10" x="130.110363" y="27.703405"/>
+<use xlink:href="#e35-glyph-0-1" x="135.906267" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e35-glyph-0-11" x="139.581552" y="27.703405"/>
+<use xlink:href="#e35-glyph-0-2" x="143.256836" y="27.703405"/>
+<use xlink:href="#e35-glyph-0-12" x="146.441174" y="27.703405"/>
+<use xlink:href="#e35-glyph-0-3" x="150.361933" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e35-glyph-0-1" x="152.837125" y="27.703405"/>
+<use xlink:href="#e35-glyph-0-10" x="156.546503" y="27.703405"/>
+<use xlink:href="#e35-glyph-0-1" x="162.342407" y="27.703405"/>
+<use xlink:href="#e35-glyph-0-13" x="166.051785" y="27.703405"/>
+<use xlink:href="#e35-glyph-0-8" x="169.999819" y="27.703405"/>
+<use xlink:href="#e35-glyph-0-2" x="172.461373" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e35-glyph-0-7" x="177.452669" y="27.703405"/>
+<use xlink:href="#e35-glyph-0-6" x="181.434796" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e35-glyph-0-14" x="185.526022" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e35-glyph-0-11" x="187.496629" y="27.703405"/>
+<use xlink:href="#e35-glyph-0-15" x="191.171914" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e35-glyph-0-16" x="196.974637" y="27.703405"/>
+<use xlink:href="#e35-glyph-0-16" x="200.793115" y="27.703405"/>
+<use xlink:href="#e35-glyph-0-15" x="204.611592" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e35-glyph-0-17" x="208.53917" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e35-glyph-0-7" x="211.982618" y="27.703405"/>
+<use xlink:href="#e35-glyph-0-13" x="215.964745" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e35-glyph-0-11" x="221.719737" y="27.703405"/>
+</g>
+<g fill="rgb(44.999695%, 44.999695%, 44.999695%)" fill-opacity="1">
+<use xlink:href="#e35-glyph-0-18" x="227.20198" y="27.703405"/>
+<use xlink:href="#e35-glyph-0-19" x="231.504586" y="27.703405"/>
+<use xlink:href="#e35-glyph-0-20" x="235.466257" y="27.703405"/>
+</g>
+</svg>
+</figure>
 <p class="excap"><strong><span id="exh-11.14">Exhibit 11.14</span>.</strong> <em>Awaiting the device run.</em> Lab&nbsp;11b runs the product the four ways of Exhibit&nbsp;<a class="xref" href="#exh-11.13">11.13</a>, for one vector and for sixteen. The weights are quantized on the host with six rows made on purpose: one of nothing, one with a scale of exactly one, two that saturate, two with a poor scale. It asserts each way within a derived bound of the host&rsquo;s double precision on what the kernel was handed, so that the arithmetic is judged apart from the quantization; that the row of nothing gives exactly nothing; that one weight changed on the device moves its own row out of the bound and no other row in any bit; that nothing is written outside the outputs and the copy; and that every row that did not saturate is within half a step a weight of the product on the original weights. It expects the conversion in the kernel not slower than the baseline, and dequantizing first slower than both; it reports the rest. Then a fallback, found: a dispatcher of the lab&rsquo;s own, after <code>matmul_4bit</code> of Box&nbsp;<a class="xref" href="#box-11.3">11.3</a>, takes the kernel of Box&nbsp;<a class="xref" href="#box-11.4">11.4</a> for one vector whose length 64 divides and otherwise dequantizes first, with a warning in one case and without a word in the other. The lab asserts that the announced one is found by its warning, and the quiet ones by no message but by the memory the pool holds after the call, a whole single-precision copy more, and by the bytes by request of the kernels launched.</p>
 <h2 id="s11.6">11.6&ensp;Part Six &mdash; Four</h2>
 <p></p>
