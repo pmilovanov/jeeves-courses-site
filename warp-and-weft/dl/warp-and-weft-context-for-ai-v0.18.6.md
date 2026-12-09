@@ -4479,6 +4479,60 @@ PyTorch's notes tell the same story of a batch that goes from $N$ to $N + 1$: th
 
 The statistic for the slivers is `inactive_split_bytes`, the amount of inactive, non-releasable memory. `empty_cache()` gives back only whole blocks; its reference page says that it does not increase the amount of GPU memory available for PyTorch, though it may help reduce fragmentation of GPU memory in certain cases. In the middle of the step of Box 5.4 it would recover nothing, the slivers being held by their neighbours; between the two steps, when all sixteen blocks were whole, it would have returned them all, and by item 8 of the box the run would have lived. Most deaths are not fragmentation: the first cause in PyTorch's own list is history kept alive (its example, a `total_loss` that accumulates history across the training loop). The message gives both figures: allocated near the device's capacity is a device that is full; reserved far above allocated is a pool that is fragmented.
 
+*Exhibit — diagram, given as its TikZ source (the caption follows):*
+
+```latex
+\begin{tikzpicture}[x=1mm,y=1mm]
+% twelve cells of 16 MiB, 5.5 mm each; the pool's 192 MiB from x=6 to x=72;
+% the 16 MiB the limit still allows from the device, dashed, x=72 to 77.5
+\node[lbl,anchor=south] at (6,3.5) {0};
+\node[lbl,anchor=south] at (72,3.5) {192};
+\node[lbl,anchor=south] at (77.5,3.5) {208};
+\node[lbl,anchor=south west] at (80.5,3.5) {MiB: the pool's limit is 208};
+% step 1
+\node[lbl,anchor=east] at (5,0) {1};
+\draw[fill=white] (6,-2.5) rectangle (72,2.5);
+\node[lbl] at (39,0) {one free block, 192};
+\draw[densely dashed] (72,-2.5) rectangle (77.5,2.5);
+\node[lbl,anchor=west] at (80.5,0) {192 taken and given back: the pool keeps it};
+% step 2
+\node[lbl,anchor=east] at (5,-9) {2};
+\foreach \i in {0,...,11} {\draw[fill=black!25] (6+\i*5.5,-11.5) rectangle (11.5+\i*5.5,-6.5);}
+\draw[densely dashed] (72,-11.5) rectangle (77.5,-6.5);
+\node[lbl,anchor=west] at (80.5,-9) {twelve pieces of 16, carved from it};
+% steps 3 to 6
+\node[lbl,anchor=east] at (5,-18) {3--6};
+\foreach \i in {0,2,4,6,8,10} {\draw[fill=white] (6+\i*5.5,-20.5) rectangle (11.5+\i*5.5,-15.5);}
+\foreach \i in {1,3,5,7,9,11} {\draw[fill=black!25] (6+\i*5.5,-20.5) rectangle (11.5+\i*5.5,-15.5);}
+\draw[densely dashed] (72,-20.5) rectangle (77.5,-15.5);
+\node[lbl,anchor=north west,text width=72mm,align=left] at (80.5,-15.2) {3.\ the 1st, 3rd, \dots, 11th back: 96 free, in six pieces\\
+4.\ \texttt{free\_all\_blocks()}: nothing released\\
+5.\ 64 asked for: refused, though 96 are free\\
+6.\ 32 refused too; 16 granted, then given back};
+% step 7a
+\node[lbl,anchor=east] at (5,-37) {7a};
+\draw[fill=white] (6,-39.5) rectangle (72,-34.5);
+\node[lbl] at (39,-37) {the twelve merged: one free block, 192};
+\draw[densely dashed] (72,-39.5) rectangle (77.5,-34.5);
+\node[lbl,anchor=west] at (80.5,-37) {the other six given back};
+% step 7b
+\node[lbl,anchor=east] at (5,-46) {7b};
+\draw[fill=black!25] (6,-48.5) rectangle (28,-43.5);
+\node[lbl] at (17,-46) {64};
+\draw[fill=white] (28,-48.5) rectangle (72,-43.5);
+\node[lbl] at (50,-46) {free, 128};
+\draw[densely dashed] (72,-48.5) rectangle (77.5,-43.5);
+\node[lbl,anchor=west] at (80.5,-46) {64 asked for again: granted, nothing new held};
+% legend
+\draw[fill=black!25] (6,-56) rectangle (9,-53);
+\node[lbl,anchor=west] at (10,-54.5) {in use};
+\draw[fill=white] (26,-56) rectangle (29,-53);
+\node[lbl,anchor=west] at (30,-54.5) {free, held by the pool};
+\draw[densely dashed] (64,-56) rectangle (67,-53);
+\node[lbl,anchor=west] at (68,-54.5) {not held: what the limit still allows from the device};
+\end{tikzpicture}
+```
+
 | Step, in MiB | Used | Free | Held | Free blocks |
 | --- | --- | --- | --- | --- |
 | 1. 192 taken and given back | 0 | 192 | 192 | 1 |
@@ -4491,7 +4545,7 @@ The statistic for the slivers is `inactive_split_bytes`, the amount of inactive,
 | 7b. 64 asked for again: granted | 64 | 128 | 192 | 1 |
 | the end: given back; `free_all_blocks()` | 0 | 0 | 0 | 0 |
 
-**Exhibit 5.8.** Lab 5b made a fragmentation in CuPy's own pool, under a limit of 208 MiB: a block of 192 MiB obtained and returned, twelve pieces of 16 MiB carved from it, alternate pieces given back; it asserted that 96 MiB were then free, that releasing free blocks returned nothing, that a request for 64 MiB was refused, and that the same request succeeded once the other six pieces were given back. Lab 5d computes the same on a model of the pool. CuPy's pool is taken from its documentation and source: a split block is not released until all its parts are merged back into one, even if `free_all_blocks()` is called. On an NVIDIA L4, 2 December 2026, with CuPy 14.2.0 on CUDA 13.2: every assertion held, as required. And, each as expected: the pool kept the block given back; the six pieces given back stayed six free blocks, none merged; the refusal of step 5 was an `OutOfMemoryError` with 96 MiB free and 64 asked for (as required), its message the one the source composes, "Out of memory allocating 67,108,864 bytes (allocated so far: 201,326,592 bytes, limit set to: 218,103,808 bytes)."; 32 MiB was refused, no free block being so large and the limit leaving 16 MiB, and 16 MiB, the size of the largest free block, was granted; the twelve pieces merged into one free block once all were back, and at the end that block, whole again, was released to the device; and the pool and lab 5d's model agreed at every step.
+**Exhibit 5.8.** Above, the pool's 192 MiB drawn at each step, in pieces of 16, with the 16 its limit still allows from the device; below, the pool's own figures. Lab 5b made a fragmentation in CuPy's own pool, under a limit of 208 MiB: a block of 192 MiB obtained and returned, twelve pieces of 16 MiB carved from it, alternate pieces given back; it asserted that 96 MiB were then free, that releasing free blocks returned nothing, that a request for 64 MiB was refused, and that the same request succeeded once the other six pieces were given back. Lab 5d computes the same on a model of the pool. CuPy's pool is taken from its documentation and source: a split block is not released until all its parts are merged back into one, even if `free_all_blocks()` is called. On an NVIDIA L4, 2 December 2026, with CuPy 14.2.0 on CUDA 13.2: every assertion held, as required. And, each as expected: the pool kept the block given back; the six pieces given back stayed six free blocks, none merged; the refusal of step 5 was an `OutOfMemoryError` with 96 MiB free and 64 asked for (as required), its message the one the source composes, "Out of memory allocating 67,108,864 bytes (allocated so far: 201,326,592 bytes, limit set to: 218,103,808 bytes)."; 32 MiB was refused, no free block being so large and the limit leaving 16 MiB, and 16 MiB, the size of the largest free block, was granted; the twelve pieces merged into one free block once all were back, and at the end that block, whole again, was released to the device; and the pool and lab 5d's model agreed at every step.
 
 ### 5.5 Part Five — Pages
 
