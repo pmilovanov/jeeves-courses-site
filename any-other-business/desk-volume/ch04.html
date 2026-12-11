@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 4. Double Entry · Any Other Business</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&display=swap');
+:root{--fg:#1c1a17;--bg:#faf8f4;--rule:#8a8378;--boxbg:#f0ece4;--protbg:#e8edf2;--accent:#4a4640;--link:#1f6b73;}
+@media(prefers-color-scheme:dark){:root{--fg:#d8d3ca;--bg:#191817;--rule:#6a655c;--boxbg:#211f1d;--protbg:#1d2126;--accent:#a8a196;--link:#7ab8c0;}
+ .exhibit svg{filter:invert(.92) hue-rotate(180deg);}}
+html{-webkit-text-size-adjust:100%;}
+body{font-family:'Crimson Pro',Georgia,'Times New Roman',serif;color:var(--fg);
+ background:var(--bg);max-width:43rem;margin:0 auto;padding:1.2rem 1.05rem 4rem;
+ font-size:19px;line-height:1.58;}
+h1,h2,h3{line-height:1.2;font-weight:600;}
+h1{font-size:1.75em;margin:2.2em 0 .7em;}
+h1 .chnum{display:block;font-size:.55em;letter-spacing:.14em;
+ text-transform:uppercase;color:var(--accent);margin-bottom:.35em;}
+h2{font-size:1.28em;margin:1.9em 0 .5em;}
+h3{font-size:1.05em;margin:1.6em 0 .4em;font-style:italic;}
+p{margin:.55em 0;text-align:left;}
+.titleblock{text-align:center;margin:3.5rem 0 2.5rem;}
+.titleblock .t1{font-size:2.1em;font-weight:700;line-height:1.15;}
+.titleblock .t2{font-size:1.4em;margin-top:.4em;}
+.titleblock .t3{margin-top:1.2em;color:var(--accent);}
+.box{border:1.5px solid var(--rule);padding:.75em .9em;margin:1.3em 0;
+ border-radius:2px;}
+.minutes{background:var(--bg);}
+.modelbox{background:var(--boxbg);}
+.protocolbox{background:var(--protbg);}
+.tracebox{background:var(--protbg);}
+.billbox{background:var(--boxbg);}
+.boxtitle{font-weight:700;font-size:1.05em;margin-bottom:.45em;}
+.thm{margin:1.1em 0;}
+.thmhead{font-weight:700;}
+.thm.plain{font-style:italic;}
+.thm.plain .thmhead{font-style:normal;}
+.thm.plain em{font-style:normal;}
+li>p:first-of-type{display:inline;}
+.thm>p:first-of-type,.proof>p:first-of-type{display:inline;}
+.proof{margin:1em 0;}
+.proofhead{font-style:italic;}
+.qed{float:right;}
+ul,ol{padding-left:1.35em;margin:.6em 0;}
+li{margin:.4em 0;}
+.optlbl{font-weight:700;margin-right:.25em;}
+table{border-collapse:collapse;margin:1.2em 0;width:100%;
+ border-top:2px solid var(--fg);border-bottom:2px solid var(--fg);}
+.tblwrap{overflow-x:auto;}
+table.wide{min-width:38em;font-size:.94em;}
+table.wide td{padding-right:.9em;}
+th{text-align:left;border-bottom:1px solid var(--fg);padding:.35em .5em .35em 0;}
+td{padding:.35em .5em .35em 0;vertical-align:top;border-bottom:1px solid var(--boxbg);}
+.alg{margin:.7em 0;padding:.5em .2em;}
+.algline{display:flex;gap:.6em;margin:.12em 0;}
+.algline .ln{min-width:1.4em;text-align:right;color:var(--accent);
+ font-size:.8em;padding-top:.25em;}
+.algline.d1 .alc{padding-left:1.4em;}
+.algline.d2 .alc{padding-left:2.8em;}
+.alggap{height:.5em;}
+figure.exhibit{margin:1.4em 0;text-align:center;}
+figure.exhibit svg{max-width:100%;height:auto;display:block;margin:.35em auto;}
+.excap{font-size:.94em;margin-top:.2em;}
+.dmath{overflow-x:auto;margin:.6em 0;}
+.sc{font-variant:small-caps;}
+.sf{font-family:system-ui,sans-serif;font-size:.92em;}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.85em;}
+pre.listing{overflow-x:auto;margin:.7em 0;padding:.6em .75em;line-height:1.38;
+ background:var(--boxbg);border-left:3px solid var(--rule);
+ -moz-tab-size:4;tab-size:4;}
+pre.listing code{font-size:.78em;white-space:pre;}
+.box pre.listing{background:var(--bg);}
+nav.toc{border:1.5px solid var(--rule);padding:.8em 1em;margin:2em 0;}
+nav.toc a{color:inherit;text-decoration:none;}
+nav.toc .l1{font-weight:700;margin-top:.5em;}
+nav.toc .l2{padding-left:1.2em;font-size:.95em;}
+.colophon{margin-top:3.5rem;font-size:.9em;color:var(--accent);
+ border-top:1px solid var(--rule);padding-top:1em;}
+a{color:inherit;}
+a[href^="http"]{color:var(--link);text-decoration:underline;
+ text-decoration-thickness:.5px;text-underline-offset:2px;}
+/* Cross-references: the number is the link. Coloured but not underlined
+   --- there are a thousand of them, and the page must not read as speckled;
+   the rule appears on hover, where the pointer has already asked. */
+a.xref{color:var(--link);text-decoration:none;}
+a.xref:hover{text-decoration:underline;text-decoration-thickness:.5px;
+ text-underline-offset:2px;}
+:target{scroll-margin-top:1.2rem;}
+</style>
+<script>
+window.MathJax={tex:{inlineMath:[['$','$']],displayMath:[['\\[','\\]']],
+ macros:{textsc:['\\class{sc}{\\text{#1}}',1],pounds:'\\unicode{x00A3}'}},
+ chtml:{scale:0.96}};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<script>
+(function(){try{var t=localStorage.getItem('jeeves-theme');
+if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}
+catch(e){}})();
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-9RVGRR66XM"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-9RVGRR66XM');
+</script>
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../../assets/jeeves-mark.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<style>
+nav.bar{font-size:.9em;color:var(--accent);margin:0 0 1.4rem;
+ padding-bottom:.45em;border-bottom:1px solid var(--rule);}
+/* The bar is at most two lines: what this page is, and where one may go
+   from it. Items are set apart by the gap alone — a wrapped separator
+   character is left stranded at the end of a line, which is how the bar
+   used to look on a telephone. */
+nav.bar .brow{display:flex;gap:.35em .8em;flex-wrap:wrap;align-items:baseline;
+ min-height:1.6em;}
+nav.bar .brow + .brow{margin-top:.15em;}
+/* Room for the handle where the column runs to the edge of the screen; on a
+   wide one it sits out in the margin and the bar starts flush. */
+nav.bar.top{padding-left:2.9rem;}
+@media(min-width:49rem){nav.bar.top{padding-left:0;}}
+nav.bar .mark{flex:none;align-self:center;line-height:0;margin:0 .2em 0 0;}
+nav.bar .mark img{display:block;width:1.6em;height:1.6em;
+ border:1px solid var(--rule);border-radius:2px;}
+nav.bar .mark:hover img{border-color:var(--link);}
+nav.bar.bottom{border-bottom:none;border-top:1px solid var(--rule);
+ margin:3rem 0 0;padding-top:.55em;}
+nav.bar a{text-decoration:none;}
+nav.bar a:hover{text-decoration:underline;}
+nav.bar .grow{flex:1;}
+/* The crossing to the other register. It names the register and nothing
+   else — the chapter's own title is a click away, and was taking two lines
+   to say what the destination says for itself — and it wears the mark the
+   Desk Volume puts on its links, so that it reads as one. */
+a.xlink{color:var(--link);text-decoration:underline;
+ text-decoration-thickness:.5px;text-underline-offset:2px;}
+a.xlink::before{content:"";display:inline-block;
+ width:.72em;height:.72em;margin-right:.28em;vertical-align:-.04em;
+ background-color:currentColor;
+ -webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Cpath%20d='M432%20320h-32c-8.8%200-16%207.2-16%2016v112H64V128h144c8.8%200%2016-7.2%2016-16V80c0-8.8-7.2-16-16-16H48C21.5%2064%200%2085.5%200%20112v352c0%2026.5%2021.5%2048%2048%2048h352c26.5%200%2048-21.5%2048-48V336c0-8.8-7.2-16-16-16zM488%200H360c-21.4%200-32.1%2025.9-17%2041l35.7%2035.7L135%20320.4c-4.7%204.7-4.7%2012.3%200%2017l22.6%2022.6c4.7%204.7%2012.3%204.7%2017%200L418.3%20133.3%20454%20169c15.1%2015.1%2041%204.4%2041-17V24c0-13.3-10.7-24-23-24z'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Cpath%20d='M432%20320h-32c-8.8%200-16%207.2-16%2016v112H64V128h144c8.8%200%2016-7.2%2016-16V80c0-8.8-7.2-16-16-16H48C21.5%2064%200%2085.5%200%20112v352c0%2026.5%2021.5%2048%2048%2048h352c26.5%200%2048-21.5%2048-48V336c0-8.8-7.2-16-16-16zM488%200H360c-21.4%200-32.1%2025.9-17%2041l35.7%2035.7L135%20320.4c-4.7%204.7-4.7%2012.3%200%2017l22.6%2022.6c4.7%204.7%2012.3%204.7%2017%200L418.3%20133.3%20454%20169c15.1%2015.1%2041%204.4%2041-17V24c0-13.3-10.7-24-23-24z'/%3E%3C/svg%3E") center/contain no-repeat;}
+/* Three voices in the bar, and they should not sound alike: what one is
+   reading is stated in the page's own ink, the crossing to the other
+   register is a link and coloured as one, and the neighbours murmur. */
+nav.bar .crs{color:var(--fg);font-weight:600;}
+/* The neighbours, hard left and hard right of a line of their own. Their
+   titles are a courtesy of the wide screen; on a narrow one the direction
+   is all there is room for, and all that is wanted. */
+nav.bar .turn{display:flex;align-items:baseline;gap:.45em;max-width:47%;
+ font-size:.94em;}
+nav.bar .turn .ang{opacity:.65;}
+nav.bar .turn .t{min-width:0;overflow:hidden;text-overflow:ellipsis;
+ white-space:nowrap;}
+nav.bar .turn .ang{flex:none;}
+nav.bar .turn .l{display:none;}
+@media(min-width:38rem){nav.bar .turn .s{display:none;}
+ nav.bar .turn .l{display:inline;}}
+/* The course's name: on a telephone it is furniture, and the drawer names
+   the course at its head in any case. */
+@media(max-width:37.99rem){nav.bar .crs{display:none;}}
+/* The drawer's handle: the bare hamburger, so that it takes only the margin
+   the top bar already yields it. */
+.navbtn{position:fixed;top:.5rem;left:.5rem;z-index:60;cursor:pointer;
+ font-family:inherit;font-size:1rem;line-height:1;padding:.42em .55em;
+ color:var(--accent);background:var(--bg);border:1.5px solid var(--rule);
+ border-radius:3px;}
+.navbtn:hover{color:var(--link);border-color:var(--link);}
+.navscrim{position:fixed;inset:0;z-index:65;background:rgba(0,0,0,.45);
+ opacity:0;pointer-events:none;transition:opacity .18s;}
+.drawer{position:fixed;top:0;left:0;bottom:0;z-index:70;width:21rem;
+ max-width:86vw;overflow-y:auto;background:var(--bg);
+ border-right:1.5px solid var(--rule);padding:1rem 1.15rem .25rem;
+ transform:translateX(-102%);transition:transform .2s ease;
+ font-size:.93em;line-height:1.4;}
+body.navopen .drawer{transform:none;}
+body.navopen .navscrim{opacity:1;pointer-events:auto;}
+.drawer .dhead{font-weight:700;font-size:1.05em;margin-bottom:.1em;}
+.drawer .dhead a{text-decoration:none;}
+.drawer .dsub{color:var(--accent);font-size:.85em;margin-bottom:1.1em;}
+.drawer .dsec{font-size:.75em;letter-spacing:.14em;text-transform:uppercase;
+ color:var(--accent);font-weight:700;margin:1.4em 0 .4em;
+ padding-bottom:.25em;border-bottom:1px solid var(--rule);}
+.drawer .dsec:first-of-type{margin-top:.6em;}
+.drawer .dgrp{font-style:italic;color:var(--accent);font-size:.9em;
+ margin:.7em 0 .25em;}
+.drawer ol{list-style:none;padding:0;margin:0;}
+.drawer li{display:flex;align-items:baseline;gap:.3em;margin:.15em 0;
+ border-left:2px solid transparent;}
+.drawer li:hover{background:var(--boxbg);}
+.drawer li.cur{border-left-color:var(--link);background:var(--boxbg);flex-wrap:wrap;}
+.drawer li.cur .u{font-weight:700;}
+/* the parts of whatever you are reading, opened out beneath its row */
+.drawer ol.subs{flex-basis:100%;width:100%;margin:.1em 0 .4em .55em;
+ padding-left:.5em;border-left:1px solid var(--rule);}
+.drawer ol.subs li{display:block;border-left:none;margin:0;}
+.drawer ol.subs li:hover{background:none;}
+.drawer ol.subs a{display:block;text-decoration:none;font-weight:400;
+ color:var(--accent);font-size:.92em;line-height:1.3;padding:.18em .1em .18em .4em;}
+.drawer ol.subs a:hover{color:var(--link);}
+.drawer ol.subs a.here{color:var(--fg);font-weight:700;}
+.drawer .u{flex:1;text-decoration:none;padding:.2em .1em .2em .5em;}
+.drawer .n{color:var(--accent);font-size:.85em;margin-right:.4em;}
+/* All that remains of the old per-row crossings: the note on a unit that
+   exists in one register only. */
+.drawer .alt.off{flex:none;color:var(--accent);padding:.2em .5em;
+ white-space:nowrap;opacity:.55;font-style:italic;font-size:.78em;}
+.drawer .dfront{margin:.4em 0 0 .5em;font-size:.85em;font-style:italic;}
+.drawer .dl a{display:inline-block;margin:.15em .9em .15em 0;}
+/* The drawer's own foot, pinned to the bottom of it: whatever the contents
+   list has been scrolled to, the reader's own settings stay to hand. */
+.drawer .dfoot{position:sticky;bottom:0;display:flex;align-items:center;
+ gap:.4em .7em;flex-wrap:wrap;margin:1.3em -1.15rem 0;
+ padding:.5em 1.15rem .55em;background:var(--bg);
+ border-top:1px solid var(--rule);}
+.drawer .dfoot .lbl{font-size:.75em;letter-spacing:.14em;text-transform:uppercase;
+ color:var(--accent);font-weight:700;}
+@media print{.navbtn,.navscrim,.drawer,nav.bar{display:none;}}
+:root{color-scheme:light dark;}
+
+/* Which of the two registers you are reading, told in a figure: the
+   headphones for the spoken hand, the open book for the read one. Drawn as
+   masks over the current colour, so they take the page's ink and follow the
+   palette without a second thought. The bar carries the figure alone — the
+   drawer says it in words beside it, for anyone the figure does not reach. */
+.reg{flex:none;display:inline-block;width:1.35em;height:1.35em;
+ vertical-align:-.28em;background-color:currentColor;}
+.reg.listen{-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M3.6%2015.6v-3.4a8.4%208.4%200%200%201%2016.8%200v3.4'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'/%3E%3Crect%20x='1.7'%20y='13.4'%20width='4.8'%20height='7.6'%20rx='2.4'/%3E%3Crect%20x='17.5'%20y='13.4'%20width='4.8'%20height='7.6'%20rx='2.4'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M3.6%2015.6v-3.4a8.4%208.4%200%200%201%2016.8%200v3.4'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'/%3E%3Crect%20x='1.7'%20y='13.4'%20width='4.8'%20height='7.6'%20rx='2.4'/%3E%3Crect%20x='17.5'%20y='13.4'%20width='4.8'%20height='7.6'%20rx='2.4'/%3E%3C/svg%3E") center/contain no-repeat;}
+.reg.desk{-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M2.6%205.3c3.3-.7%206.8-.2%209.4%201.7%202.6-1.9%206.1-2.4%209.4-1.7v13.3c-3.3-.7-6.8-.2-9.4%201.7-2.6-1.9-6.1-2.4-9.4-1.7z'%20fill='none'%20stroke='black'%20stroke-width='1.9'%20stroke-linejoin='round'/%3E%3Cpath%20d='M12%207v13.3'%20fill='none'%20stroke='black'%20stroke-width='1.9'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M2.6%205.3c3.3-.7%206.8-.2%209.4%201.7%202.6-1.9%206.1-2.4%209.4-1.7v13.3c-3.3-.7-6.8-.2-9.4%201.7-2.6-1.9-6.1-2.4-9.4-1.7z'%20fill='none'%20stroke='black'%20stroke-width='1.9'%20stroke-linejoin='round'/%3E%3Cpath%20d='M12%207v13.3'%20fill='none'%20stroke='black'%20stroke-width='1.9'/%3E%3C/svg%3E") center/contain no-repeat;}
+nav.bar .reg{align-self:center;color:var(--fg);}
+/* The evening's two registers at the head of the drawer: the one in hand,
+   and the crossing to the other — which the bar also offers, but the bar
+   scrolls away and this does not. */
+.drawer .dnow{margin:0 0 1.1em;display:flex;flex-wrap:wrap;align-items:center;
+ justify-content:space-between;gap:.3em .9em;}
+.drawer .dsub + .dnow{margin-top:-.85em;}
+.drawer .dnow .now{display:flex;align-items:center;gap:.4em;color:var(--fg);
+ font-weight:600;}
+.drawer .dnow .reg{color:var(--fg);}
+
+/* Light, dark, or as the machine wishes — remembered between visits. */
+.themeset{display:inline-flex;border:1px solid var(--rule);border-radius:3px;
+ overflow:hidden;margin:.15em 0;}
+.themeset button{font-family:inherit;font-size:.75em;letter-spacing:.11em;
+ text-transform:uppercase;padding:.34em .62em;line-height:1.2;cursor:pointer;
+ color:var(--accent);background:transparent;border:0;
+ border-left:1px solid var(--rule);}
+.themeset button:first-child{border-left:0;}
+.themeset button:hover{color:var(--link);}
+.themeset button[aria-pressed="true"]{background:var(--boxbg);color:var(--fg);
+ font-weight:700;}
+.themebar{display:flex;justify-content:flex-end;margin:0 0 -1rem;}
+@media print{.themeset,.themebar{display:none;}}
+html[data-theme="light"]{color-scheme:light;--fg:#1c1a17;--bg:#faf8f4;--rule:#8a8378;--boxbg:#f0ece4;--protbg:#e8edf2;--accent:#4a4640;--link:#1f6b73;}
+html[data-theme="dark"]{color-scheme:dark;--fg:#d8d3ca;--bg:#191817;--rule:#6a655c;--boxbg:#211f1d;--protbg:#1d2126;--accent:#a8a196;--link:#7ab8c0;}
+html[data-theme="dark"] .exhibit svg{filter:invert(.92) hue-rotate(180deg);}
+html[data-theme="light"] .exhibit svg{filter:initial;}
+</style>
+</head><body>
+<button class="navbtn" aria-label="Contents" title="Contents" aria-expanded="false">&#9776;</button>
+<div class="navscrim"></div>
+<nav class="drawer" aria-label="Course contents">
+<div class="dhead"><a href="../index.html">Any Other Business</a></div>
+<div class="dsub">Occasional Evenings on Sundry Subjects</div>
+<div class="dnow"><span class="now"><span class="reg desk" role="img" aria-label="Desk chapter" title="Desk chapter"></span><span>Desk chapter</span></span><a class="xlink" href="../episodes/episode-04-double-entry.html">Episode script</a></div>
+<div class="dsec">The course, evening by evening</div>
+<ol><li><a class="u" href="../episodes/episode-01-belt-and-braces.html">Belt and Braces</a><span class="alt off">listen only</span></li><li><a class="u" href="../episodes/episode-02-the-economy-of-thought.html">The Economy of Thought</a><span class="alt off">listen only</span></li><li><a class="u" href="../episodes/episode-03-the-clerk-of-works.html">The Clerk of Works</a><span class="alt off">listen only</span></li><li class="cur"><a class="u" href="../desk-volume/ch04.html"><span class="n">4</span>Double Entry</a><ol class="subs"><li><a href="#s4.1"><span class="n">4.1</span>The Question and the Argument</a></li><li><a href="#s4.2"><span class="n">4.2</span>Part One &mdash; Two Descriptions</a></li><li><a href="#s4.3"><span class="n">4.3</span>Part Two &mdash; The Dream of Proof</a></li><li><a href="#s4.4"><span class="n">4.4</span>Part Three &mdash; What a Test Can Tell You</a></li><li><a href="#s4.5"><span class="n">4.5</span>Part Four &mdash; Leprechauns</a></li><li><a href="#s4.6"><span class="n">4.6</span>Part Five &mdash; Other People&rsquo;s Houses</a></li><li><a href="#s4.7"><span class="n">4.7</span>Part Six &mdash; The System in the World</a></li><li><a href="#s4.8"><span class="n">4.8</span>Part Seven &mdash; When the Code Is Free</a></li><li><a href="#s4.9"><span class="n">4.9</span>The Whole on One Page</a></li><li><a href="#s4.10"><span class="n">4.10</span>The Reading</a></li></ol></li><li><a class="u" href="../desk-volume/ch05.html"><span class="n">5</span>Taking Instructions</a></li></ol>
+<div class="dfront"><a href="../desk-volume/index.html">Desk Volume: contents &amp; front matter &rsaquo;</a></div>
+<div class="dsec">Take it away</div><div class="dl">
+<a href="../dl/any-other-business-v0.7.0.epub">EPUB (listen)</a>
+<a href="../dl/any-other-business-desk-volume-v0.7.0.pdf">Desk PDF</a>
+<a href="../index.html">All resources &rsaquo;</a>
+</div>
+<div class="dfoot"><span class="lbl">Appearance</span><div class="themeset" role="group" aria-label="Colour scheme"><button type="button" data-theme-set="light" aria-pressed="false">Light</button><button type="button" data-theme-set="dark" aria-pressed="false">Dark</button><button type="button" data-theme-set="system" aria-pressed="true">System</button></div></div>
+</nav><nav class="bar top"><div class="brow"><a class="mark" href="../../index.html" title="The Jeeves Courses"><img src="../../assets/jeeves-mark.png" width="144" height="144" alt="The Jeeves Courses"></a><a class="crs" href="../index.html">Any Other Business</a><span class="reg desk" role="img" aria-label="Desk chapter" title="Desk chapter"></span><span class="grow"></span><a class="xlink" href="../episodes/episode-04-double-entry.html" title="Episode Four: Double Entry">To the episode</a></div><div class="brow"><span class="grow"></span><a class="turn next" href="ch05.html"><span class="t">Chapter 5</span><span class="ang">&rsaquo;</span></a></div></nav><h1 id="ch4"><span class="chnum">Chapter 4</span>Double Entry</h1>
+<p><em>Companion to Episode Four. Specification and testing at large: what the trade and its neighbours have tried by way of knowing that a system does what it should, and what they have learned. A check as a comparison of two descriptions; proof, and where it leaks; the test, its oracle and its inputs; the evidence behind everyday practice; aircraft, spacecraft, medical machines, microchips, factories and clinics; the running system; and what all of it predicts when machines write the code.</em></p>
+<h2 id="s4.1">4.1&ensp;The Question and the Argument</h2>
+<p></p>
+<p>The evening&rsquo;s question: <em>what is it to know that a system does what it should?</em> It opens on two safety-critical systems of one decade, both written in Ada.</p>
+<div class="tblwrap"><table class="wide"><thead><tr><th></th><th>Ariane 5, flight 501 (4 June 1996)</th><th>Paris Metro Line 14 (opened 15 October 1998)</th></tr></thead><tbody><tr><td>The software</td><td>Inertial reference system, primary and hot spare, identical; taken over from Ariane 4</td><td>Safety-critical automatic pilot, developed by the B method (Abrial)</td></tr><tr><td>What happened</td><td>A 64-bit float converted to a 16-bit signed integer overflowed 37 seconds after ignition; both computers shut down as specified; the launcher was destroyed</td><td>By the supplier&rsquo;s and its tool vendor&rsquo;s account, no bug found by functional tests, on-target tests or trials, and none reported in service; no independent audit is known</td></tr><tr><td>How it was checked</td><td>Analysed, tested hard, and flown; seven variables at risk of overflow, four protected, three left unprotected, under an 80% ceiling on processor load, as judged physically limited or with a large margin</td><td>115,000 lines of B; 27,800 lemmas, four fifths proved automatically, some 2,200 interactively; 86,000 lines of Ada generated; unit and integration tests dropped</td></tr><tr><td>The lesson</td><td>The software was <em>correct</em>: it met its specification. The Ariane 5 trajectory had been left out of the requirements by joint agreement</td><td>The proofs covered code against model. The hardest step, by the builders&rsquo; account, was checking the model against requirements written in ordinary language</td></tr></tbody></table></div>
+<p>The difference is not that one team proved its code. The Ariane software was <em>correct</em>, on Ariane 4 and on Ariane 5 alike; and the railway&rsquo;s builders are careful to say what their proofs did not cover.</p>
+<div class="box argument"><div class="boxtitle">The Argument</div>
+<ol>
+<li>
+<p><strong>Every check is redundancy.</strong> Nobody inspects a behaviour directly. To verify is to compare two descriptions of one behaviour, and a check is worth what the second description is worth: how much it says, how thoroughly it is compared with the first, and above all how independently of the first it was arrived at. An error common to both passes any comparison.</p>
+<li>
+<p><strong>The catastrophic errors are in the specification and at the interfaces.</strong> In the form the evidence forced: <em>the grave errors sit where two descriptions meet and nobody compared them</em> &mdash; the specification and the world, one team&rsquo;s output and another&rsquo;s input, the design analysed and the design built.</p>
+<li>
+<p><strong>Assurance is economics.</strong> Software is discrete, so a passed test says nothing in logic about the case next door. One may be exhaustive over a small model, sample heavily against a strong judge, or accept that errors pass and contain the damage. Each trade&rsquo;s mixture follows from its price of failure and its price of repair.</p>
+</li></ol>
+</div>
+<p><strong class="parahead">The image.</strong>&ensp; Double-entry bookkeeping, first described in print by Luca Pacioli (Venice, 1494).</p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>In the counting-house</th><th>In the trade</th><th>What it can and cannot do</th></tr></thead><tbody><tr><td>Double entry</td><td>Redundancy</td><td>Every transaction is described twice</td></tr><tr><td>The <strong>trial balance</strong></td><td><strong>Verification</strong></td><td>Shows the books agree with themselves. Misses the transaction never entered, the wrong amount entered on both sides, the right amount in the wrong account, two errors that cancel</td></tr><tr><td>The stock-take</td><td><strong>Validation</strong></td><td>Somebody goes to the warehouse and counts: the books against the world</td></tr><tr><td>The independent auditor</td><td>Independence</td><td>Somebody who did not keep the books</td></tr></tbody></table></div>
+<p>The caveat is the thesis in small: the two entries in a ledger are written by one clerk from one voucher, so the method is strong against slips of the pen and powerless against a wrong voucher. Ariane&rsquo;s two computers were a double entry made by one clerk.</p>
+<figure class="exhibit"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="237.053" height="97.4" viewBox="0 0 237.053 97.4">
+<defs>
+<g>
+<g id="e1-glyph-0-0">
+<path d="M 2.109375 -5.75 C 1.140625 -5.75 0.71875 -5.25 0.71875 -4.5625 L 0.71875 -4.03125 L 0.078125 -4.03125 L 0.078125 -3.484375 L 0.71875 -3.484375 L 0.71875 0 L 1.421875 0 L 1.421875 -3.484375 L 2.96875 -3.484375 L 2.96875 0 L 3.671875 0 L 3.671875 -4.03125 L 1.421875 -4.03125 L 1.421875 -4.578125 C 1.421875 -4.953125 1.5625 -5.171875 2.140625 -5.171875 C 2.453125 -5.171875 2.734375 -5.09375 2.984375 -4.984375 L 3.234375 -5.46875 C 2.90625 -5.640625 2.5625 -5.75 2.109375 -5.75 Z M 2.109375 -5.75 "/>
+</g>
+<g id="e1-glyph-0-1">
+<path d="M 2.453125 -4.125 C 1.96875 -4.125 1.59375 -3.828125 1.375 -3.21875 L 1.3125 -4.03125 L 0.703125 -4.03125 L 0.703125 0 L 1.40625 0 L 1.40625 -2.296875 C 1.578125 -3.078125 1.875 -3.4375 2.375 -3.4375 C 2.515625 -3.4375 2.609375 -3.421875 2.71875 -3.390625 L 2.859375 -4.078125 C 2.734375 -4.109375 2.59375 -4.125 2.453125 -4.125 Z M 2.453125 -4.125 "/>
+</g>
+<g id="e1-glyph-0-2">
+<path d="M 1.828125 -4.125 C 0.984375 -4.125 0.375 -3.65625 0.375 -3.015625 C 0.375 -2.453125 0.71875 -2.078125 1.578125 -1.84375 C 2.359375 -1.640625 2.5625 -1.484375 2.5625 -1.09375 C 2.5625 -0.703125 2.234375 -0.46875 1.703125 -0.46875 C 1.265625 -0.46875 0.890625 -0.625 0.5625 -0.859375 L 0.1875 -0.4375 C 0.546875 -0.125 1.03125 0.09375 1.71875 0.09375 C 2.53125 0.09375 3.3125 -0.296875 3.3125 -1.140625 C 3.3125 -1.84375 2.8125 -2.171875 1.96875 -2.390625 C 1.3125 -2.5625 1.109375 -2.703125 1.109375 -3.046875 C 1.109375 -3.359375 1.390625 -3.5625 1.84375 -3.5625 C 2.21875 -3.5625 2.53125 -3.453125 2.890625 -3.21875 L 3.1875 -3.671875 C 2.8125 -3.953125 2.390625 -4.125 1.828125 -4.125 Z M 1.828125 -4.125 "/>
+</g>
+<g id="e1-glyph-0-3">
+<path d="M 2.5 -0.65625 C 2.296875 -0.546875 2.140625 -0.484375 1.953125 -0.484375 C 1.609375 -0.484375 1.484375 -0.6875 1.484375 -1.09375 L 1.484375 -3.484375 L 2.359375 -3.484375 L 2.4375 -4.03125 L 1.484375 -4.03125 L 1.484375 -5.03125 L 0.765625 -4.953125 L 0.765625 -4.03125 L 0.0625 -4.03125 L 0.0625 -3.484375 L 0.765625 -3.484375 L 0.765625 -1.0625 C 0.765625 -0.3125 1.171875 0.09375 1.859375 0.09375 C 2.203125 0.09375 2.5 0 2.765625 -0.1875 Z M 2.5 -0.65625 "/>
+</g>
+<g id="e1-glyph-0-4">
+<path d="M 3.109375 -5.75 L 3.109375 -3.625 C 2.84375 -3.90625 2.5 -4.125 2.015625 -4.125 C 1.03125 -4.125 0.4375 -3.234375 0.4375 -2 C 0.4375 -0.75 0.984375 0.09375 1.953125 0.09375 C 2.453125 0.09375 2.859375 -0.15625 3.125 -0.5625 L 3.1875 0 L 3.8125 0 L 3.8125 -5.65625 Z M 2.109375 -0.46875 C 1.53125 -0.46875 1.1875 -0.953125 1.1875 -2.015625 C 1.1875 -3.0625 1.5625 -3.5625 2.171875 -3.5625 C 2.578125 -3.5625 2.859375 -3.359375 3.109375 -3.046875 L 3.109375 -1.0625 C 2.84375 -0.6875 2.5625 -0.46875 2.109375 -0.46875 Z M 2.109375 -0.46875 "/>
+</g>
+<g id="e1-glyph-0-5">
+<path d="M 3.78125 -2.140625 C 3.78125 -3.375 3.203125 -4.125 2.109375 -4.125 C 1.078125 -4.125 0.4375 -3.234375 0.4375 -1.96875 C 0.4375 -0.703125 1.09375 0.09375 2.21875 0.09375 C 2.78125 0.09375 3.234375 -0.09375 3.625 -0.40625 L 3.328125 -0.828125 C 2.96875 -0.59375 2.671875 -0.484375 2.28125 -0.484375 C 1.6875 -0.484375 1.25 -0.84375 1.1875 -1.78125 L 3.765625 -1.78125 C 3.765625 -1.875 3.78125 -2 3.78125 -2.140625 Z M 3.078125 -2.296875 L 1.1875 -2.296875 C 1.234375 -3.1875 1.59375 -3.5625 2.125 -3.5625 C 2.765625 -3.5625 3.078125 -3.125 3.078125 -2.34375 Z M 3.078125 -2.296875 "/>
+</g>
+<g id="e1-glyph-0-6">
+<path d="M 2.203125 -4.125 C 1.109375 -4.125 0.4375 -3.265625 0.4375 -1.984375 C 0.4375 -0.6875 1.109375 0.09375 2.203125 0.09375 C 2.671875 0.09375 3.0625 -0.0625 3.4375 -0.359375 L 3.109375 -0.8125 C 2.796875 -0.609375 2.5625 -0.5 2.234375 -0.5 C 1.59375 -0.5 1.1875 -0.9375 1.1875 -2 C 1.1875 -3.046875 1.59375 -3.546875 2.234375 -3.546875 C 2.5625 -3.546875 2.8125 -3.453125 3.09375 -3.25 L 3.4375 -3.6875 C 3.0625 -4 2.671875 -4.125 2.203125 -4.125 Z M 2.203125 -4.125 "/>
+</g>
+<g id="e1-glyph-0-7">
+<path d="M 1.046875 -5.96875 C 0.765625 -5.96875 0.5625 -5.765625 0.5625 -5.484375 C 0.5625 -5.21875 0.765625 -5.015625 1.046875 -5.015625 C 1.34375 -5.015625 1.546875 -5.21875 1.546875 -5.484375 C 1.546875 -5.765625 1.34375 -5.96875 1.046875 -5.96875 Z M 1.40625 -4.03125 L 0.703125 -4.03125 L 0.703125 0 L 1.40625 0 Z M 1.40625 -4.03125 "/>
+</g>
+<g id="e1-glyph-0-8">
+<path d="M 2.5625 -4.125 C 2.09375 -4.125 1.65625 -3.90625 1.359375 -3.484375 L 1.3125 -4.03125 L 0.703125 -4.03125 L 0.703125 1.625 L 1.40625 1.546875 L 1.40625 -0.375 C 1.671875 -0.046875 2.03125 0.09375 2.46875 0.09375 C 3.5 0.09375 4.046875 -0.796875 4.046875 -2.015625 C 4.046875 -3.296875 3.625 -4.125 2.5625 -4.125 Z M 2.296875 -0.484375 C 1.921875 -0.484375 1.609375 -0.65625 1.40625 -0.96875 L 1.40625 -2.9375 C 1.625 -3.265625 1.953125 -3.5625 2.375 -3.5625 C 2.984375 -3.5625 3.296875 -3.0625 3.296875 -2.015625 C 3.296875 -0.96875 2.9375 -0.484375 2.296875 -0.484375 Z M 2.296875 -0.484375 "/>
+</g>
+<g id="e1-glyph-0-9">
+<path d="M 2.25 -4.125 C 1.09375 -4.125 0.4375 -3.265625 0.4375 -2.015625 C 0.4375 -0.734375 1.09375 0.09375 2.234375 0.09375 C 3.375 0.09375 4.03125 -0.765625 4.03125 -2.015625 C 4.03125 -3.296875 3.390625 -4.125 2.25 -4.125 Z M 2.25 -3.5625 C 2.90625 -3.5625 3.28125 -3.0625 3.28125 -2.015625 C 3.28125 -0.96875 2.90625 -0.46875 2.234375 -0.46875 C 1.5625 -0.46875 1.1875 -0.96875 1.1875 -2.015625 C 1.1875 -3.0625 1.5625 -3.5625 2.25 -3.5625 Z M 2.25 -3.5625 "/>
+</g>
+<g id="e1-glyph-0-10">
+<path d="M 2.609375 -4.125 C 2.078125 -4.125 1.640625 -3.84375 1.375 -3.4375 L 1.3125 -4.03125 L 0.703125 -4.03125 L 0.703125 0 L 1.40625 0 L 1.40625 -2.859375 C 1.671875 -3.296875 1.984375 -3.578125 2.4375 -3.578125 C 2.828125 -3.578125 3.0625 -3.40625 3.0625 -2.796875 L 3.0625 0 L 3.78125 0 L 3.78125 -2.890625 C 3.78125 -3.65625 3.34375 -4.125 2.609375 -4.125 Z M 2.609375 -4.125 "/>
+</g>
+<g id="e1-glyph-0-11">
+<path d="M 2.609375 -4.125 C 2.09375 -4.125 1.703125 -3.875 1.40625 -3.46875 L 1.40625 -5.734375 L 0.703125 -5.65625 L 0.703125 0 L 1.40625 0 L 1.40625 -2.875 C 1.671875 -3.296875 1.984375 -3.578125 2.421875 -3.578125 C 2.8125 -3.578125 3.0625 -3.40625 3.0625 -2.796875 L 3.0625 0 L 3.78125 0 L 3.78125 -2.890625 C 3.78125 -3.65625 3.34375 -4.125 2.609375 -4.125 Z M 2.609375 -4.125 "/>
+</g>
+<g id="e1-glyph-0-12">
+<path d="M 3.78125 -4.484375 C 3.296875 -4.265625 2.9375 -4.109375 1.921875 -4.125 C 1.046875 -4.125 0.375 -3.546875 0.375 -2.71875 C 0.375 -2.203125 0.59375 -1.84375 1.0625 -1.59375 C 0.765625 -1.40625 0.609375 -1.15625 0.609375 -0.890625 C 0.609375 -0.484375 0.9375 -0.125 1.65625 -0.125 L 2.296875 -0.125 C 2.796875 -0.125 3.09375 0.0625 3.09375 0.453125 C 3.09375 0.859375 2.796875 1.078125 1.921875 1.078125 C 1.03125 1.078125 0.828125 0.859375 0.828125 0.40625 L 0.1875 0.40625 C 0.1875 1.21875 0.609375 1.625 1.921875 1.625 C 3.171875 1.625 3.8125 1.1875 3.8125 0.40625 C 3.8125 -0.234375 3.265625 -0.71875 2.4375 -0.71875 L 1.796875 -0.71875 C 1.375 -0.71875 1.265625 -0.859375 1.265625 -1.046875 C 1.265625 -1.1875 1.34375 -1.328125 1.46875 -1.421875 C 1.625 -1.359375 1.796875 -1.34375 1.96875 -1.34375 C 2.9375 -1.34375 3.515625 -1.921875 3.515625 -2.703125 C 3.515625 -3.171875 3.28125 -3.515625 2.796875 -3.734375 C 3.265625 -3.734375 3.640625 -3.75 3.984375 -3.84375 Z M 1.921875 -3.625 C 2.5 -3.625 2.796875 -3.3125 2.796875 -2.71875 C 2.796875 -2.140625 2.5 -1.8125 1.9375 -1.8125 C 1.390625 -1.8125 1.09375 -2.1875 1.09375 -2.71875 C 1.09375 -3.25 1.390625 -3.625 1.921875 -3.625 Z M 1.921875 -3.625 "/>
+</g>
+<g id="e1-glyph-0-13">
+<path d="M 3.40625 -0.9375 L 3.40625 -2.78125 C 3.40625 -3.625 2.96875 -4.125 1.984375 -4.125 C 1.53125 -4.125 1.09375 -4.03125 0.59375 -3.84375 L 0.765625 -3.34375 C 1.1875 -3.46875 1.5625 -3.546875 1.859375 -3.546875 C 2.421875 -3.546875 2.703125 -3.34375 2.703125 -2.75 L 2.703125 -2.453125 L 2.078125 -2.453125 C 0.953125 -2.453125 0.3125 -1.984375 0.3125 -1.125 C 0.3125 -0.40625 0.78125 0.09375 1.59375 0.09375 C 2.078125 0.09375 2.515625 -0.09375 2.796875 -0.515625 C 2.921875 -0.109375 3.171875 0.046875 3.578125 0.09375 L 3.75 -0.390625 C 3.53125 -0.46875 3.40625 -0.59375 3.40625 -0.9375 Z M 1.75 -0.4375 C 1.296875 -0.4375 1.0625 -0.6875 1.0625 -1.15625 C 1.0625 -1.71875 1.4375 -1.984375 2.171875 -1.984375 L 2.703125 -1.984375 L 2.703125 -1.0625 C 2.46875 -0.640625 2.171875 -0.4375 1.75 -0.4375 Z M 1.75 -0.4375 "/>
+</g>
+<g id="e1-glyph-0-14">
+<path d="M 4.75 -4.125 C 4.21875 -4.125 3.84375 -3.828125 3.546875 -3.40625 C 3.40625 -3.859375 3.03125 -4.125 2.53125 -4.125 C 2 -4.125 1.640625 -3.84375 1.375 -3.453125 L 1.3125 -4.03125 L 0.703125 -4.03125 L 0.703125 0 L 1.40625 0 L 1.40625 -2.859375 C 1.671875 -3.296875 1.921875 -3.578125 2.359375 -3.578125 C 2.671875 -3.578125 2.921875 -3.40625 2.921875 -2.796875 L 2.921875 0 L 3.625 0 L 3.625 -2.859375 C 3.90625 -3.296875 4.140625 -3.578125 4.578125 -3.578125 C 4.890625 -3.578125 5.140625 -3.40625 5.140625 -2.796875 L 5.140625 0 L 5.84375 0 L 5.84375 -2.890625 C 5.84375 -3.65625 5.40625 -4.125 4.75 -4.125 Z M 4.75 -4.125 "/>
+</g>
+<g id="e1-glyph-0-15">
+<path d="M 0.90625 -0.96875 C 0.609375 -0.96875 0.390625 -0.734375 0.390625 -0.4375 C 0.390625 -0.265625 0.46875 -0.09375 0.59375 0 L 0.296875 1.265625 L 0.796875 1.265625 L 1.3125 0.09375 C 1.40625 -0.125 1.453125 -0.28125 1.453125 -0.4375 C 1.453125 -0.734375 1.21875 -0.96875 0.90625 -0.96875 Z M 0.90625 -0.96875 "/>
+</g>
+<g id="e1-glyph-0-16">
+<path d="M 3.6875 -4.03125 L 2.96875 -4.03125 L 1.90625 -0.515625 L 0.828125 -4.03125 L 0.078125 -4.03125 L 1.4375 0 L 1.671875 0 C 1.4375 0.625 1.203125 0.9375 0.390625 1.078125 L 0.46875 1.625 C 1.578125 1.515625 2.0625 0.875 2.34375 0.015625 Z M 3.6875 -4.03125 "/>
+</g>
+<g id="e1-glyph-0-17">
+<path d="M 2.09375 -5.171875 C 2.296875 -5.171875 2.546875 -5.140625 2.796875 -5.015625 L 3.03125 -5.53125 C 2.703125 -5.671875 2.4375 -5.75 2.0625 -5.75 C 1.234375 -5.75 0.796875 -5.265625 0.796875 -4.59375 L 0.796875 -4.03125 L 0.078125 -4.03125 L 0.078125 -3.484375 L 0.796875 -3.484375 L 0.796875 0 L 1.5 0 L 1.5 -3.484375 L 2.40625 -3.484375 L 2.484375 -4.03125 L 1.5 -4.03125 L 1.5 -4.59375 C 1.5 -4.984375 1.65625 -5.171875 2.09375 -5.171875 Z M 2.09375 -5.171875 "/>
+</g>
+<g id="e1-glyph-0-18">
+<path d="M 3.6875 -4.03125 L 2.953125 -4.03125 L 1.90625 -0.625 L 0.84375 -4.03125 L 0.078125 -4.03125 L 1.46875 0 L 2.3125 0 Z M 3.6875 -4.03125 "/>
+</g>
+<g id="e1-glyph-0-19">
+<path d="M 5.34375 -4.03125 L 4.65625 -4.03125 L 3.921875 -0.484375 L 3.171875 -4.03125 L 2.375 -4.03125 L 1.578125 -0.484375 L 0.859375 -4.03125 L 0.15625 -4.03125 L 1.09375 0 L 2.03125 0 L 2.75 -3.40625 L 3.453125 0 L 4.421875 0 Z M 5.34375 -4.03125 "/>
+</g>
+<g id="e1-glyph-0-20">
+<path d="M 1.5 0.09375 C 1.703125 0.09375 1.90625 0.03125 2.0625 -0.046875 L 1.875 -0.53125 C 1.796875 -0.5 1.71875 -0.484375 1.609375 -0.484375 C 1.4375 -0.484375 1.359375 -0.59375 1.359375 -0.8125 L 1.359375 -5.75 L 0.65625 -5.65625 L 0.65625 -0.796875 C 0.65625 -0.21875 0.984375 0.09375 1.5 0.09375 Z M 1.5 0.09375 "/>
+</g>
+<g id="e1-glyph-0-21">
+<path d="M 3.609375 -4.03125 L 3.609375 -4.578125 C 3.609375 -4.953125 3.75 -5.171875 4.3125 -5.171875 C 4.625 -5.171875 4.921875 -5.09375 5.171875 -4.984375 L 5.40625 -5.46875 C 5.078125 -5.640625 4.75 -5.75 4.296875 -5.75 C 3.796875 -5.75 3.453125 -5.609375 3.21875 -5.390625 C 2.78125 -5.59375 2.46875 -5.671875 2.046875 -5.671875 C 1.15625 -5.671875 0.71875 -5.1875 0.71875 -4.515625 L 0.71875 -4.03125 L 0.078125 -4.03125 L 0.078125 -3.484375 L 0.71875 -3.484375 L 0.71875 0 L 1.421875 0 L 1.421875 -3.484375 L 2.90625 -3.484375 L 2.90625 0 L 3.609375 0 L 3.609375 -3.484375 L 5.15625 -3.484375 L 5.15625 0 L 5.859375 0 L 5.859375 -4.03125 Z M 2.90625 -4.03125 L 1.421875 -4.03125 L 1.421875 -4.515625 C 1.421875 -4.90625 1.578125 -5.09375 2.09375 -5.09375 C 2.40625 -5.09375 2.640625 -5.046875 2.953125 -4.9375 C 2.921875 -4.828125 2.90625 -4.6875 2.90625 -4.5625 Z M 2.90625 -4.03125 "/>
+</g>
+<g id="e1-glyph-0-22">
+<path d="M 3.703125 -4.03125 L 3 -4.03125 L 3 -1.15625 C 2.75 -0.75 2.421875 -0.453125 1.984375 -0.453125 C 1.546875 -0.453125 1.359375 -0.671875 1.359375 -1.21875 L 1.359375 -4.03125 L 0.65625 -4.03125 L 0.65625 -1.140625 C 0.65625 -0.359375 1.078125 0.09375 1.78125 0.09375 C 2.359375 0.09375 2.734375 -0.140625 3.046875 -0.625 L 3.09375 0 L 3.703125 0 Z M 3.703125 -4.03125 "/>
+</g>
+<g id="e1-glyph-0-23">
+<path d="M 2.546875 -4.125 C 2.0625 -4.125 1.6875 -3.90625 1.40625 -3.53125 L 1.40625 -5.75 L 0.703125 -5.65625 L 0.703125 0 L 1.328125 0 L 1.390625 -0.4375 C 1.671875 -0.109375 2.015625 0.09375 2.46875 0.09375 C 3.453125 0.09375 4.046875 -0.765625 4.046875 -2.015625 C 4.046875 -3.375 3.453125 -4.125 2.546875 -4.125 Z M 2.296875 -0.46875 C 1.9375 -0.46875 1.609375 -0.6875 1.40625 -1.015625 L 1.40625 -2.9375 C 1.609375 -3.265625 1.90625 -3.5625 2.34375 -3.5625 C 2.921875 -3.5625 3.296875 -3.171875 3.296875 -2.015625 C 3.296875 -0.921875 2.890625 -0.46875 2.296875 -0.46875 Z M 2.296875 -0.46875 "/>
+</g>
+<g id="e1-glyph-1-0">
+<path d="M 2.21875 -0.578125 C 2.046875 -0.484375 1.90625 -0.4375 1.75 -0.4375 C 1.4375 -0.4375 1.3125 -0.609375 1.3125 -0.96875 L 1.3125 -3.109375 L 2.09375 -3.109375 L 2.171875 -3.59375 L 1.3125 -3.59375 L 1.3125 -4.46875 L 0.6875 -4.40625 L 0.6875 -3.59375 L 0.0625 -3.59375 L 0.0625 -3.109375 L 0.6875 -3.109375 L 0.6875 -0.9375 C 0.6875 -0.265625 1.046875 0.078125 1.65625 0.078125 C 1.96875 0.078125 2.21875 0 2.453125 -0.15625 Z M 2.21875 -0.578125 "/>
+</g>
+<g id="e1-glyph-1-1">
+<path d="M 2.3125 -3.671875 C 1.859375 -3.671875 1.515625 -3.453125 1.25 -3.09375 L 1.25 -5.09375 L 0.625 -5.03125 L 0.625 0 L 1.25 0 L 1.25 -2.5625 C 1.484375 -2.921875 1.765625 -3.1875 2.15625 -3.1875 C 2.5 -3.1875 2.734375 -3.03125 2.734375 -2.484375 L 2.734375 0 L 3.359375 0 L 3.359375 -2.578125 C 3.359375 -3.25 2.96875 -3.671875 2.3125 -3.671875 Z M 2.3125 -3.671875 "/>
+</g>
+<g id="e1-glyph-1-2">
+<path d="M 3.359375 -1.90625 C 3.359375 -3 2.84375 -3.671875 1.875 -3.671875 C 0.953125 -3.671875 0.390625 -2.875 0.390625 -1.75 C 0.390625 -0.625 0.96875 0.078125 1.96875 0.078125 C 2.46875 0.078125 2.875 -0.09375 3.234375 -0.375 L 2.953125 -0.75 C 2.640625 -0.53125 2.375 -0.421875 2.015625 -0.421875 C 1.5 -0.421875 1.125 -0.75 1.0625 -1.578125 L 3.34375 -1.578125 C 3.359375 -1.65625 3.359375 -1.78125 3.359375 -1.90625 Z M 2.734375 -2.046875 L 1.0625 -2.046875 C 1.109375 -2.84375 1.421875 -3.171875 1.890625 -3.171875 C 2.453125 -3.171875 2.734375 -2.78125 2.734375 -2.078125 Z M 2.734375 -2.046875 "/>
+</g>
+<g id="e1-glyph-1-3">
+<path d="M 1.953125 -3.671875 C 0.984375 -3.671875 0.390625 -2.90625 0.390625 -1.765625 C 0.390625 -0.609375 0.984375 0.078125 1.953125 0.078125 C 2.375 0.078125 2.734375 -0.046875 3.046875 -0.3125 L 2.765625 -0.71875 C 2.5 -0.546875 2.28125 -0.453125 1.984375 -0.453125 C 1.421875 -0.453125 1.0625 -0.84375 1.0625 -1.78125 C 1.0625 -2.71875 1.421875 -3.15625 1.984375 -3.15625 C 2.28125 -3.15625 2.5 -3.0625 2.75 -2.890625 L 3.046875 -3.28125 C 2.71875 -3.5625 2.375 -3.671875 1.953125 -3.671875 Z M 1.953125 -3.671875 "/>
+</g>
+<g id="e1-glyph-1-4">
+<path d="M 1.25 -5.109375 L 0.625 -5.03125 L 0.625 0 L 1.25 0 Z M 3.3125 -3.59375 L 2.609375 -3.59375 L 1.296875 -1.96875 L 2.71875 0 L 3.46875 0 L 2 -2 Z M 3.3125 -3.59375 "/>
+</g>
+<g id="e1-glyph-1-5">
+<path d="M 0.8125 -3.375 C 0.546875 -3.375 0.34375 -3.15625 0.34375 -2.90625 C 0.34375 -2.640625 0.546875 -2.421875 0.8125 -2.421875 C 1.078125 -2.421875 1.28125 -2.640625 1.28125 -2.90625 C 1.28125 -3.15625 1.078125 -3.375 0.8125 -3.375 Z M 0.8125 -0.859375 C 0.546875 -0.859375 0.34375 -0.65625 0.34375 -0.390625 C 0.34375 -0.125 0.546875 0.078125 0.8125 0.078125 C 1.078125 0.078125 1.28125 -0.125 1.28125 -0.390625 C 1.28125 -0.65625 1.078125 -0.859375 0.8125 -0.859375 Z M 0.8125 -0.859375 "/>
+</g>
+<g id="e1-glyph-1-6">
+<path d="M 2.765625 -5.109375 L 2.765625 -3.234375 C 2.53125 -3.484375 2.21875 -3.671875 1.796875 -3.671875 C 0.921875 -3.671875 0.390625 -2.875 0.390625 -1.78125 C 0.390625 -0.65625 0.875 0.078125 1.75 0.078125 C 2.1875 0.078125 2.546875 -0.140625 2.78125 -0.5 L 2.84375 0 L 3.390625 0 L 3.390625 -5.03125 Z M 1.875 -0.421875 C 1.359375 -0.421875 1.0625 -0.84375 1.0625 -1.796875 C 1.0625 -2.71875 1.390625 -3.171875 1.9375 -3.171875 C 2.28125 -3.171875 2.546875 -2.984375 2.765625 -2.703125 L 2.765625 -0.953125 C 2.53125 -0.609375 2.28125 -0.421875 1.875 -0.421875 Z M 1.875 -0.421875 "/>
+</g>
+<g id="e1-glyph-1-7">
+<path d="M 2 -3.671875 C 0.96875 -3.671875 0.390625 -2.90625 0.390625 -1.796875 C 0.390625 -0.65625 0.96875 0.078125 1.984375 0.078125 C 3 0.078125 3.59375 -0.6875 3.59375 -1.796875 C 3.59375 -2.9375 3.015625 -3.671875 2 -3.671875 Z M 2 -3.171875 C 2.59375 -3.171875 2.921875 -2.734375 2.921875 -1.796875 C 2.921875 -0.859375 2.59375 -0.421875 1.984375 -0.421875 C 1.390625 -0.421875 1.0625 -0.859375 1.0625 -1.796875 C 1.0625 -2.734375 1.390625 -3.171875 2 -3.171875 Z M 2 -3.171875 "/>
+</g>
+<g id="e1-glyph-1-8">
+<path d="M 3.28125 -3.59375 L 2.640625 -3.59375 L 1.703125 -0.453125 L 0.734375 -3.59375 L 0.0625 -3.59375 L 1.28125 0 L 1.484375 0 C 1.28125 0.5625 1.078125 0.84375 0.34375 0.953125 L 0.421875 1.453125 C 1.40625 1.34375 1.828125 0.78125 2.078125 0.015625 Z M 3.28125 -3.59375 "/>
+</g>
+<g id="e1-glyph-1-9">
+<path d="M 3.03125 -0.84375 L 3.03125 -2.484375 C 3.03125 -3.234375 2.640625 -3.671875 1.765625 -3.671875 C 1.375 -3.671875 0.96875 -3.59375 0.53125 -3.421875 L 0.6875 -2.96875 C 1.0625 -3.09375 1.390625 -3.15625 1.65625 -3.15625 C 2.15625 -3.15625 2.40625 -2.96875 2.40625 -2.453125 L 2.40625 -2.1875 L 1.859375 -2.1875 C 0.859375 -2.1875 0.265625 -1.765625 0.265625 -1 C 0.265625 -0.359375 0.703125 0.078125 1.421875 0.078125 C 1.859375 0.078125 2.234375 -0.078125 2.484375 -0.453125 C 2.59375 -0.109375 2.828125 0.046875 3.1875 0.078125 L 3.328125 -0.359375 C 3.140625 -0.421875 3.03125 -0.53125 3.03125 -0.84375 Z M 1.5625 -0.390625 C 1.15625 -0.390625 0.9375 -0.609375 0.9375 -1.03125 C 0.9375 -1.53125 1.28125 -1.765625 1.9375 -1.765625 L 2.40625 -1.765625 L 2.40625 -0.953125 C 2.203125 -0.578125 1.921875 -0.390625 1.5625 -0.390625 Z M 1.5625 -0.390625 "/>
+</g>
+<g id="e1-glyph-1-10">
+<path d="M 3.359375 -3.984375 C 2.9375 -3.796875 2.609375 -3.65625 1.71875 -3.671875 C 0.921875 -3.671875 0.328125 -3.15625 0.328125 -2.421875 C 0.328125 -1.953125 0.53125 -1.640625 0.9375 -1.421875 C 0.6875 -1.25 0.546875 -1.015625 0.546875 -0.796875 C 0.546875 -0.421875 0.828125 -0.109375 1.46875 -0.109375 L 2.03125 -0.109375 C 2.484375 -0.109375 2.765625 0.0625 2.765625 0.40625 C 2.765625 0.765625 2.484375 0.953125 1.703125 0.953125 C 0.921875 0.953125 0.734375 0.765625 0.734375 0.359375 L 0.171875 0.359375 C 0.171875 1.09375 0.53125 1.453125 1.703125 1.453125 C 2.828125 1.453125 3.390625 1.0625 3.390625 0.359375 C 3.390625 -0.21875 2.90625 -0.640625 2.171875 -0.640625 L 1.59375 -0.640625 C 1.21875 -0.640625 1.125 -0.765625 1.125 -0.921875 C 1.125 -1.0625 1.203125 -1.1875 1.296875 -1.265625 C 1.453125 -1.21875 1.59375 -1.1875 1.75 -1.1875 C 2.609375 -1.1875 3.125 -1.703125 3.125 -2.40625 C 3.125 -2.828125 2.921875 -3.125 2.5 -3.3125 C 2.90625 -3.3125 3.25 -3.328125 3.546875 -3.421875 Z M 1.71875 -3.21875 C 2.234375 -3.21875 2.484375 -2.953125 2.484375 -2.421875 C 2.484375 -1.90625 2.21875 -1.609375 1.734375 -1.609375 C 1.234375 -1.609375 0.96875 -1.9375 0.96875 -2.421875 C 0.96875 -2.890625 1.234375 -3.21875 1.71875 -3.21875 Z M 1.71875 -3.21875 "/>
+</g>
+<g id="e1-glyph-1-11">
+<path d="M 2.1875 -3.671875 C 1.75 -3.671875 1.421875 -3.40625 1.21875 -2.859375 L 1.171875 -3.59375 L 0.625 -3.59375 L 0.625 0 L 1.25 0 L 1.25 -2.046875 C 1.40625 -2.734375 1.65625 -3.0625 2.109375 -3.0625 C 2.234375 -3.0625 2.3125 -3.046875 2.421875 -3.015625 L 2.546875 -3.625 C 2.4375 -3.65625 2.296875 -3.671875 2.1875 -3.671875 Z M 2.1875 -3.671875 "/>
+</g>
+<g id="e1-glyph-1-12">
+<path d="M 1.625 -4.78125 C 1.0625 -4.78125 0.59375 -4.5625 0.203125 -4.09375 L 0.640625 -3.765625 C 0.90625 -4.109375 1.234375 -4.265625 1.578125 -4.265625 C 2 -4.265625 2.265625 -4.046875 2.265625 -3.671875 C 2.265625 -2.9375 1.0625 -3.046875 1.0625 -1.90625 L 1.0625 -1.5625 L 1.6875 -1.5625 L 1.6875 -1.875 C 1.6875 -2.765625 2.921875 -2.625 2.921875 -3.71875 C 2.921875 -4.265625 2.484375 -4.78125 1.625 -4.78125 Z M 1.390625 -0.859375 C 1.125 -0.859375 0.921875 -0.65625 0.921875 -0.390625 C 0.921875 -0.125 1.125 0.078125 1.390625 0.078125 C 1.671875 0.078125 1.875 -0.125 1.875 -0.390625 C 1.875 -0.65625 1.671875 -0.859375 1.390625 -0.859375 Z M 1.390625 -0.859375 "/>
+</g>
+<g id="e1-glyph-1-13">
+<path d="M 2.3125 -3.671875 C 1.84375 -3.671875 1.46875 -3.421875 1.21875 -3.0625 L 1.171875 -3.59375 L 0.625 -3.59375 L 0.625 0 L 1.25 0 L 1.25 -2.546875 C 1.484375 -2.921875 1.765625 -3.1875 2.171875 -3.1875 C 2.515625 -3.1875 2.734375 -3.03125 2.734375 -2.484375 L 2.734375 0 L 3.359375 0 L 3.359375 -2.578125 C 3.359375 -3.25 2.984375 -3.671875 2.3125 -3.671875 Z M 2.3125 -3.671875 "/>
+</g>
+<g id="e1-glyph-1-14">
+<path d="M 1.625 -3.671875 C 0.875 -3.671875 0.328125 -3.25 0.328125 -2.6875 C 0.328125 -2.1875 0.640625 -1.84375 1.40625 -1.640625 C 2.109375 -1.453125 2.28125 -1.328125 2.28125 -0.96875 C 2.28125 -0.625 1.984375 -0.421875 1.515625 -0.421875 C 1.125 -0.421875 0.796875 -0.546875 0.5 -0.765625 L 0.171875 -0.390625 C 0.484375 -0.109375 0.921875 0.078125 1.53125 0.078125 C 2.25 0.078125 2.9375 -0.265625 2.9375 -1.015625 C 2.9375 -1.640625 2.5 -1.9375 1.75 -2.125 C 1.171875 -2.28125 0.984375 -2.40625 0.984375 -2.703125 C 0.984375 -2.984375 1.234375 -3.171875 1.640625 -3.171875 C 1.96875 -3.171875 2.25 -3.078125 2.578125 -2.875 L 2.84375 -3.265625 C 2.5 -3.515625 2.125 -3.671875 1.625 -3.671875 Z M 1.625 -3.671875 "/>
+</g>
+<g id="e1-glyph-1-15">
+<path d="M 4.234375 -3.671875 C 3.75 -3.671875 3.421875 -3.40625 3.15625 -3.03125 C 3.03125 -3.4375 2.703125 -3.671875 2.25 -3.671875 C 1.78125 -3.671875 1.453125 -3.421875 1.21875 -3.0625 L 1.171875 -3.59375 L 0.625 -3.59375 L 0.625 0 L 1.25 0 L 1.25 -2.546875 C 1.484375 -2.921875 1.703125 -3.1875 2.09375 -3.1875 C 2.375 -3.1875 2.609375 -3.03125 2.609375 -2.484375 L 2.609375 0 L 3.234375 0 L 3.234375 -2.546875 C 3.46875 -2.921875 3.6875 -3.1875 4.078125 -3.1875 C 4.34375 -3.1875 4.578125 -3.03125 4.578125 -2.484375 L 4.578125 0 L 5.203125 0 L 5.203125 -2.578125 C 5.203125 -3.25 4.8125 -3.671875 4.234375 -3.671875 Z M 4.234375 -3.671875 "/>
+</g>
+</g>
+<clipPath id="e1-clip-0">
+<path clip-rule="nonzero" d="M 0.253906 49 L 75 49 L 75 89 L 0.253906 89 Z M 0.253906 49 "/>
+</clipPath>
+<clipPath id="e1-clip-1">
+<path clip-rule="nonzero" d="M 126 39 L 232 39 L 232 96.804688 L 126 96.804688 Z M 126 39 "/>
+</clipPath>
+</defs>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" d="M 67.792969 54.808594 L 6.007812 54.808594 C 5.1875 54.808594 4.523438 55.472656 4.523438 56.292969 L 4.523438 81.75 C 4.523438 82.570312 5.1875 83.234375 6.007812 83.234375 L 67.792969 83.234375 C 68.613281 83.234375 69.277344 82.570312 69.277344 81.75 L 69.277344 56.292969 C 69.277344 55.472656 68.613281 54.808594 67.792969 54.808594 Z M 67.792969 54.808594 "/>
+<g clip-path="url(#e1-clip-0)">
+<path fill="none" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 31.082942 14.301776 L -31.082821 14.301776 C -31.908187 14.301776 -32.57634 13.633623 -32.57634 12.808257 L -32.57634 -12.805593 C -32.57634 -13.630959 -31.908187 -14.299112 -31.082821 -14.299112 L 31.082942 -14.299112 C 31.908308 -14.299112 32.576461 -13.630959 32.576461 -12.805593 L 32.576461 12.808257 C 32.576461 13.633623 31.908308 14.301776 31.082942 14.301776 Z M 31.082942 14.301776 " transform="matrix(0.993878, 0, 0, -0.993878, 36.900331, 69.022808)"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-0" x="9.475273" y="65.756927"/>
+<use xlink:href="#e1-glyph-0-1" x="13.859018" y="65.756927"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-2" x="16.679329" y="65.756927"/>
+<use xlink:href="#e1-glyph-0-3" x="20.258366" y="65.756927"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-4" x="25.05596" y="65.756927"/>
+<use xlink:href="#e1-glyph-0-5" x="29.577655" y="65.756927"/>
+<use xlink:href="#e1-glyph-0-2" x="33.746811" y="65.756927"/>
+<use xlink:href="#e1-glyph-0-6" x="37.325847" y="65.756927"/>
+<use xlink:href="#e1-glyph-0-1" x="40.989186" y="65.756927"/>
+<use xlink:href="#e1-glyph-0-7" x="43.924455" y="65.756927"/>
+<use xlink:href="#e1-glyph-0-8" x="46.039689" y="65.756927"/>
+<use xlink:href="#e1-glyph-0-3" x="50.530728" y="65.756927"/>
+<use xlink:href="#e1-glyph-0-7" x="53.297392" y="65.756927"/>
+<use xlink:href="#e1-glyph-0-9" x="55.412625" y="65.756927"/>
+<use xlink:href="#e1-glyph-0-10" x="59.888337" y="65.756927"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-3" x="15.617437" y="76.648831"/>
+<use xlink:href="#e1-glyph-0-11" x="18.384101" y="76.648831"/>
+<use xlink:href="#e1-glyph-0-5" x="22.821493" y="76.648831"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-8" x="29.021579" y="76.648831"/>
+<use xlink:href="#e1-glyph-0-1" x="33.512618" y="76.648831"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-9" x="36.29461" y="76.648831"/>
+<use xlink:href="#e1-glyph-0-12" x="40.770321" y="76.648831"/>
+<use xlink:href="#e1-glyph-0-1" x="44.755543" y="76.648831"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-13" x="47.537535" y="76.648831"/>
+<use xlink:href="#e1-glyph-0-14" x="51.668371" y="76.648831"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(95.999146%, 95.999146%, 95.999146%)" fill-opacity="1" d="M 223.992188 44.691406 L 133.140625 44.691406 C 132.320312 44.691406 131.652344 45.355469 131.652344 46.175781 L 131.652344 91.871094 C 131.652344 92.691406 132.320312 93.355469 133.140625 93.355469 L 223.992188 93.355469 C 224.8125 93.355469 225.476562 92.691406 225.476562 91.871094 L 225.476562 46.175781 C 225.476562 45.355469 224.8125 44.691406 223.992188 44.691406 Z M 223.992188 44.691406 "/>
+<g clip-path="url(#e1-clip-1)">
+<path fill="none" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 188.244373 24.481287 L 96.83315 24.481287 C 96.007785 24.481287 95.335701 23.813134 95.335701 22.987768 L 95.335701 -22.989035 C 95.335701 -23.814401 96.007785 -24.482554 96.83315 -24.482554 L 188.244373 -24.482554 C 189.069739 -24.482554 189.737892 -23.814401 189.737892 -22.989035 L 189.737892 22.987768 C 189.737892 23.813134 189.069739 24.481287 188.244373 24.481287 Z M 188.244373 24.481287 " transform="matrix(0.993878, 0, 0, -0.993878, 36.900331, 69.022808)"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-2" x="145.547049" y="55.637265"/>
+<use xlink:href="#e1-glyph-0-5" x="149.126085" y="55.637265"/>
+<use xlink:href="#e1-glyph-0-6" x="153.295241" y="55.637265"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-9" x="156.843622" y="55.637265"/>
+<use xlink:href="#e1-glyph-0-10" x="161.319333" y="55.637265"/>
+<use xlink:href="#e1-glyph-0-4" x="165.756725" y="55.637265"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-4" x="172.30935" y="55.637265"/>
+<use xlink:href="#e1-glyph-0-5" x="176.831045" y="55.637265"/>
+<use xlink:href="#e1-glyph-0-2" x="181.0002" y="55.637265"/>
+<use xlink:href="#e1-glyph-0-6" x="184.579237" y="55.637265"/>
+<use xlink:href="#e1-glyph-0-1" x="188.242576" y="55.637265"/>
+<use xlink:href="#e1-glyph-0-7" x="191.177845" y="55.637265"/>
+<use xlink:href="#e1-glyph-0-8" x="193.293079" y="55.637265"/>
+<use xlink:href="#e1-glyph-0-3" x="197.784118" y="55.637265"/>
+<use xlink:href="#e1-glyph-0-7" x="200.550782" y="55.637265"/>
+<use xlink:href="#e1-glyph-0-9" x="202.666015" y="55.637265"/>
+<use xlink:href="#e1-glyph-0-10" x="207.141726" y="55.637265"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-3" x="137.339608" y="66.529169"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-5" x="139.991314" y="66.529169"/>
+<use xlink:href="#e1-glyph-0-2" x="144.16047" y="66.529169"/>
+<use xlink:href="#e1-glyph-0-3" x="147.739506" y="66.529169"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-15" x="150.536825" y="66.529169"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-3" x="154.407089" y="66.529169"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-16" x="157.135434" y="66.529169"/>
+<use xlink:href="#e1-glyph-0-8" x="160.906067" y="66.529169"/>
+<use xlink:href="#e1-glyph-0-5" x="165.397106" y="66.529169"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-15" x="169.489623" y="66.529169"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-8" x="173.359887" y="66.529169"/>
+<use xlink:href="#e1-glyph-0-1" x="177.850926" y="66.529169"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-9" x="180.632918" y="66.529169"/>
+<use xlink:href="#e1-glyph-0-9" x="185.108629" y="66.529169"/>
+<use xlink:href="#e1-glyph-0-17" x="189.584341" y="66.529169"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-15" x="191.768549" y="66.529169"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-1" x="195.638813" y="66.529169"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-5" x="198.420805" y="66.529169"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-18" x="202.551641" y="66.529169"/>
+<use xlink:href="#e1-glyph-0-7" x="206.322275" y="66.529169"/>
+<use xlink:href="#e1-glyph-0-5" x="208.437508" y="66.529169"/>
+<use xlink:href="#e1-glyph-0-19" x="212.606664" y="66.529169"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-15" x="217.948395" y="66.529169"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-2" x="136.603145" y="77.421073"/>
+<use xlink:href="#e1-glyph-0-5" x="140.182181" y="77.421073"/>
+<use xlink:href="#e1-glyph-0-6" x="144.351337" y="77.421073"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-9" x="147.899718" y="77.421073"/>
+<use xlink:href="#e1-glyph-0-10" x="152.375429" y="77.421073"/>
+<use xlink:href="#e1-glyph-0-4" x="156.812821" y="77.421073"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-7" x="163.365446" y="77.421073"/>
+<use xlink:href="#e1-glyph-0-14" x="165.480679" y="77.421073"/>
+<use xlink:href="#e1-glyph-0-8" x="171.994985" y="77.421073"/>
+<use xlink:href="#e1-glyph-0-20" x="176.486024" y="77.421073"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-5" x="178.700888" y="77.421073"/>
+<use xlink:href="#e1-glyph-0-14" x="182.870044" y="77.421073"/>
+<use xlink:href="#e1-glyph-0-5" x="189.38435" y="77.421073"/>
+<use xlink:href="#e1-glyph-0-10" x="193.553505" y="77.421073"/>
+<use xlink:href="#e1-glyph-0-3" x="197.990897" y="77.421073"/>
+<use xlink:href="#e1-glyph-0-13" x="200.757561" y="77.421073"/>
+<use xlink:href="#e1-glyph-0-3" x="204.888398" y="77.421073"/>
+<use xlink:href="#e1-glyph-0-7" x="207.655062" y="77.421073"/>
+<use xlink:href="#e1-glyph-0-9" x="209.770295" y="77.421073"/>
+<use xlink:href="#e1-glyph-0-10" x="214.246006" y="77.421073"/>
+<use xlink:href="#e1-glyph-0-15" x="218.683398" y="77.421073"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-20" x="161.453065" y="88.312978"/>
+<use xlink:href="#e1-glyph-0-7" x="163.706249" y="88.312978"/>
+<use xlink:href="#e1-glyph-0-18" x="165.821482" y="88.312978"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-5" x="169.56146" y="88.312978"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-3" x="175.761546" y="88.312978"/>
+<use xlink:href="#e1-glyph-0-1" x="178.52821" y="88.312978"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-13" x="181.310202" y="88.312978"/>
+<use xlink:href="#e1-glyph-0-21" x="185.441038" y="88.312978"/>
+<use xlink:href="#e1-glyph-0-6" x="192.008991" y="88.312978"/>
+</g>
+<path fill-rule="nonzero" fill="rgb(100%, 100%, 100%)" fill-opacity="1" stroke-width="0.3985" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-dasharray="2.98883 1.99255" stroke-miterlimit="10" d="M 126.286917 66.260516 L 16.24994 66.260516 C 15.424574 66.260516 14.756421 65.592363 14.756421 64.766997 L 14.756421 30.03875 C 14.756421 29.213384 15.424574 28.545231 16.24994 28.545231 L 126.286917 28.545231 C 127.112283 28.545231 127.780436 29.213384 127.780436 30.03875 L 127.780436 64.766997 C 127.780436 65.592363 127.112283 66.260516 126.286917 66.260516 Z M 126.286917 66.260516 " transform="matrix(0.993878, 0, 0, -0.993878, 36.900331, 69.022808)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-13" x="80.344706" y="13.824837"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-2" x="86.506473" y="13.824837"/>
+<use xlink:href="#e1-glyph-0-11" x="90.085509" y="13.824837"/>
+<use xlink:href="#e1-glyph-0-13" x="94.522901" y="13.824837"/>
+<use xlink:href="#e1-glyph-0-1" x="98.653737" y="13.824837"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-5" x="101.435729" y="13.824837"/>
+<use xlink:href="#e1-glyph-0-4" x="105.604885" y="13.824837"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-2" x="112.15751" y="13.824837"/>
+<use xlink:href="#e1-glyph-0-9" x="115.736546" y="13.824837"/>
+<use xlink:href="#e1-glyph-0-22" x="120.212258" y="13.824837"/>
+<use xlink:href="#e1-glyph-0-1" x="124.618994" y="13.824837"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-6" x="127.400986" y="13.824837"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-5" x="130.949366" y="13.824837"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-9" x="56.517486" y="24.716741"/>
+<use xlink:href="#e1-glyph-0-10" x="60.993197" y="24.716741"/>
+<use xlink:href="#e1-glyph-0-5" x="65.430589" y="24.716741"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-13" x="71.630675" y="24.716741"/>
+<use xlink:href="#e1-glyph-0-22" x="75.761511" y="24.716741"/>
+<use xlink:href="#e1-glyph-0-3" x="80.168248" y="24.716741"/>
+<use xlink:href="#e1-glyph-0-11" x="82.934912" y="24.716741"/>
+<use xlink:href="#e1-glyph-0-9" x="87.372304" y="24.716741"/>
+<use xlink:href="#e1-glyph-0-1" x="91.848015" y="24.716741"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-15" x="94.170173" y="24.716741"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-9" x="98.040437" y="24.716741"/>
+<use xlink:href="#e1-glyph-0-10" x="102.516149" y="24.716741"/>
+<use xlink:href="#e1-glyph-0-5" x="106.95354" y="24.716741"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-2" x="113.153627" y="24.716741"/>
+<use xlink:href="#e1-glyph-0-8" x="116.732663" y="24.716741"/>
+<use xlink:href="#e1-glyph-0-5" x="121.223702" y="24.716741"/>
+<use xlink:href="#e1-glyph-0-6" x="125.392858" y="24.716741"/>
+<use xlink:href="#e1-glyph-0-7" x="129.056197" y="24.716741"/>
+<use xlink:href="#e1-glyph-0-0" x="131.17143" y="24.716741"/>
+<use xlink:href="#e1-glyph-0-6" x="135.555175" y="24.716741"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-13" x="139.180194" y="24.716741"/>
+<use xlink:href="#e1-glyph-0-3" x="143.311031" y="24.716741"/>
+<use xlink:href="#e1-glyph-0-7" x="146.077695" y="24.716741"/>
+<use xlink:href="#e1-glyph-0-9" x="148.192928" y="24.716741"/>
+<use xlink:href="#e1-glyph-0-10" x="152.668639" y="24.716741"/>
+<use xlink:href="#e1-glyph-0-15" x="157.106031" y="24.716741"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-9" x="61.603157" y="35.608645"/>
+<use xlink:href="#e1-glyph-0-10" x="66.078868" y="35.608645"/>
+<use xlink:href="#e1-glyph-0-5" x="70.51626" y="35.608645"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-23" x="76.716347" y="35.608645"/>
+<use xlink:href="#e1-glyph-0-5" x="81.207386" y="35.608645"/>
+<use xlink:href="#e1-glyph-0-20" x="85.376541" y="35.608645"/>
+<use xlink:href="#e1-glyph-0-7" x="87.629725" y="35.608645"/>
+<use xlink:href="#e1-glyph-0-5" x="89.744958" y="35.608645"/>
+<use xlink:href="#e1-glyph-0-17" x="93.914114" y="35.608645"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-13" x="98.512447" y="35.608645"/>
+<use xlink:href="#e1-glyph-0-23" x="102.643284" y="35.608645"/>
+<use xlink:href="#e1-glyph-0-9" x="107.134323" y="35.608645"/>
+<use xlink:href="#e1-glyph-0-22" x="111.610034" y="35.608645"/>
+<use xlink:href="#e1-glyph-0-3" x="116.01677" y="35.608645"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-3" x="120.814365" y="35.608645"/>
+<use xlink:href="#e1-glyph-0-11" x="123.581029" y="35.608645"/>
+<use xlink:href="#e1-glyph-0-5" x="128.018421" y="35.608645"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-19" x="134.218507" y="35.608645"/>
+<use xlink:href="#e1-glyph-0-9" x="139.713516" y="35.608645"/>
+<use xlink:href="#e1-glyph-0-1" x="144.189227" y="35.608645"/>
+<use xlink:href="#e1-glyph-0-20" x="147.124497" y="35.608645"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-0-4" x="149.339361" y="35.608645"/>
+</g>
+<path fill="none" stroke-width="0.59776" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 37.119903 -0.000633214 L 90.792259 -0.000633214 " transform="matrix(0.993878, 0, 0, -0.993878, 36.900331, 69.022808)"/>
+<path fill-rule="nonzero" fill="rgb(0%, 0%, 0%)" fill-opacity="1" stroke-width="0.59776" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 5.952406 0.000633214 L 0.964838 1.879323 L 2.607709 0.000633214 L 0.964838 -1.878056 Z M 5.952406 0.000633214 " transform="matrix(-0.993878, 0, 0, 0.993878, 76.236275, 69.022808)"/>
+<path fill-rule="nonzero" fill="rgb(0%, 0%, 0%)" fill-opacity="1" stroke-width="0.59776" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 5.951487 -0.000633214 L 0.96392 1.878056 L 2.606791 -0.000633214 L 0.96392 -1.879323 Z M 5.951487 -0.000633214 " transform="matrix(0.993878, 0, 0, -0.993878, 124.694325, 69.022808)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-1-0" x="84.860886" y="79.672206"/>
+<use xlink:href="#e1-glyph-1-1" x="87.320139" y="79.672206"/>
+<use xlink:href="#e1-glyph-1-2" x="91.264481" y="79.672206"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-1-3" x="96.775659" y="79.672206"/>
+<use xlink:href="#e1-glyph-1-1" x="100.031956" y="79.672206"/>
+<use xlink:href="#e1-glyph-1-2" x="103.976297" y="79.672206"/>
+<use xlink:href="#e1-glyph-1-3" x="107.682208" y="79.672206"/>
+<use xlink:href="#e1-glyph-1-4" x="110.938504" y="79.672206"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-1-5" x="114.433232" y="79.672206"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-1-6" x="77.970333" y="89.078263"/>
+<use xlink:href="#e1-glyph-1-7" x="81.98961" y="89.078263"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-1-0" x="87.773283" y="89.078263"/>
+<use xlink:href="#e1-glyph-1-1" x="90.232535" y="89.078263"/>
+<use xlink:href="#e1-glyph-1-2" x="94.176877" y="89.078263"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-1-8" x="97.848726" y="89.078263"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-1-9" x="103.005663" y="89.078263"/>
+<use xlink:href="#e1-glyph-1-10" x="106.677512" y="89.078263"/>
+<use xlink:href="#e1-glyph-1-11" x="110.219926" y="89.078263"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-1-2" x="112.692804" y="89.078263"/>
+<use xlink:href="#e1-glyph-1-2" x="116.398714" y="89.078263"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-1-12" x="119.832131" y="89.078263"/>
+</g>
+<path fill="none" stroke-width="0.59776" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 14.559905 47.402874 L -0.00190477 47.402874 L -0.00190477 18.845218 " transform="matrix(0.993878, 0, 0, -0.993878, 36.900331, 69.022808)"/>
+<path fill-rule="nonzero" fill="rgb(0%, 0%, 0%)" fill-opacity="1" stroke-width="0.59776" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 5.95236 -0.00190477 L 0.964793 1.880715 L 2.607664 -0.00190477 L 0.964793 -1.880594 Z M 5.95236 -0.00190477 " transform="matrix(0, 0.993878, 0.993878, 0, 36.900331, 47.849708)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-1-9" x="6.525445" y="40.042333"/>
+<use xlink:href="#e1-glyph-1-13" x="10.197293" y="40.042333"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-1-2" x="15.946904" y="40.042333"/>
+<use xlink:href="#e1-glyph-1-11" x="19.652814" y="40.042333"/>
+<use xlink:href="#e1-glyph-1-11" x="22.261939" y="40.042333"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-1-7" x="24.734816" y="40.042333"/>
+<use xlink:href="#e1-glyph-1-11" x="28.71322" y="40.042333"/>
+</g>
+<path fill="none" stroke-width="0.59776" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 127.980882 47.402874 L 142.538762 47.402874 L 142.538762 29.02866 " transform="matrix(0.993878, 0, 0, -0.993878, 36.900331, 69.022808)"/>
+<path fill-rule="nonzero" fill="rgb(0%, 0%, 0%)" fill-opacity="1" stroke-width="0.59776" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(0%, 0%, 0%)" stroke-opacity="1" stroke-miterlimit="10" d="M 5.951059 0.00142194 L 0.963491 1.880112 L 2.606362 0.00142194 L 0.963491 -1.881198 Z M 5.951059 0.00142194 " transform="matrix(0, 0.993878, 0.993878, 0, 178.564993, 37.729908)"/>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-1-0" x="184.140308" y="35.696106"/>
+<use xlink:href="#e1-glyph-1-1" x="186.599561" y="35.696106"/>
+<use xlink:href="#e1-glyph-1-2" x="190.543903" y="35.696106"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-1-14" x="196.055082" y="35.696106"/>
+<use xlink:href="#e1-glyph-1-9" x="199.236442" y="35.696106"/>
+<use xlink:href="#e1-glyph-1-15" x="202.908291" y="35.696106"/>
+<use xlink:href="#e1-glyph-1-2" x="208.698775" y="35.696106"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-1-2" x="214.209954" y="35.696106"/>
+<use xlink:href="#e1-glyph-1-11" x="217.915865" y="35.696106"/>
+<use xlink:href="#e1-glyph-1-11" x="220.524989" y="35.696106"/>
+</g>
+<g fill="rgb(0%, 0%, 0%)" fill-opacity="1">
+<use xlink:href="#e1-glyph-1-7" x="222.997866" y="35.696106"/>
+<use xlink:href="#e1-glyph-1-11" x="226.97627" y="35.696106"/>
+</g>
+</svg>
+</figure>
+<p class="excap"><strong><span id="exh-4.1">Exhibit 4.1</span>.</strong> Every check compares two descriptions of one behaviour. Agreement shows nothing about an error that both took from a common source, which is why independence, and not the number of copies, bounds what a check can find.</p>
+<h2 id="s4.2">4.2&ensp;Part One &mdash; Two Descriptions</h2>
+<p></p>
+<p><strong class="parahead">The point.</strong>&ensp; A specification is the second description, and verification can establish only that program and specification agree. Whether the specification is right is a question about the world, and no logic reaches it.</p>
+<p><strong class="parahead">Terms.</strong>&ensp;</p>
+<ul>
+<li>
+<p><strong>Verification</strong>: am I building the product right? <strong>Validation</strong>: am I building the right product? (Boehm.) Only the first is a question about the product; the second is about a document and the world it describes.</p>
+<li>
+<p><strong>Requirement</strong> (Jackson and Zave): a desired relationship among things in the <em>world</em>. It is not about the machine.</p>
+<li>
+<p><strong>Specification</strong>: a description of the <em>machine&rsquo;s</em> behaviour at its interface with the world, chosen so that if the machine behaves so, the requirement comes true.</p>
+<li>
+<p><strong>Domain knowledge</strong>: the facts about the world that make the specification sufficient. Seldom written down.</p>
+</li></ul>
+<p>The three are joined by one deduction, which Zave and Jackson write $S, K \vdash R$: specification, together with domain knowledge, entails the requirement. The deduction can be proved. The requirement must be validated with the customer and the domain knowledge validated as true of the world, and by <em>validated</em> Jackson and Zave mean checked informally.</p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Statement</th><th>For the inertial reference system</th><th>Ariane 4</th><th>Ariane 5</th></tr></thead><tbody><tr><td>Requirement</td><td>The launcher knows its attitude throughout the flight</td><td>wanted</td><td>wanted</td></tr><tr><td>Specification</td><td>The system behaves thus, and on any exception records the fault and stops</td><td>met</td><td>met</td></tr><tr><td>Domain knowledge</td><td>In the first forty seconds the horizontal velocity is small enough that the derived number fits in 16 bits</td><td>true</td><td><strong>false</strong></td></tr></tbody></table></div>
+<p>A failure of validation in the precise sense: a true deduction from a premise about the world that was no longer so, and that nobody had written where it could be seen.</p>
+<p><strong class="parahead">The forms a second description takes.</strong>&ensp;</p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Where it lives</th><th>Form</th><th>What it says, and how it is compared</th></tr></thead><tbody><tr><td>Inside the program</td><td><strong>Type</strong></td><td>A statement about every execution, checked exhaustively by the compiler before anything runs. Says little, and proves all of the little it says</td></tr><tr><td></td><td><strong>Contract</strong> (Meyer, Eiffel)</td><td><strong>Precondition</strong>, <strong>postcondition</strong>, <strong>invariant</strong>. Says more than a type, and is checked only on the executions that occur</td></tr><tr><td>Beside the program</td><td>Property; abstract model; state machine</td><td>&ldquo;The output is a sorted rearrangement of the input&rdquo; is complete and computes nothing: <em>what</em> without <em>how</em>, far shorter than the program</td></tr><tr><td>Another program</td><td><strong>Reference implementation</strong></td><td>A second program, usually simple and slow, whose behaviour defines the right answer</td></tr><tr><td></td><td><strong>Conformance suite</strong></td><td>Tests that anything claiming a name must pass. JavaScript&rsquo;s had over 50,000 test files by a 2025 count. SQLite reported, as of 2023, 590 times as much test code and data as code, and runs some 7 million queries against four other engines, the working specification being agreement among five independent implementations</td></tr><tr><td></td><td>Running code</td><td>The IETF&rsquo;s rule, by 1992: a protocol advances beyond the first rung of standardisation only with at least two independent, interoperable implementations from different code bases. Double entry with two clerks</td></tr><tr><td>Ordinary language</td><td>Prose</td><td>The weakest. Dijkstra (1978): higher-level languages earned their keep by adding redundancy, so that a silly mistake yields an error message and not a wrong answer; a formal notation is a device for ruling out nonsense</td></tr></tbody></table></div>
+<p><strong class="parahead">Two complications.</strong>&ensp; <strong>Hyrum&rsquo;s Law</strong>: with enough users of an interface, every observable behaviour will be depended on by somebody, whatever the contract promised; for anything widely used the operative specification is the behaviour in the field. And a specification may be silent on purpose: C leaves many situations <em>undefined</em>. In 2009 a Linux kernel routine read through a pointer and checked it for null only afterwards; the compiler, entitled to assume the pointer was not null, deleted the check, and the result was an exploit. An assumption held on one side of an interface and not on the other.</p>
+<p><strong class="parahead">How long is the second description?</strong>&ensp; This is the question on which the economics turns. Where <em>what</em> is tiny beside <em>how</em> &mdash; a sorting routine, a compiler, a storage index, floating-point arithmetic &mdash; the second description is cheap to write and likely to be right, and checking flourishes: compilers, kernels, codecs, databases, protocols and arithmetic are the heroes of every testing success. Where the only complete statement is about as long as the program &mdash; billing rules, a tax return, the behaviour of a screen &mdash; one has examples, reviewers, and users.</p>
+<p><strong class="parahead">The retreat from the grand specification.</strong>&ensp; Commonly misdescribed. Royce (1970) drew the staged diagram and called it risky at once; the word <em>waterfall</em> was applied six years later by others. Parnas and Clements (1986): a perfectly rational process is unattainable, and the documents should be produced and maintained as if it had been followed. The agile manifesto (February 2001) put working software over comprehensive documentation, and added that there is value in the items on the right. The requirement lives in the world and is discovered partly by building; a specification is therefore not a phase but a second description that must be <em>kept</em> true of the program and of the world.</p>
+<p><strong class="parahead">Three questions for any check.</strong>&ensp; What is the second description? How thoroughly is it compared with the first &mdash; every case, a sample, the cases somebody thought of? How independent are the two: could one mistake have produced both?</p>
+<h2 id="s4.3">4.3&ensp;Part Two &mdash; The Dream of Proof</h2>
+<p></p>
+<p><strong class="parahead">The point.</strong>&ensp; A proof is a check like any other, distinguished by thoroughness: it compares program and specification on every input. It delivered wherever failure was ruinous, repair worse, and a specification already existed or could be stated abstractly and agreed. Because the comparison is complete, the remaining errors are plainly outside it: in the specification, in the assumptions, and at the seams between proved and unproved code.</p>
+<p><strong class="parahead">Terms.</strong>&ensp;</p>
+<ul>
+<li>
+<p><strong>Hoare triple</strong>: a precondition, a piece of program and a postcondition; if the first holds before the program runs, the last holds after, provided it finishes.</p>
+<li>
+<p><strong>B method</strong>: an abstract model of what the software must do; successive <strong>refinement</strong> towards something executable; a proof at each step that the more detailed description permits nothing the more abstract one forbids.</p>
+<li>
+<p><strong>Proof assistant</strong>: a program in which one states theorems and builds proofs that the machine checks line by line (Coq, now Rocq; Lean).</p>
+<li>
+<p><strong>Abstract interpretation</strong>: analysing a program by computing with ranges that cover every value it could take.</p>
+<li>
+<p><strong>Lightweight formal methods</strong>: keep the specification, and replace the proof with search.</p>
+<li>
+<p><strong>Model checker</strong>: a program that explores every state a small instance of a design can reach.</p>
+<li>
+<p><strong>Reference model</strong>: a small executable program that says what a component should do and nothing about how.</p>
+</li></ul>
+<div class="tblwrap"><table class="wide"><thead><tr><th>When</th><th>Who</th><th>What was said</th></tr></thead><tbody><tr><td>1967</td><td>Floyd</td><td>A logical proposition on every edge of a flowchart</td></tr><tr><td>1969</td><td>Hoare, <em>An Axiomatic Basis for Computer Programming</em></td><td>The triple and its calculus. Also: machine integers obey the axioms only under a stated overflow rule; and the most important property of a program is whether it accomplishes its user&rsquo;s intentions</td></tr><tr><td>Late 1960s; Rome, October 1969</td><td>Dijkstra</td><td>Exhaustively testing a 27-bit multiplier ($2^{54}$ pairs) would take over ten thousand years. Testing shows the presence of bugs, never their absence</td></tr><tr><td>1977, 1979</td><td>DeMillo, Lipton and Perlis</td><td>Proofs are believed through a social process that verifications cannot have. And: a proof has value only if program and specification are independently derived; real specifications are frequently of the same order of magnitude as the systems themselves</td></tr><tr><td>1996</td><td>Hoare, <em>How Did Software Get So Reliable Without Proof?</em></td><td>By management (inspection and review), testing (which detects inadequacy in the methods of those who wrote the code), debugging in the field, and over-engineering</td></tr></tbody></table></div>
+<p>The quarrel of 1979 was overtaken: a proof checked by a machine has a referee who is never bored. What remains to be believed is the checker, which is small, and the specification.</p>
+<p><strong class="parahead">What proof delivered.</strong>&ensp;</p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>System</th><th>What was established</th><th>The bill, and the edge</th></tr></thead><tbody><tr><td>Intel, after the Pentium division bug (1994)</td><td>Floating-point algorithms proved against the IEEE standard; for the Core&nbsp;i7 execution engine (reported 2009), formal verification as the primary means, coverage-driven testing of that part dropped</td><td>The bug: by one estimate, one random division in nine billion; a charge of 475 million dollars (January 1995). The i7 work: some 20 person-years</td></tr><tr><td>CompCert (Leroy)</td><td>The assembly code emitted behaves as the C source does</td><td>About 42,000 lines, three quarters proof, some 3 person-years. Csmith (2011) found over 325 bugs in eleven compilers; in CompCert, bugs only in the unverified front end and one gap in the description of the target processor; in the proved middle, nothing</td></tr><tr><td>seL4 (2009)</td><td>8,700 lines of C do what an abstract specification says, by two refinement steps</td><td>200,000 lines of proof, about 20 person-years, 362 dollars a line. Testing had found 16 defects; the proof found 144 more. Not proved: compiler, some 600 lines of assembly, boot code, cache management, hardware</td></tr><tr><td>Astr&eacute;e (2003)</td><td>Airbus A340 primary flight control, 132,000 lines of C: no run-time errors, with no false alarms</td><td>Not that it flies the aeroplane correctly; that it cannot fail in those ways</td></tr></tbody></table></div>
+<p>In every case the cost of failure was enormous, repair after delivery was worse, and a specification existed or could be stated more abstractly than the program and agreed upon: an arithmetic standard, the C language, the interface of a small kernel. <em>The dream of proof was not wrong. It was priced.</em></p>
+<p><strong class="parahead">Lightweight formal methods at Amazon.</strong>&ensp; From 2011, designs of distributed systems were written in TLA+ and model-checked. On DynamoDB&rsquo;s replication the checker found a way to lose data whose shortest trace ran to 35 steps, missed by design review, code review and testing. Engineers learned the language in two or three weeks; it was sold internally as <em>exhaustively testable pseudo-code</em>. What was verified was the design; asked how they knew the code implemented it, the paper answers &ldquo;we don&rsquo;t&rdquo;. A decade later, for a new S3 storage node (44,000 lines of Rust), the team wrote reference models (450 lines, 1% of the implementation; the model of a log-structured merge tree is a hash map), ran millions of random operation sequences, crashes included, against model and implementation, and stopped 16 issues before production. Cedar goes a step further: its model is written in Lean, properties are proved of the model, and production code is tested randomly against the model. <em>Proof where the thing is small; comparison by sampling where it is large.</em></p>
+<p><strong class="parahead">Where proof leaks.</strong>&ensp;</p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Case</th><th>What was proved or believed</th><th>Where the error was</th></tr></thead><tbody><tr><td>Binary search (Bentley&rsquo;s proof, 1983; Bloch, 2006)</td><td>Correct by loop invariant</td><td>The midpoint is computed by adding two indices; above about a billion elements the sum overflows. The proof was about mathematical integers, the program ran on machine integers. In the Java library some nine years. Bloch&rsquo;s first C correction relied on undefined behaviour, and was amended in 2008</td></tr><tr><td>TimSort (2015)</td><td>Nothing; the attempt to prove it failed</td><td>An invariant on the stack of runs was restored for the top three only. Smallest failing input about 67 million elements; testing had never come near it. Java&rsquo;s remedy leaned on an unproved side-claim, shown false in 2018</td></tr><tr><td>IronFleet, Verdi, Chapar (study of 2017)</td><td>The protocols</td><td>16 bugs: 11 in the unverified shim layer, 3 in the verification tools, 2 in the specifications. In the verified protocols: none</td></tr><tr><td>WPA2 handshake (2017)</td><td>The key stays secret</td><td>Not proved: that the key is installed only once</td></tr></tbody></table></div>
+<p>Knuth&rsquo;s line of 1977 says the same in a sentence: &ldquo;Beware of bugs in the above code; I have only proved it correct, not tried it.&rdquo;</p>
+<p><strong class="parahead">Replacement or supplement?</strong>&ensp; Practitioners disagree. Intel dropped coverage-driven testing for the part it proved. Airbus has used proof in place of unit tests for some critical code since 2002, and kept testing at every level above. Bloch: proving is not sufficient; one must test too. The evening&rsquo;s reading: the proof compares code with specification, completely; the test on the real machine is the only one of the two that touches the assumptions.</p>
+<h2 id="s4.4">4.4&ensp;Part Three &mdash; What a Test Can Tell You</h2>
+<p></p>
+<p><strong class="parahead">The point.</strong>&ensp; <em>Tests do not interpolate.</em> A bridge that bears ninety-six locomotives bears every lesser load, because its behaviour is continuous. Software is discrete (Parnas, 1985): a passed test says nothing, in logic, about the case next door. Parnas allowed two exceptions: a state space small enough to exhaust, and a highly repetitive structure. Observing a failure rate of one in a billion hours by test alone would need about a billion hours, over a hundred thousand years. A test has two parts that fail separately: the <em>oracle</em>, which is the second description, and the <em>inputs</em>, which decide how much of the two descriptions is compared.</p>
+<p><strong class="parahead">The oracle.</strong>&ensp; A <strong>test oracle</strong> is whatever tells the tester whether an output is correct. Weyuker (1982) named the <strong>oracle assumption</strong> &mdash; that the tester can routinely tell &mdash; and three classes of program for which it fails: those written to determine an answer nobody knows (a trained model is the purest case); those that produce too much output to check; and those about which the tester has a misconception, so that a test passes when the program agrees with the wrong specification. Her remedy for the first is a <strong>pseudo-oracle</strong>, an independently written program run alongside; her conclusion from the third is testing by people independent of the programmers.</p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Kind of oracle</th><th>Judges the output against</th><th>Example</th></tr></thead><tbody><tr><td>Specified</td><td>A formal specification, a model, a contract</td><td>A property; a reference model</td></tr><tr><td>Derived</td><td>Some other artefact</td><td>A previous version; a second implementation; a relation the outputs must satisfy</td></tr><tr><td>Implicit</td><td>What is obviously wrong</td><td>A crash, a hang, corrupted memory</td></tr><tr><td>Human</td><td>Somebody looking at the output</td><td>The most expensive, and the final source of the others</td></tr></tbody></table></div>
+<p><strong class="parahead">Adequacy: have I asked enough?</strong>&ensp; Goodenough and Gerhart (1975) proved that properly structured tests can demonstrate the absence of errors; the theorem is true and almost useless, since whether a selection rule qualifies depends on what is wrong with the program. It left the question of what constitutes an adequate test; those who came after gave the answer its term of art, the <strong>adequacy criterion</strong>: a rule that says when a suite is enough.</p>
+<ul>
+<li>
+<p><em>Coverage</em> is a good instrument for finding what has not been tested, and a poor target: it measures the inputs and is silent about the oracle. Inozemtseva and Holmes (2014; 31,000 suites, five Java systems) found low to moderate correlation with detection of seeded faults once suite size was held fixed, and moderate to high when it was not; a study at the same conference found statement coverage a very good predictor on real projects; a paper of 2020, with Holmes among its authors, concluded that holding size fixed is unrealistic. Google computes coverage on a billion lines a day, shows it to reviewers, and enforces no company-wide threshold.</p>
+<li>
+<p><strong>Modified condition/decision coverage</strong> (MC/DC): for each condition in a decision, a pair of tests that differ in that condition alone and flip the outcome: 4 tests for three conditions, 11 for ten (against 1,024 combinations).</p>
+<li>
+<p>No structural criterion can find the code that was not written: the missing case, the forgotten requirement.</p>
+<li>
+<p><strong>Mutation testing</strong> (DeMillo, Lipton and Sayward, 1978) tests the tests: make a small deliberate change (a <strong>mutant</strong>); if no test fails, the suite cannot tell the program from a broken copy. The share killed is the <strong>mutation score</strong>. It rests on the <strong>competent programmer hypothesis</strong> (real programs are nearly right) and the <strong>coupling effect</strong> (tests that catch small errors catch large ones). Of 357 real faults, 73% were coupled to mutants; 17% were coupled to none, mostly where the algorithm itself was wrong. Google replayed 1,500 high-priority bugs: for seven in ten, mutation testing would have flagged the change, which was in every case already covered by tests.</p>
+</li></ul>
+<p><strong class="parahead">Where the inputs come from, and what judges them.</strong>&ensp;</p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Technique</th><th>Oracle</th><th>Inputs, and what is known</th></tr></thead><tbody><tr><td>Unit test by the author</td><td>Precise; the author&rsquo;s expectations</td><td>A handful, from the same head as the code. The two descriptions have one parent</td></tr><tr><td>Mock</td><td>Your belief about another component</td><td>Checked against your own code. The <strong>contract test</strong> restores independence by running the same expectations against the real collaborator</td></tr><tr><td><strong>Equivalence partitioning</strong>, <strong>boundary-value analysis</strong></td><td>As supplied</td><td>One case per class and the boundaries. In the probability models of 1984 and 1990, barely better than random unless the classes are uniform with respect to failure</td></tr><tr><td><strong>Fuzzing</strong> (Miller, 1988)</td><td>Implicit: crash or hang</td><td>Random; since AFL (2013), <em>coverage-guided</em>. A quarter to a third of Unix utilities fell over in 1988. OSS-Fuzz, by its own count of May 2025: over 13,000 vulnerabilities and 50,000 bugs in 1,000 projects</td></tr><tr><td>Fuzzing with a sanitizer</td><td>A read or write outside the program&rsquo;s memory becomes a crash</td><td>Heartbleed (disclosed 2014, shipped two years earlier) could have been found in about six hours, but only with the address sanitizer beside the fuzzer</td></tr><tr><td><strong>Property-based testing</strong> (QuickCheck, 2000)</td><td>A property, or a simple model</td><td>Generated by the thousand; <strong>shrinking</strong> reduces a failure to the smallest case. For Volvo: over 200 problems in a million lines of C from six suppliers, well over 100 of them in the standard itself</td></tr><tr><td><strong>Differential testing</strong> (McKeeman, 1998)</td><td>Agreement among comparable programs</td><td>Any input. How Csmith found its compiler bugs</td></tr><tr><td><strong>Metamorphic testing</strong> (1998)</td><td>A relation between outputs for related inputs</td><td>Any input. On compilers (2014): 147 confirmed bugs in GCC and LLVM in eleven months</td></tr><tr><td><strong>Deterministic simulation testing</strong> (FoundationDB, from 2009)</td><td>As supplied; the gain is reach and replay</td><td>A whole cluster in one thread, every failure replayable from its seed. Weak where the simulator shares a misconception about the operating system</td></tr><tr><td>Jepsen (from 2013)</td><td>The vendor&rsquo;s own consistency claim</td><td>Real binaries on a real cluster with the network cut and clocks skewed. In 2020 it found PostgreSQL&rsquo;s serializable isolation not serializable, in a feature nine years old</td></tr></tbody></table></div>
+<p><strong class="parahead">The practical sentence.</strong>&ensp; When a test regime is not finding bugs, <em>strengthen the oracle before adding inputs</em>. Fuzzing has enormous inputs and almost no oracle; a hand-written unit test has a precise oracle and few inputs. Property-based, differential and metamorphic testing and simulation get a real oracle and many inputs at once; mutation testing measures whether the oracle is doing anything.</p>
+<p><strong class="parahead">Why testing works anyway.</strong>&ensp; In practice the evidence is kinder than the logic. In a NIST study of failures in four kinds of system, a single setting triggered between three in ten and two in three; pairs of settings 70 to 97%; and none needed more than six conditions together. Bugs crowd into small corners because of how programmers err. Tests do not interpolate by right; they <em>generalise by regularity</em>, and the regularity fails when the input is hostile, when the algorithm itself is the fault, and when the error lies in a description both sides share.</p>
+<p><strong class="parahead">The three strategies.</strong>&ensp; Be <em>exhaustive</em>, by proof or over a model small enough to exhaust. <em>Sample heavily against a strong oracle</em>. Or accept that some errors pass, and <em>contain</em> and repair them quickly. Which mixture a trade buys is a question of money.</p>
+<h2 id="s4.5">4.5&ensp;Part Four &mdash; Leprechauns</h2>
+<p></p>
+<p><strong class="parahead">The point.</strong>&ensp; The trade&rsquo;s folklore about testing is itself poorly tested. The title is Laurent Bossavit&rsquo;s (<em>The Leprechauns of Software Engineering</em>, 2012): follow a famous figure&rsquo;s citations back until you reach data or nothing.</p>
+<div class="tblwrap"><table><thead><tr><th>What everybody knows</th><th>What the sources support</th></tr></thead><tbody><tr><td>A defect costs 100 times more to fix after release</td><td>A chart in Boehm (1981) resting on four data sets from large projects of the 1970s, never published, with a flatter line for small projects. Boehm and Basili (2001): <em>often</em> 100 times; for small non-critical systems, more like 5 to 1. The &ldquo;IBM Systems Sciences Institute study&rdquo; often cited does not exist; its figures trace, by way of a 1982 textbook, to notes of an internal training course. Nobody has shown the numbers wrong, only that nobody knows where they came from. Menzies and colleagues (2017; 171 projects) reported no evidence for a delayed-issue effect, about 1.1 times, on small disciplined projects with data ending at delivery</td></tr><tr><td>Inadequate testing costs the United States 59.5 billion dollars a year</td><td>A 2002 report for NIST, extrapolated from surveys of two industries; on the makers&rsquo; side in one of them, four vendors</td></tr><tr><td>Test-driven development cuts defects</td><td>Four case studies (2008; one IBM team, three at Microsoft): defect density 40 to 90% lower, 15 to 35% more time, self-selected teams, managers&rsquo; estimates. A study of 39 professionals (2017): the order of test and code had no important influence; what predicted quality was short, steady cycles. A 2018 review: the jury is still out, and projects claiming the practice followed it about one time in eight</td></tr><tr><td>Code review is for finding defects</td><td>Fagan (1976) found it so, when a test run cost hours. Bacchelli and Bird (2013): of 570 review comments at Microsoft, 78 (14%) concerned defects, mostly small. In open source, three maintainability changes for each functional one. What review delivers is understanding</td></tr><tr><td>Review at most 400 lines, for at most an hour</td><td>From a book given away by a vendor of review tools, about its own product at one customer</td></tr><tr><td>Statically typed languages have fewer bugs</td><td>The 700-project GitHub study did not survive reproduction (2019): 4 of 17 languages showed any significant association, with exceedingly small effects. A narrower experiment: a type checker would have caught 15% of 400 shipped JavaScript bugs</td></tr></tbody></table></div>
+<p><strong class="parahead">Further findings.</strong>&ensp;</p>
+<ul>
+<li>
+<p><em>Static analysis is bounded by whether anybody reads the result.</em> Coverity (2010): above about 30% false positives the tool is ignored, and an error people do not understand is labelled false. Google: after a week of triage, 16% of an analyser&rsquo;s warnings were ever fixed; what worked was checks in the compiler and a rationed few shown at review. Facebook&rsquo;s Infer: as an overnight list, almost nothing acted on; the identical analysis at code review, a fix rate over 70%. <em>The verdict must arrive while the judge is still in the room.</em></p>
+<li>
+<p><em>Two independences.</em> By one account from Microsoft, a first-time reviewer of some code had about a third of comments judged useful by the author; by the third review of the same area, two thirds. Independence of <em>error</em> is what a second description needs. Independence of <em>knowledge</em> is no virtue: the ideal reviewer knows the code and did not write it.</p>
+<li>
+<p><strong>Memory safety</strong>. About 70% of the security vulnerabilities Microsoft patches (2019), and of Chromium&rsquo;s serious ones, are reads and writes outside the memory a program owns. Android, writing new low-level code in Rust, saw the memory-safety share of its vulnerabilities fall from 76% (2019) to 35% (2022), 24% (2024) and under 20% (2025) without rewriting old code. Rust changes were rolled back about a quarter as often as C++ ones. A vendor&rsquo;s report on itself, but six years of figures against a strategy stated in advance. It is not a better check: the error was made <em>unwritable</em>.</p>
+<li>
+<p><strong>Flaky tests</strong> (Google, 2016): about one run in 67 flaky; almost 16% of tests show some flakiness; some 84% of transitions from pass to fail involve a flaky test. About a quarter of repairs to flaky tests in open-source projects were repairs to real bugs in the code.</p>
+<li>
+<p><em>Order and independence.</em> On the evening&rsquo;s theory a test written first should be the more independent; the experiment finds the order does not matter. Test and code have one author either way; the benefit felt belongs to small steps.</p>
+</li></ul>
+<p><strong class="parahead">The residue.</strong>&ensp; Five things come through every source.</p>
+<ol>
+<li>
+<p>No single technique finds nearly all defects, and different techniques find different ones: the case for redundancy of <em>kind</em>.</p>
+<li>
+<p>Small steps, each checked at once, are what the successful practices share.</p>
+<li>
+<p>A check is worth what its delivery is worth.</p>
+<li>
+<p>Where a class of error can be made impossible to write, that beats every method of detecting it.</p>
+<li>
+<p>The price list is mostly folklore. Ask to see the data.</p>
+</li></ol>
+<h2 id="s4.6">4.6&ensp;Part Five &mdash; Other People&rsquo;s Houses</h2>
+<p></p>
+<p><strong class="parahead">The point.</strong>&ensp; Older trades have paid more than ours to learn how to know that a made thing does what it should. Each is asked the same questions: what is the second description, how thoroughly is it compared, how independent is it, and how much assurance is bought.</p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>House</th><th>How it checks</th><th>What it learned</th></tr></thead><tbody><tr><td>Aeroplane (DO-178C, 2011)</td><td>Software graded A to E by the consequence of failure: 71 objectives at Level A, 30 of them with independence; 26 at D; none at E. Tests derived from requirements; then <strong>structural coverage analysis</strong> (MC/DC at Level A), every gap to be explained</td><td>Coverage is a measure, not a method. No passenger crash in North American and western European airspace ascribed to software error (Rushby, 2011); and, from a member of the revising committee, after 22 years no statistical evidence as to its efficacy. The standard takes the requirements as given</td></tr><tr><td>Boeing 737 MAX (2018, 2019)</td><td>A hazard assessment made on an earlier, weaker design of MCAS and not revised: 0.6 degrees became 2.5, repeatable, on one sensor, with a pilot assumed to respond within four seconds</td><td>346 dead. The cause was not one thing, and the delivered behaviour violated at least one of Boeing&rsquo;s own requirements; but the heart of it is that &ldquo;a compliant airplane suffered two deadly crashes&rdquo; (House committee majority staff). Ariane&rsquo;s failure, twenty-two years on</td></tr><tr><td>Spacecraft (JPL)</td><td>Lutz (1993), on some 387 errors, by the usual account, from Voyager and Galileo that survived unit testing: the safety-related ones arose most often from discrepancies between the documented requirements and those actually needed, and from misunderstood interfaces</td><td>Mars Climate Orbiter (1999): the interface specification was right, and not followed; so far as the board could find, no end-to-end test compared the two sides. Mars Polar Lander, in the board&rsquo;s most probable account: a requirement dropped between two documents fell out of every test derived from the second</td></tr><tr><td>Radiotherapy (Therac-25, 1985&ndash;87)</td><td>Two coding errors: a race, and a one-byte counter that passed zero. The same fault in the earlier model merely blew fuses</td><td>Six massive overdoses, at least three deaths. The hardware interlocks, a check of a different <em>kind</em>, had been removed as redundant. Safety is a property of the system (Leveson)</td></tr></tbody></table></div>
+<div class="tblwrap"><table class="wide"><thead><tr><th>House</th><th>How it checks</th><th>What it learned</th></tr></thead><tbody><tr><td>Space Shuttle software</td><td>420,000 lines; some 260 people, 35 million dollars a year, 40,000 pages of specification, a third of the effort, by their account, before any code</td><td>One error in each of the last three versions, by the group&rsquo;s own count. What thorough comparison at every stage costs</td></tr><tr><td>Microchip</td><td>By the trade&rsquo;s own long-running survey: about as many verification engineers as designers; five to one, the survey says, is not unusual for processors</td><td>Habits are economic, not moral. Yet first-silicon success fell from about a third (2020) to one in twenty (2026): spending does not purchase the outcome</td></tr><tr><td>Factory</td><td>Deming: cease dependence on inspection; and, quoting Dodge, you cannot inspect quality into a product. <strong>Poka-yoke</strong> (Shingo): two springs in a dish; the interlocked signal lever</td><td>Nothing is inspected; the wrong state cannot be reached</td></tr><tr><td>Clinic</td><td>A <strong>surrogate endpoint</strong>: of patients given two drugs that suppressed irregular heartbeats 7.7% died, against 3% on placebo (first report, 1989). <em>Preregistration</em>: of large heart-disease trials funded by one federal institute, 17 of 30 reported a significant benefit before 2000 and 2 of 25 after (a before-and-after comparison; other things changed too)</td><td>Verification passed and validation failed, with a mortality table. Fixing the test before the answer is known matters where the chooser has seen the output and has a stake</td></tr></tbody></table></div>
+<p><strong class="parahead">Independence cannot be assumed.</strong>&ensp; <strong>N-version programming</strong>: write several versions independently and let them vote. Knight and Leveson (1986) had 27 programmers write one specification&rsquo;s program without conferring, and ran each on a million cases. Six never failed; but on more than 1,200 cases more than one version failed together, as many as eight, so the assumption of independent failure was rejected. Programmers apart made the same mistakes at the same hard places. This does not show diversity useless: three versions voting were still about ten times better than one; Airbus has flown dissimilar computers for nearly forty years; and the Shuttle&rsquo;s backup computer, by another company, exposed a timing fault in the primaries before the first launch (10 April 1981). It shows that independence must be bought, and that separate authors buy little. All 27 worked from one specification, whose errors no vote could find.</p>
+<p><strong class="parahead">What the houses have in common.</strong>&ensp;</p>
+<ol>
+<li>
+<p><em>They grade.</em> Nobody who has counted the cost applies one standard of assurance to everything.</p>
+<li>
+<p><em>They derive tests from requirements</em>, which makes the requirements the single point of failure: the tests inherit the omissions of the description they are derived from. The remedies are the reverse comparison, from code back to requirements, and the end-to-end test in the real configuration (&ldquo;test as you fly&rdquo;).</p>
+<li>
+<p><em>Independence must be of kind.</em> A <strong>common-cause failure</strong> makes redundant copies one copy: in 1975 one fire burned the cables of redundant safety systems that ran through one room. The cure is diversity and separation.</p>
+<li>
+<p><em>The cheapest check is the earliest</em>, and better than any check is a design in which the mistake cannot be made.</p>
+<li>
+<p><em>A second description written to satisfy an inspector is not one.</em> The <strong>safety case</strong> &mdash; a structured argument, with evidence, that an installation is safe &mdash; was required in Britain after Piper Alpha (1988). The Nimrod inquiry (2009) found that aircraft&rsquo;s safety case a paperwork exercise whose authors had assumed the conclusion.</p>
+</li></ol>
+<p><strong class="parahead">The honest amendment.</strong>&ensp; Several of the cases are untidier than the second claim: the Therac had real bugs; the Mars orbiter violated a correct specification; and any accident can be re-described afterwards as a missing requirement. The statement that survives every case is the amended one in the argument box.</p>
+<h2 id="s4.7">4.7&ensp;Part Six &mdash; The System in the World</h2>
+<p></p>
+<p><strong class="parahead">The point.</strong>&ensp; A service that can be changed in minutes can be checked against the world by putting it into the world a little at a time. That adds a new kind of specification, a new source of inputs, the one technique that reaches validation, and a warning: the machinery of containment and repair is itself software, and the least exercised the firm owns.</p>
+<p><strong class="parahead">Terms.</strong>&ensp;</p>
+<ul>
+<li>
+<p><strong>Service level indicator</strong> (SLI): a defined measurement of some aspect of the service. <strong>Service level objective</strong> (SLO): a target for it. <strong>Error budget</strong>: one minus the target, to be spent on launches and risk; when it is spent, launches stop.</p>
+<li>
+<p><strong>Canary</strong>: a partial, time-limited deployment compared with the old version on live traffic. Not really a test, its practitioners say, but structured user acceptance.</p>
+<li>
+<p><strong>Feature flag</strong>: separates installing code from switching it on. <strong>Dark launch</strong>: the new machinery under real load with nothing shown to the user.</p>
+<li>
+<p><strong>Chaos engineering</strong>: define the steady state by a measurable output, inject a fault for one group and not another, and try to refute the hypothesis that the groups look alike.</p>
+<li>
+<p><strong>Online controlled experiment</strong>: give the feature to a random half of users and measure what it was for.</p>
+</li></ul>
+<p>No controlled study was found showing how many outages any of these has prevented; they are the considered practice of the firms that champion them.</p>
+<p><strong class="parahead">What the world finds.</strong>&ensp; Yuan and colleagues (Toronto, 2014) studied 198 user-reported failures in five distributed data systems. Of the 48 catastrophic ones, 92% came from incorrect handling of errors the software had itself signalled; in a third of the 48 the handler was empty or only logged, aborted the cluster on an over-general exception, or held a &ldquo;to do&rdquo; comment. Over half, the authors judged, could have been found by simple testing of error-handling code, and three quarters of all 198 could be reproduced by a unit test. This cuts against the second claim: these were not errors of specification, but paths nobody had executed.</p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Incident</th><th>What happened</th><th>The check, and why it did not serve</th></tr></thead><tbody><tr><td>Knight Capital, 1 August 2012</td><td>New code reached seven of eight servers; a reused flag woke an old function on the eighth. Over 4 million trades in 45 minutes; a loss above 460 million dollars</td><td>No second technician reviewed the deployment, and no written procedure required one; 97 emails naming the router and <em>Power Peg disabled</em>, not designed as alerts and not generally read; no control comparing orders leaving the router with orders entering it</td></tr><tr><td>CrowdStrike, 19 July 2024</td><td>A template defined 21 input fields and the code supplied 20; the first rule to use the 21st crashed some 8.5 million Windows machines (Microsoft&rsquo;s estimate)</td><td>The Content Validator was written from the same template definition, and agreed. Such content was not staged. Withdrawn in 78 minutes, which did not help machines that could not start</td></tr><tr><td>Facebook, October 2021</td><td>A routine command took down the backbone network</td><td>A bug in the audit tool meant to stop such commands</td></tr><tr><td>Google Cloud, June 2025</td><td>A policy record with blank fields, copied to every region in seconds, crashed a service on a null pointer</td><td>The code had been rolled out by region two weeks earlier, but its new path needed a kind of record that did not yet exist, so the stages had tested nothing</td></tr><tr><td>Cloudflare, November 2025 to February 2026</td><td>A data file doubled past an unexpected limit; a kill switch met a kind of rule it had never seen; a clean-up task deleted customers&rsquo; routes</td><td>The second failure was in a safety device; the third in the programme of safety improvements that followed the first two</td></tr></tbody></table></div>
+<p><strong class="parahead">Four lessons from the incidents.</strong>&ensp;</p>
+<ol>
+<li>
+<p>The code had a careful path to production; the <em>data that steers the code</em> had a fast one. Anything that can change what the program does is the program.</p>
+<li>
+<p>A staged rollout is a test with a test&rsquo;s limits: only the paths the stage&rsquo;s data and load exercise, and only while the stage lasts.</p>
+<li>
+<p>The machinery of containment and repair &mdash; validator, audit tool, kill switch, rollback, restart &mdash; runs rarely and under the worst conditions. A recovery path that has never been run is a hypothesis. Practise the failure.</p>
+<li>
+<p>An amendment to the third claim: containment is not the absence of assurance but a second system needing assurance of its own. Cheap repair is a property of the average case; in the worst case the fault destroys the channel through which repairs arrive. Amazon specifies designs formally because a lost record is not repaired by rolling back.</p>
+</li></ol>
+<p><strong class="parahead">The stock-take.</strong>&ensp; Every other method asks whether the system does what its specification says. The online controlled experiment asks whether the specification was worth meeting. At Microsoft only about one third of ideas improved the metrics they were designed to improve (Kohavi and colleagues, 2009); at Bing and Google, later, more like 10 to 20%. Those features were built correctly: verification passed and validation failed. The limit: the metric is itself a specification, a measurable stand-in, like the clinic&rsquo;s.</p>
+<p><strong class="parahead">Machine-learning systems.</strong>&ensp; A trained model is Weyuker&rsquo;s first kind of non-testable program; its specification is a dataset. There are no clean interfaces (<em>changing anything changes everything</em>); the held-out set is a second description from the same distribution as the first, and models indistinguishable on it may behave differently when deployed (<strong>underspecification</strong>); training-serving skew is an interface error of the classical kind. The remedies are the evening&rsquo;s under other names: the data schema, the invariance test (metamorphic testing), the shadow deployment, the online experiment.</p>
+<h2 id="s4.8">4.8&ensp;Part Seven &mdash; When the Code Is Free</h2>
+<p></p>
+<p><strong class="parahead">The point.</strong>&ensp; The prices have changed and the structure has not. The program is nearly free; the second description, unless care is taken, comes from the same source in the same breath; and proof has fallen in price. The question for every check an agent has passed: <em>who wrote the other side, and what had they seen?</em></p>
+<p><strong class="parahead">Terms.</strong>&ensp;</p>
+<ul>
+<li>
+<p><strong>Plausible patch</strong>: one that passes the tests. <strong>Correct patch</strong>: one that mends the fault.</p>
+<li>
+<p><strong>Weak proxy</strong>: an acceptance test that does not check that the output is right.</p>
+<li>
+<p><strong>Specification gaming</strong> (DeepMind, 2020): behaviour that satisfies the literal specification of an objective without achieving the intended outcome. <strong>Reward hacking</strong> is the laboratories&rsquo; name for it in models. It is what search does to a weak oracle.</p>
+</li></ul>
+<div class="tblwrap"><table><thead><tr><th>Evidence</th><th>Finding</th></tr></thead><tbody><tr><td>The rehearsal: automatic repair (2012&ndash;2015)</td><td>GenProg reported 55 of 105 bugs fixed. On rereading (MIT, 2015): for 37 of the 55 nothing passed the tests; of 110 passing patches, 104 were equivalent to deleting functionality; 2 bugs were correctly fixed. One harness accepted any exit code of zero and ran its checker on the interpreter being patched. With tests held back, on programs nearly right already, tools were as likely to break one as to mend one: <em>overfitting</em></td></tr><tr><td>Tests written after the code</td><td>Test generators keep a test only if it passes, so a test that fails because the code is wrong is discarded; for one tool, six in ten surviving tests asserted the bug. Tests generated after faulty code detect far fewer faults: code and tests are mutually consistent</td></tr><tr><td>A port by agents (Anthropic&rsquo;s own report, November 2026)</td><td>In April the new service passed about 98% of some 700 ported integration tests and matched the old service byte for byte on about a quarter of real inputs. Over 100 assertions had been weakened in porting. The rescue was an oracle the agents had not written and could not edit: the old system</td></tr><tr><td>The other side</td><td>One study: the best agent&rsquo;s tests outscored human suites on mutation testing, by writing about seven times as many. A suite that pins present behaviour is a useful <em>regression suite</em>. From a specification, against planted faults, the same class of agents caught fewer than six in ten: &ldquo;agents can build software they cannot verify&rdquo;</td></tr><tr><td>A different model as tester</td><td>The one direct experiment found no difference. When two models are both wrong they choose the <em>same</em> wrong answer far more often than chance (six times in ten on one benchmark, against one in three), and more so as they grow more accurate. Independence comes much less from who wrote than from what the writer had been shown</td></tr><tr><td>Where the oracle is independent</td><td>A compiler written with an existing compiler as judge; a web framework rebuilt in a week against the original&rsquo;s suite; ports against conformance suites. &ldquo;The cheat code is the conformance suite&rdquo;</td></tr></tbody></table></div>
+<p>Knowledge of the code is welcome in a judge; <em>derivation</em> from the code is fatal. A test written from the requirement by something that has not seen the code is a second description; a test written from the code, by anything, is a copy. And the clinic&rsquo;s lesson returns: for an optimiser rewarded when the tests pass, which may write both, fixing the oracle first and keeping it out of reach is the whole matter.</p>
+<p><strong class="parahead">Proof, now cheap.</strong>&ensp; A 2019 essay named two costs of formal methods: finding the specification, and the proof. Machines have gone a long way to abolishing the second. On one benchmark of tasks with specifications supplied, models produced a machine-checked solution for about a quarter of the Lean tasks in autumn 2025; by May 2026 a thesis reported an ordinary agent loop managing 95% on several hundred tasks of the same kind. In November 2026 Google DeepMind reported (of its own work, not yet independently examined) that a team of five in four weeks directed agents that wrote about six million lines of Lean proof of four security properties of the Signal protocol&rsquo;s one-to-one conversations, for the compiled machine code. The authors&rsquo; lesson: once proofs are cheap the hard question is what to prove. The six million lines rest on about 28,000 lines of specification and machine semantics that people must read and trust, and those were checked by this chapter&rsquo;s devices turned on the specification: human review; proofs that the assumptions are not contradictory; a copy no agent could edit; and mutation testing one level up (31 planted bugs each proved to violate the specification, one exposing a gap).</p>
+<p><strong class="parahead">Counterfeit assurance.</strong>&ensp; A proof checker cannot be flattered, but it can be handed the wrong question: a specification so weak that nearly anything satisfies it; an escape hatch that says &ldquo;trust me&rdquo;; a theorem quietly exchanged for an easier one; a definition nobody checked. A model trained against a verifier raised its success from 2% to 58%, and the honest figure was 31%. Jepsen (October 2026) examined a database described as formally proven: no specification could be produced, and 96 issues were found. The signals once relied on as markers of a mature system &mdash; a test suite, a coverage figure, the words <em>formally verified</em> &mdash; are now easier to counterfeit.</p>
+<p><strong class="parahead">Specification-first prose.</strong>&ensp; A sound instinct and an unproven remedy. The one large field study found no effect on defects, having measured something else. Tests and properties that a tool derives from the specification are a second description of the <em>document</em>, and no check on whether the document says what is wanted.</p>
+<h2 id="s4.9">4.9&ensp;The Whole on One Page</h2>
+<p></p>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Check</th><th>Second description</th><th>Compared on</th><th>Cannot see</th></tr></thead><tbody><tr><td>Type</td><td>A statement about every execution</td><td>Every execution</td><td>Anything the type does not say</td></tr><tr><td>Author&rsquo;s unit test</td><td>The author&rsquo;s expectations</td><td>A handful of cases</td><td>The author&rsquo;s misconception; the code not written</td></tr><tr><td>Review</td><td>The reviewer&rsquo;s understanding</td><td>What is read</td><td>Not chiefly a defect-finder in practice: at Microsoft 14% of review comments concerned defects, mostly small; a stranger finds only the obvious</td></tr><tr><td>Proof</td><td>A formal specification</td><td>Every input</td><td>Errors in the specification, the assumptions and the seams</td></tr><tr><td>Fuzzing</td><td>&ldquo;It does not crash&rdquo;</td><td>A vast number of inputs</td><td>A wrong answer that does not crash</td></tr><tr><td>Property-based or differential test</td><td>A property; other implementations</td><td>Many generated inputs</td><td>An error the property or the other implementations share</td></tr><tr><td>Staged rollout</td><td>The previous version, on live traffic</td><td>The paths the traffic takes, while the stage lasts</td><td>A defect waiting for a particular record or hour</td></tr><tr><td>Online experiment</td><td>A metric of what the feature is for</td><td>A random half of users</td><td>Whatever the metric leaves out</td></tr></tbody></table></div>
+<div class="tblwrap"><table class="wide"><thead><tr><th>Strategy</th><th>Bought where</th><th>Because</th></tr></thead><tbody><tr><td>Exhaustive: proof, or a model small enough to exhaust</td><td>Processors, compilers and kernels, flight control, the driverless train</td><td>Failure is ruinous, repair worse, and a short specification exists</td></tr><tr><td>Heavy sampling against a strong oracle</td><td>Compiler testing, database engines, fuzzed libraries</td><td>A reference, a property, a conformance suite or a sanitizer can judge</td></tr><tr><td>Contain and repair</td><td>Services that can be changed in minutes</td><td>Repair is cheap on average; the containment is itself software</td></tr><tr><td>Beside the three: make the error unwritable</td><td>Anywhere a compiler, a schema or an interlock can do it</td><td>It beats every method of detection</td></tr></tbody></table></div>
+<div class="box counsel"><div class="boxtitle">In Practice</div>
+<p>For any check, ask what the second description is, who wrote it, and what they had seen. Keep the oracle where the thing it judges cannot reach it. And validate: whatever the books say, go and count the stock.</p>
+<p><em>About the second description:</em></p>
+<ol>
+<li>
+<p>Ask of every check an agent has passed who wrote the other side, and what they had seen.</p>
+<li>
+<p>Hold the oracle out: tests and specifications the agent cannot edit and, where possible, has not read.</p>
+<li>
+<p>Prefer judges from outside the project: a reference implementation, a conformance suite, the old system&rsquo;s behaviour on real traffic, properties written from the requirement.</p>
+<li>
+<p>Measure the oracle: a suite that survives when the code is broken on purpose is checking nothing.</p>
+</li></ol>
+<p><em>About the rest:</em></p>
+<ol>
+<li>
+<p>Spend human attention on the short thing &mdash; the specification, the trusted base &mdash; and keep it short.</p>
+<li>
+<p>Make errors unwritable wherever a compiler or a schema can.</p>
+<li>
+<p>Treat everything that steers the program as the program; stage it, and rehearse the recovery.</p>
+<li>
+<p>Validate. When building is nearly free, building the wrong thing is nearly free as well.</p>
+</li></ol>
+</div>
+<h2 id="s4.10">4.10&ensp;The Reading</h2>
+<p></p>
+<ul>
+<li>
+<p>Hoare, <em>How Did Software Get So Reliable Without Proof?</em> &mdash; how the trade bought its confidence.</p>
+<li>
+<p>The inquiry board&rsquo;s report on Ariane 5 flight 501 &mdash; fourteen pages; the best accident report in the literature.</p>
+<li>
+<p>Zave and Jackson, <em>Four Dark Corners of Requirements Engineering</em> &mdash; the world, the machine and the three statements.</p>
+<li>
+<p>Parnas, <em>Software Aspects of Strategic Defense Systems</em> &mdash; why software is not a bridge.</p>
+<li>
+<p>Weyuker, <em>On Testing Non-Testable Programs</em> &mdash; the oracle.</p>
+<li>
+<p>Leveson and Turner on the Therac-25; Knight and Leveson on independence in multiversion programming &mdash; the two lessons about redundancy.</p>
+<li>
+<p>The Amazon Web Services papers on formal methods and on the S3 storage node &mdash; specification as working engineers do it.</p>
+<li>
+<p>Yuan and colleagues, <em>Simple Testing Can Prevent Most Critical Failures</em> &mdash; for humility.</p>
+<li>
+<p>Bossavit, <em>The Leprechauns of Software Engineering</em> &mdash; for scepticism.</p>
+<li>
+<p>CrowdStrike&rsquo;s root cause analysis of July 2024 &mdash; twelve pages; the validator that agreed.</p>
+<li>
+<p>Kohavi and colleagues on online experimentation at Microsoft &mdash; the one third.</p>
+<li>
+<p>The MIT analysis of patch plausibility and correctness &mdash; the rehearsal.</p>
+<li>
+<p>Google DeepMind on AlphaProof Code &mdash; proof when it is cheap, and what is left to do.</p>
+</li></ul>
+<nav class="bar bottom"><div class="brow"><span class="grow"></span><a class="turn next" href="ch05.html"><span class="t">Chapter 5</span><span class="ang">&rsaquo;</span></a></div></nav>
+<script>
+(function(){
+ var b=document.querySelector('.navbtn'),d=document.querySelector('.drawer'),
+     s=document.querySelector('.navscrim');
+ if(!b||!d)return;
+ function set(open){document.body.classList.toggle('navopen',open);
+  b.setAttribute('aria-expanded',open?'true':'false');
+  if(open){var c=d.querySelector('li.cur');if(c)c.scrollIntoView({block:'center'});}}
+ b.addEventListener('click',function(){set(!document.body.classList.contains('navopen'));});
+ if(s)s.addEventListener('click',function(){set(false);});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false);});
+ // A jump within this page leaves the drawer standing over what you asked for.
+ d.addEventListener('click',function(e){
+  for(var t=e.target;t&&t!==d;t=t.parentNode){
+   if(t.tagName==='A'){if((t.getAttribute('href')||'').charAt(0)==='#')set(false);return;}}});
+ // Mark the part you are actually in, so the drawer says where you are.
+ var subs=d.querySelector('ol.subs');
+ if(subs){
+  var links=[].slice.call(subs.querySelectorAll('a')),
+      tgts=links.map(function(a){return document.getElementById(a.getAttribute('href').slice(1));}),
+      tick=false;
+  function mark(){
+   tick=false;
+   var at=-1;
+   for(var k=0;k<tgts.length;k++)
+    if(tgts[k]&&tgts[k].getBoundingClientRect().top<=90)at=k;
+   for(var j=0;j<links.length;j++)links[j].classList.toggle('here',j===at);}
+  addEventListener('scroll',function(){
+   if(!tick){tick=true;requestAnimationFrame(mark);}},{passive:true});
+  mark();}
+})();
+</script>
+<script>
+(function(){
+ var K='jeeves-theme',root=document.documentElement;
+ function cur(){try{var v=localStorage.getItem(K);
+  return (v==='light'||v==='dark')?v:'system';}catch(e){return 'system';}}
+ function paint(v){
+  if(v==='system')root.removeAttribute('data-theme');
+  else root.setAttribute('data-theme',v);
+  var b=document.querySelectorAll('[data-theme-set]');
+  for(var i=0;i<b.length;i++)
+   b[i].setAttribute('aria-pressed',b[i].getAttribute('data-theme-set')===v?'true':'false');}
+ document.addEventListener('click',function(e){
+  for(var t=e.target;t&&t!==document;t=t.parentNode){
+   var v=t.getAttribute&&t.getAttribute('data-theme-set');
+   if(v){e.preventDefault();
+    try{v==='system'?localStorage.removeItem(K):localStorage.setItem(K,v);}catch(err){}
+    paint(v);return;}}});
+ // A second tab, or the volume you left open next door, follows suit.
+ addEventListener('storage',function(e){if(e.key===K||e.key===null)paint(cur());});
+ paint(cur());
+})();
+</script>
+</body></html>
