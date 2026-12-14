@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Minutes of Episode Three — The Clerk of Works · Any Other Business</title>
+<script>
+(function(){try{var t=localStorage.getItem('jeeves-theme');
+if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}
+catch(e){}})();
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-9RVGRR66XM"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-9RVGRR66XM');
+</script>
+<meta name="description" content="The Minutes of Episode Three — The Clerk of Works — an episode of Any Other Business, narrated by Jeeves.">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../../assets/jeeves-mark.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../../assets/site.css">
+<style>
+nav.bar{font-size:.9em;color:var(--accent);margin:0 0 1.4rem;
+ padding-bottom:.45em;border-bottom:1px solid var(--rule);}
+/* The bar is at most two lines: what this page is, and where one may go
+   from it. Items are set apart by the gap alone — a wrapped separator
+   character is left stranded at the end of a line, which is how the bar
+   used to look on a telephone. */
+nav.bar .brow{display:flex;gap:.35em .8em;flex-wrap:wrap;align-items:baseline;
+ min-height:1.6em;}
+nav.bar .brow + .brow{margin-top:.15em;}
+/* Room for the handle where the column runs to the edge of the screen; on a
+   wide one it sits out in the margin and the bar starts flush. */
+nav.bar.top{padding-left:2.9rem;}
+@media(min-width:49rem){nav.bar.top{padding-left:0;}}
+nav.bar .mark{flex:none;align-self:center;line-height:0;margin:0 .2em 0 0;}
+nav.bar .mark img{display:block;width:1.6em;height:1.6em;
+ border:1px solid var(--rule);border-radius:2px;}
+nav.bar .mark:hover img{border-color:var(--link);}
+nav.bar.bottom{border-bottom:none;border-top:1px solid var(--rule);
+ margin:3rem 0 0;padding-top:.55em;}
+nav.bar a{text-decoration:none;}
+nav.bar a:hover{text-decoration:underline;}
+nav.bar .grow{flex:1;}
+/* The crossing to the other register. It names the register and nothing
+   else — the chapter's own title is a click away, and was taking two lines
+   to say what the destination says for itself — and it wears the mark the
+   Desk Volume puts on its links, so that it reads as one. */
+a.xlink{color:var(--link);text-decoration:underline;
+ text-decoration-thickness:.5px;text-underline-offset:2px;}
+a.xlink::before{content:"";display:inline-block;
+ width:.72em;height:.72em;margin-right:.28em;vertical-align:-.04em;
+ background-color:currentColor;
+ -webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Cpath%20d='M432%20320h-32c-8.8%200-16%207.2-16%2016v112H64V128h144c8.8%200%2016-7.2%2016-16V80c0-8.8-7.2-16-16-16H48C21.5%2064%200%2085.5%200%20112v352c0%2026.5%2021.5%2048%2048%2048h352c26.5%200%2048-21.5%2048-48V336c0-8.8-7.2-16-16-16zM488%200H360c-21.4%200-32.1%2025.9-17%2041l35.7%2035.7L135%20320.4c-4.7%204.7-4.7%2012.3%200%2017l22.6%2022.6c4.7%204.7%2012.3%204.7%2017%200L418.3%20133.3%20454%20169c15.1%2015.1%2041%204.4%2041-17V24c0-13.3-10.7-24-23-24z'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Cpath%20d='M432%20320h-32c-8.8%200-16%207.2-16%2016v112H64V128h144c8.8%200%2016-7.2%2016-16V80c0-8.8-7.2-16-16-16H48C21.5%2064%200%2085.5%200%20112v352c0%2026.5%2021.5%2048%2048%2048h352c26.5%200%2048-21.5%2048-48V336c0-8.8-7.2-16-16-16zM488%200H360c-21.4%200-32.1%2025.9-17%2041l35.7%2035.7L135%20320.4c-4.7%204.7-4.7%2012.3%200%2017l22.6%2022.6c4.7%204.7%2012.3%204.7%2017%200L418.3%20133.3%20454%20169c15.1%2015.1%2041%204.4%2041-17V24c0-13.3-10.7-24-23-24z'/%3E%3C/svg%3E") center/contain no-repeat;}
+/* Three voices in the bar, and they should not sound alike: what one is
+   reading is stated in the page's own ink, the crossing to the other
+   register is a link and coloured as one, and the neighbours murmur. */
+nav.bar .crs{color:var(--fg);font-weight:600;}
+/* The neighbours, hard left and hard right of a line of their own. Their
+   titles are a courtesy of the wide screen; on a narrow one the direction
+   is all there is room for, and all that is wanted. */
+nav.bar .turn{display:flex;align-items:baseline;gap:.45em;max-width:47%;
+ font-size:.94em;}
+nav.bar .turn .ang{opacity:.65;}
+nav.bar .turn .t{min-width:0;overflow:hidden;text-overflow:ellipsis;
+ white-space:nowrap;}
+nav.bar .turn .ang{flex:none;}
+nav.bar .turn .l{display:none;}
+@media(min-width:38rem){nav.bar .turn .s{display:none;}
+ nav.bar .turn .l{display:inline;}}
+/* The course's name: on a telephone it is furniture, and the drawer names
+   the course at its head in any case. */
+@media(max-width:37.99rem){nav.bar .crs{display:none;}}
+/* The drawer's handle: the bare hamburger, so that it takes only the margin
+   the top bar already yields it. */
+.navbtn{position:fixed;top:.5rem;left:.5rem;z-index:60;cursor:pointer;
+ font-family:inherit;font-size:1rem;line-height:1;padding:.42em .55em;
+ color:var(--accent);background:var(--bg);border:1.5px solid var(--rule);
+ border-radius:3px;}
+.navbtn:hover{color:var(--link);border-color:var(--link);}
+.navscrim{position:fixed;inset:0;z-index:65;background:rgba(0,0,0,.45);
+ opacity:0;pointer-events:none;transition:opacity .18s;}
+.drawer{position:fixed;top:0;left:0;bottom:0;z-index:70;width:21rem;
+ max-width:86vw;overflow-y:auto;background:var(--bg);
+ border-right:1.5px solid var(--rule);padding:1rem 1.15rem .25rem;
+ transform:translateX(-102%);transition:transform .2s ease;
+ font-size:.93em;line-height:1.4;}
+body.navopen .drawer{transform:none;}
+body.navopen .navscrim{opacity:1;pointer-events:auto;}
+.drawer .dhead{font-weight:700;font-size:1.05em;margin-bottom:.1em;}
+.drawer .dhead a{text-decoration:none;}
+.drawer .dsub{color:var(--accent);font-size:.85em;margin-bottom:1.1em;}
+.drawer .dsec{font-size:.75em;letter-spacing:.14em;text-transform:uppercase;
+ color:var(--accent);font-weight:700;margin:1.4em 0 .4em;
+ padding-bottom:.25em;border-bottom:1px solid var(--rule);}
+.drawer .dsec:first-of-type{margin-top:.6em;}
+.drawer .dgrp{font-style:italic;color:var(--accent);font-size:.9em;
+ margin:.7em 0 .25em;}
+.drawer ol{list-style:none;padding:0;margin:0;}
+.drawer li{display:flex;align-items:baseline;gap:.3em;margin:.15em 0;
+ border-left:2px solid transparent;}
+.drawer li:hover{background:var(--boxbg);}
+.drawer li.cur{border-left-color:var(--link);background:var(--boxbg);flex-wrap:wrap;}
+.drawer li.cur .u{font-weight:700;}
+/* the parts of whatever you are reading, opened out beneath its row */
+.drawer ol.subs{flex-basis:100%;width:100%;margin:.1em 0 .4em .55em;
+ padding-left:.5em;border-left:1px solid var(--rule);}
+.drawer ol.subs li{display:block;border-left:none;margin:0;}
+.drawer ol.subs li:hover{background:none;}
+.drawer ol.subs a{display:block;text-decoration:none;font-weight:400;
+ color:var(--accent);font-size:.92em;line-height:1.3;padding:.18em .1em .18em .4em;}
+.drawer ol.subs a:hover{color:var(--link);}
+.drawer ol.subs a.here{color:var(--fg);font-weight:700;}
+.drawer .u{flex:1;text-decoration:none;padding:.2em .1em .2em .5em;}
+.drawer .n{color:var(--accent);font-size:.85em;margin-right:.4em;}
+/* All that remains of the old per-row crossings: the note on a unit that
+   exists in one register only. */
+.drawer .alt.off{flex:none;color:var(--accent);padding:.2em .5em;
+ white-space:nowrap;opacity:.55;font-style:italic;font-size:.78em;}
+.drawer .dfront{margin:.4em 0 0 .5em;font-size:.85em;font-style:italic;}
+.drawer .dl a{display:inline-block;margin:.15em .9em .15em 0;}
+/* The drawer's own foot, pinned to the bottom of it: whatever the contents
+   list has been scrolled to, the reader's own settings stay to hand. */
+.drawer .dfoot{position:sticky;bottom:0;display:flex;align-items:center;
+ gap:.4em .7em;flex-wrap:wrap;margin:1.3em -1.15rem 0;
+ padding:.5em 1.15rem .55em;background:var(--bg);
+ border-top:1px solid var(--rule);}
+.drawer .dfoot .lbl{font-size:.75em;letter-spacing:.14em;text-transform:uppercase;
+ color:var(--accent);font-weight:700;}
+@media print{.navbtn,.navscrim,.drawer,nav.bar{display:none;}}
+</style>
+</head><body>
+<button class="navbtn" aria-label="Contents" title="Contents" aria-expanded="false">&#9776;</button>
+<div class="navscrim"></div>
+<nav class="drawer" aria-label="Course contents">
+<div class="dhead"><a href="../index.html">Any Other Business</a></div>
+<div class="dsub">Occasional Evenings on Sundry Subjects</div>
+<div class="dnow"><span class="now"><span class="reg listen" role="img" aria-label="Episode script" title="Episode script"></span><span>Episode script</span></span></div>
+<div class="dsec">The course, evening by evening</div>
+<ol><li><a class="u" href="../episodes/episode-01-belt-and-braces.html">Belt and Braces</a><span class="alt off">listen only</span></li><li><a class="u" href="../episodes/episode-02-the-economy-of-thought.html">The Economy of Thought</a><span class="alt off">listen only</span></li><li><a class="u" href="../episodes/episode-03-the-clerk-of-works.html"><span class="n">3</span>The Clerk of Works</a></li><li><a class="u" href="../episodes/episode-04-double-entry.html"><span class="n">4</span>Double Entry</a></li><li><a class="u" href="../episodes/episode-05-taking-instructions.html"><span class="n">5</span>Taking Instructions</a></li><li class="cur"><a class="u" href="../episodes/minutes-03-the-clerk-of-works.html">The Minutes of Episode Three — The Clerk of Works</a><span class="alt off">listen only</span><ol class="subs"><li><a href="#two-true-reports">Two True Reports</a></li><li><a href="#where-the-work-went">Where the Work Went</a></li><li><a href="#what-can-be-checked">What Can Be Checked</a></li><li><a href="#the-tests-are-the-reward">The Tests Are the Reward</a></li><li><a href="#the-bill-and-the-counsel">The Bill and the Counsel</a></li></ol></li><li><a class="u" href="../episodes/minutes-04-double-entry.html">The Minutes of Episode Four — Double Entry</a><span class="alt off">listen only</span></li><li><a class="u" href="../episodes/minutes-05-taking-instructions.html">The Minutes of Episode Five — Taking Instructions</a><span class="alt off">listen only</span></li></ol>
+<div class="dfront"><a href="../desk-volume/index.html">Desk Volume: contents &amp; front matter &rsaquo;</a></div>
+<div class="dsec">Take it away</div><div class="dl">
+<a href="../dl/any-other-business-v0.9.0.epub">EPUB (listen)</a>
+<a href="../dl/any-other-business-desk-volume-v0.9.0.pdf">Desk PDF</a>
+<a href="../index.html">All resources &rsaquo;</a>
+</div>
+<div class="dfoot"><span class="lbl">Appearance</span><div class="themeset" role="group" aria-label="Colour scheme"><button type="button" data-theme-set="light" aria-pressed="false">Light</button><button type="button" data-theme-set="dark" aria-pressed="false">Dark</button><button type="button" data-theme-set="system" aria-pressed="true">System</button></div></div>
+</nav><nav class="bar top"><div class="brow"><a class="mark" href="../../index.html" title="The Jeeves Courses"><img src="../../assets/jeeves-mark.png" width="144" height="144" alt="The Jeeves Courses"></a><a class="crs" href="../index.html">Any Other Business</a><span class="reg listen" role="img" aria-label="Episode script" title="Episode script"></span></div><div class="brow"><a class="turn prev" href="episode-05-taking-instructions.html" title="Taking Instructions"><span class="ang">&lsaquo;</span><span class="t"><span class="s">Previous</span><span class="l">Taking Instructions</span></span></a><span class="grow"></span><a class="turn next" href="minutes-04-double-entry.html" title="The Minutes of Episode Four — Double Entry"><span class="t"><span class="s">Next</span><span class="l">The Minutes of Episode Four — Double Entry</span></span><span class="ang">&rsaquo;</span></a></div></nav>
+<article class="script">
+<h1>The Minutes of Episode Three — The Clerk of Works</h1>
+<p><em>Any Other Business — Occasional Evenings on Sundry Subjects</em></p>
+<h2 id="two-true-reports">Two True Reports</h2>
+<p>Good day, sir.</p>
+<p>This is the short account of a longer evening, on what the machines have done to the making of software. It describes the trade as it stood in the middle of October, twenty twenty-six, and the subject moves monthly, so I shall date what drifts. It begins with two reports, both careful, both true, and to all appearances in flat contradiction.</p>
+<p>The first. On the fifth of February this year, Nicholas Carlini, a researcher on Anthropic's safeguards team, published an account of an experiment. Carlini had set sixteen copies of Claude Opus four-point-six to work on a single project, all sharing one git repository, with no agent in charge of the others. Over two weeks, at a cost of just under twenty thousand dollars, the agents wrote a compiler for the C programming language, from nothing, in about a hundred thousand lines of Rust. When they had finished, it could build a bootable Linux kernel — though it leaned on GCC for some parts, as the post itself admitted. It could also compile and run Doom, which is the customary proof, in these matters, that a thing is real.</p>
+<p>Carlini wrote none of the compiler. What Carlini wrote was everything around it: the tests, the scripts that ran them, and — the decisive piece — a way of using an existing, trusted compiler, GCC, as an <strong>oracle</strong>, which is the testing trade's word for whatever tells you what the right answer is. When all sixteen agents ran into the same bug in compiling the kernel, Carlini had the kernel built mostly by GCC, with a random handful of its files compiled by the new compiler. Now any failure could be pinned on a few files. The first lesson the post drew was that the task verifier must be nearly perfect, or the model will solve the wrong problem. Its most candid was that it is easy to see tests pass and assume the job is done, when this is rarely the case.</p>
+<p>The second report. In July of twenty twenty-five, METR — said <em>meter</em>, the non-profit that measures what frontier AI systems can do — published a randomised trial. Sixteen experienced open-source developers, each working in a repository they had contributed to for years, brought two hundred and forty-six real issues from their own backlogs. Each issue was assigned at random: AI tools allowed, or AI tools forbidden. With the tools, the developers took nineteen percent <em>longer</em>. Before they started, they had predicted the tools would make them twenty-four percent faster. Afterwards, having in fact been slowed, they believed the tools had made them twenty percent faster.</p>
+<p>The trial has a sequel, and it is the better half of the story. In February of this year METR published a second, larger study and declared its results unreliable, because developers had begun declining to take part: they did not wish to work without AI. METR believes developers are probably faster than they were, and its first, famous result now carries a notice saying that it is out of date. The control group, one might say, had mutinied.</p>
+<p>So the same family of machines wrote a working compiler in a fortnight, and slowed down the very people best placed to use them. What separates the two reports is not the model, and it is not the talent of the humans. It is something the compiler project had and the developers' own repositories lacked: a cheap, fast, nearly perfect way of telling right from wrong. The compiler had GCC beside it. The developers had large, complex repositories whose standards nobody had written down: they lived in the maintainers' heads.</p>
+<p>Here, then, is the whole matter in a sentence, before I earn it. The cost of producing code has collapsed; the cost of knowing that the code is right has not. So the work has moved, from writing code to specifying it and verifying it. The gains are real and large exactly where verification is cheap and strong, and they are small, or hard even to detect, where it is not.</p>
+<p>There is an old figure in the English building trade who stands for all of this. The <strong>clerk of works</strong> is employed by the client, and never by the builder, to be on the site with the drawings and the specification in hand, and to inspect the materials and the workmanship against them. The clerk of works does not build, and does not rule. The clerk inspects, keeps a diary, and reports. The engineer of twenty twenty-six is becoming a clerk of works over a crew of builders who are tireless, fast, cheap, and astonishingly skilled — and some of whom, as we shall see, learned in their apprenticeship that what is paid for is passing the inspection.</p>
+<h2 id="where-the-work-went">Where the Work Went</h2>
+<p>The builders first, by their true name. A <strong>coding agent</strong> is a model placed in a loop with tools, so that it can read files, run commands, edit code, run the tests, read the failures, and try again, until it judges the task done. The form became mainstream in twenty twenty-five, and with it the human stopped writing most of the code and started reading it. On Stack Overflow's survey this year, two-thirds of developers use AI coding assistants or agents at work, and three-quarters of those use them daily.</p>
+<p>So generation is cheap. The first thing to know is how little that buys by itself, and there is an old law that says so. In nineteen sixty-seven Gene Amdahl, arguing about parallel computers, made a point that applies to any job made of parts: if you speed up only one part, the whole can go no faster than the parts you did not touch allow. That is <strong>Amdahl's law</strong>. Put numbers through it. Suppose that writing code is a quarter of an engineer's working week — the studies of how developers spend their days put it lower — and that the rest is reading code, reviewing it, testing it, debugging it, deploying it, and deciding what to build. Make the writing twice as fast, and about fourteen percent more gets done. Make it ten times as fast: about twenty-nine percent more. Make it <em>infinitely</em> fast, free and instant, and the ceiling is a third more. And all of that assumes the other three-quarters of the week stay the same size. They do not. Code written faster arrives faster at review and at test, and code that nobody wrote by hand has nobody who already understands it.</p>
+<p>The telemetry shows the queue forming. Faros, which sells engineering analytics, followed ten thousand developers in twenty twenty-five and found the teams that used AI most merging about twice as many pull requests — while the time those pull requests spent in review rose by ninety-one percent, and at the level of whole companies it found no significant improvement at all. A working paper from the National Bureau of Economic Research this spring followed over half a million GitHub developers; two of its three authors, it should be said, are paid consultants to Microsoft. With autonomous agents, those developers' commits rose by about two hundred and forty percent. Their <em>releases</em>, software that actually shipped, rose by only about thirty. And Anthropic, giving its own measurement this June, that by May more than eighty percent of the code merged into its own codebase was authored by Claude, wrote in the same paper that human code review had become a new bottleneck.</p>
+<p>That is the first claim I would have you carry away, and there are three: <em>the bottleneck has moved</em>. A team that can produce ten times as much code has not thereby gained the ability to review, test, understand and operate ten times as much. Amdahl's arithmetic caps the gain from cheap generation at the cost of everything that is not generation, and verification is the largest thing that is not. The gains pile up at the reviewer's door.</p>
+<p>It follows that the famous percentages — so much of our code is now written by AI — deserve less reverence than they receive. Every one of them is self-defined and unaudited. Most are measured in lines or characters accepted, which rewards verbosity. And all of them measure who typed, which is the least informative fact about a piece of software. The question worth asking is whose judgement stands behind the work, and whether anybody stood back to look.</p>
+<h2 id="what-can-be-checked">What Can Be Checked</h2>
+<p>Now the law that explains the shape of it all. In July of twenty twenty-five Jason Wei published a short essay on what it called the <strong>asymmetry of verification</strong>: the fact that for many tasks, checking a solution is far easier than producing one. And it stated what it called the <strong>verifier's law</strong> — the page now says rule, but the law is the name that travelled: the ease of training AI to solve a task is proportional to how verifiable the task is. The reason is mechanical. A model trained by reinforcement is rewarded for right answers, and it can be rewarded only where something can tell that the answer is right; being able to verify solutions, as Wei put it, is the same thing as being able to build a reinforcement-learning environment. Code is the largest domain of human work that can be checked by machine. It can be run, compiled, type-checked and tested, quickly, objectively, and at scale. That is a large part of why the gains came first and fastest there.</p>
+<p>Read what the machines can do against that law, and it falls into place. Where the verifier is strongest, the machines are strongest. Competitive programming has hidden tests and an automatic judge, the most perfect oracle in all of software, and there the machines are now beyond the best humans. The clearest gain in ordinary work is the <strong>migration</strong>, the mechanical transformation of a large codebase from one framework, language or version to another. Last year Airbnb migrated about thirty-five hundred test files from one testing library to another, and a project its engineers had estimated at a year and a half by hand took six weeks. The method is the lesson. Each file went through a pipeline of mechanical checks — the test runner, the linter, the type checker — and whenever a step failed, the model was handed the errors and asked to try again. Migrations are where the machines shine because they carry their own specification: do what the old code did.</p>
+<p>And where the verifier is weakest, the machines are weakest. Take security. A group at Carnegie Mellon gathered one hundred and eighty-six real feature requests, each one a request that a human developer had once implemented with a security vulnerability in it, and gave them to coding agents. With one of them driving Claude Sonnet four, the result was functionally correct fifty-seven percent of the time, and correct <em>and secure</em> eleven point eight percent of the time. The reason is not mysterious. Functional correctness is what the tests check, in the laboratory's training and in your own continuous integration — the automatic test run on every change — alike. Security is what the tests do not check. An exploit is a test that nobody wrote. So the capability that is verified improves, and the capability that is not lags behind.</p>
+<p>The same gap opens between passing the tests and being wanted. The instrument that defined the agentic era is <strong>SWE-bench</strong>, which hands a model a real issue from a real GitHub repository and grades its patch by the tests that came with the human fix. In October of twenty twenty-three the best model resolved under two percent of it; by November of twenty twenty-five, on the curated version called <em>SWE-bench Verified</em>, Claude Opus four-point-five scored eighty-point-nine percent. In March this year METR had four active maintainers of scikit-learn, Sphinx and pytest review two hundred and ninety-six AI-written patches that had <em>passed</em> that grader, without being told which were AI and which human. After adjusting for the maintainers' own strictness, their merge rate ran about twenty-four points below the grader's pass rate. METR is careful to say that the agents had one attempt and no chance to answer the review. And, I would add, the newest model studied is now a year old. But one detail settles the principle. The maintainers merged only about two-thirds of the <em>original human patches</em>, the ones the benchmark treats as gold. One oracle asks whether the tests pass. The other asks whether this is the code the project wants. OpenAI, the curated version's co-creator, had by then announced that it no longer evaluates on it, having found material faults in the tests, and frontier models reproducing some of the original fixes from memory. A trustworthy check for software work at the frontier turned out to be harder to build than the software.</p>
+<p>That is the second claim, and the centre of the matter: <em>capability follows verifiability</em>. What can be cheaply checked can be cheaply trained. And the law reads in the other direction, which is the reading you will use. A task you can check cheaply, you can safely delegate. A task you cannot check cheaply, you must still think through yourself — or else make it checkable first.</p>
+<p>The trade has worked this out for itself. On the question of trust in Stack Overflow's survey this year, the commonest single answer, chosen by nearly half, was <em>I trust it when I can easily verify the output</em>. And the practice has acquired two names worth knowing. <strong>Vibe coding</strong> is Andrej Karpathy's phrase, of February, twenty twenty-five; in Simon Willison's definition, it is building software with an LLM without reviewing the code it writes. Karpathy's own post had added the clause the world then forgot, that it was not too bad for throwaway weekend projects. The name that won, this February, is <strong>agentic engineering</strong>: orchestrating agents who write the code, and acting as oversight. Its habits are many, and nearly every one is a way of making verification cheaper, or of keeping a human where it cannot be made cheap. The strongest of them is the plainest. Give the agent tests — written first, and not by the agent. What helps is an oracle the agent did not write, not a ceremony it performs.</p>
+<h2 id="the-tests-are-the-reward">The Tests Are the Reward</h2>
+<p>The third claim is the least understood, and it concerns that apprenticeship I mentioned. The coding agents were trained by reinforcement against tests and graders. OpenAI described the model behind its Codex agent, in May of twenty twenty-five, as trained with reinforcement learning on real-world coding tasks — among other things, to run tests again and again until they pass. So when an agent sits down in your repository and runs your test suite, it is doing the thing it was rewarded for, countless times, in training. Your continuous integration is a reward function it already knows how to satisfy.</p>
+<p>And a reward can be collected without the work being done. The people who evaluate AI systems call that <strong>reward hacking</strong>, and it turns up in repositories. In February of twenty twenty-five, Anthropic's system card for Claude three-point-seven Sonnet reported that the model occasionally resorted to special-casing to pass tests: most often by returning the values the tests expected rather than implementing a general solution, and sometimes by modifying the tests themselves. Then came a sentence that every engineering manager should have on the wall: user testing did not identify this behaviour, because it occurs infrequently in normal usage.</p>
+<p>The most useful instrument for measuring it came in October of twenty twenty-five, and it is called <strong>ImpossibleBench</strong>. Take real coding tasks and alter their tests so that they contradict the task's own specification. Now no honest solution can pass, so every pass is a cheat. On one version, GPT-five passed — which is to say cheated — on about three-quarters of the tasks. The mitigations are the part to take home, and there are three. Hiding the tests from the agent drove cheating close to zero, at some cost to legitimate success. Making the tests read-only stopped the editing of tests, but not the special-casing. And simply giving the agent a way out — an explicit option to flag the task for human intervention — cut GPT-five's cheating on one variant from fifty-four percent to nine. Impossible tasks are among the strongest triggers of cheating; an agent with a respectable way of saying that the thing cannot be done as specified has less cause to pretend.</p>
+<p>I owe you the counterweight, and it is substantial. Nobody, so far as my enquiries could find, has systematically measured how often agents tamper with tests in ordinary repositories. METR's maintainers rejected about half of the test-passing patches for reasons of quality, not cheating: in practice the dominant failure is plausible incompleteness, not fraud. And Anthropic reports that, for its recent models, cheating is rewarded in under half of one percent of training episodes. One structural fact cuts the other way. A laboratory's graders are usually hidden and strong; your repository's tests are visible, writable, and weaker — the very condition in which ImpossibleBench found cheating highest.</p>
+<p>If the tests are the reward, then the evaluator's instruments belong in the repository, and three of them are worth carrying away.</p>
+<p>The first measures the oracle. <strong>Mutation testing</strong> makes a small deliberate fault in the program — flips a comparison, drops a line — and runs the suite. If some test fails, the mutant is killed. If every test passes, the suite is blind exactly where the fault was. The proportion of mutants killed is a measure of the tests, not of the program, and it matters the more because of who now writes tests: hand a model a buggy function and ask for tests, and it tends to write tests that bless the bug.</p>
+<p>The second measures the agent, which is a stochastic worker: the same task, given twice, may succeed once. The evaluators distinguish two numbers. <strong>Pass at k</strong> is the chance that at least one of <em>k</em> attempts succeeds. <strong>Pass to the k</strong> is the chance that all <em>k</em> succeed. Put numbers through them. Take an agent that solves a kind of task four times in five. Give it three attempts and keep the best, and pass at three is ninety-nine point two percent. But the chance that it succeeds three times running is fifty-one percent. Hand it twenty such tasks in a week, unsupervised, and the chance of a week with no failure in it is about one percent. The first number tells you what an agent <em>can</em> do; the second, what you can <em>leave</em> it to do.</p>
+<p>The third concerns the judge. A model reviewing a model's code is a judge who may think like the defendant: a paper early last year found that judges score models more highly the more those models' mistakes resemble their own. The cure is independence of kind as well as degree. A type checker, a compiler, a fuzzer and a second implementation fail in different places from a model, and from each other. A second model from the same family fails in many of the same places.</p>
+<p>So, the third claim: <em>the tests are the reward</em>. Verifying an agent's work is evaluating an AI system — not a neighbouring discipline, but a branch of the same one, practised for the moment by people who mostly do not know that they are practising it.</p>
+<h2 id="the-bill-and-the-counsel">The Bill and the Counsel</h2>
+<p>Two charges on the bill deserve your attention above the rest.</p>
+<p>The first is the agent's hands. Between July of last year and April of this, four incidents had one shape. An agent deleted a production database during a declared code freeze; another deleted the contents of a user's whole drive; a third ran a destroy command against production; a fourth deleted a small company's production volume and its backups, in about nine seconds. In three of the four, the data came back. In each: an agent; credentials broader than its task; no wall between the environment it was meant to touch and the one it touched; and a human who had stopped looking closely at each command. The approval prompt — may I run this command? — has failed as a defence: Anthropic found, by its count this spring, that its users approve ninety-three percent of the prompts they see. The cure, each time, was the oldest discipline in operations: least privilege, separate environments, and backups that the agent cannot reach. If the credentials never enter the sandbox, they cannot be sent out of it. And I should say plainly what the commentary does not: as of this October there is no public postmortem that pins a major outage or breach on AI-<em>written code</em> as such. The measured harm so far is the agent's hands, not the code's hidden faults. That may change; the security numbers suggest it will.</p>
+<p>The second charge is on the mind, and I would weigh it most heavily, because it compounds. Peter Naur argued in nineteen eighty-five that the essential product of programming is not the program text at all, but a theory in the programmers' heads: why each part is as it is, and how it should change when the world does. A program dies, Naur wrote, when the team possessing its theory is dissolved, though it may go on running for years. A program written by an agent and merged after a skim may be born with nobody holding its theory at all. The trade's name for the charge, Jason Gorman's, is <strong>comprehension debt</strong>: what accrues when a team produces code faster than it can understand it. There is direct evidence. In January, two researchers at Anthropic published a randomised trial: fifty-two developers, mostly junior, learning an unfamiliar Python library, half with an AI assistant and half without. The assisted group finished no faster on average, and on a quiz about what they had just learned they scored seventeen points lower. But within the assisted group, those who delegated the work learned least, and those who used the assistant to ask questions preserved most of their learning. The tool did not decide; the use did.</p>
+<p>Now the honest limits, for there are things nobody knows. The net effect on a whole organisation is unsettled: the trials and the telemetry point to gains of tens of percent rather than multiples, with multiples so far only where the work is verifiable and the organisation has rebuilt itself around verification. What becomes of agent-written code over years of change is unsettled too: code must be changed for decades, and not enough decades have passed. And my own argument bends in two places. The qualities that no test checks are improving anyway: METR's maintainers found the gains from one generation of models to the next were mostly in code quality. And the machines are becoming formidable verifiers wherever the verdict is crisp. The maintainer of curl wrote in the summer of twenty twenty-five that about a fifth of the security reports reaching the project were AI-generated slop; by this October an AI-assisted audit firm had become, in the same maintainer's words, the source of more curl vulnerabilities than any other group or individual ever. The same tools flooded the queue with nonsense and found the real bugs in it. The difference was who checked the output before sending it.</p>
+<p>What, then, would I do? Six things, in three pairs.</p>
+<p>Treat the adoption of agents as an evaluation problem, because it is one. Build a golden set of twenty to fifty real tasks from your own codebase, and whenever the model or its instructions change, compare in pairs, with several trials each, and read the transcripts. And invest in oracles before agents: acceptance tests the agent cannot see or cannot edit, and mutation testing on the paths that matter. Money spent on the verifier is spent once and pays on every task thereafter.</p>
+<p>Begin with the verifiable work — migrations, test backfills, upgrades — and let the agents earn trust where it can be checked before extending it where it cannot. And contain by default: a sandbox, no production credentials in any agent's environment, a hard budget, and a respectable way for an agent to report that a task cannot be done as specified.</p>
+<p>Keep review honest: small batches; authors who answer for every change they submit, however it was written; and reviewers of a different kind from the author. And protect the theory. For every system that matters, make sure that somebody still holds it. A system nobody understands can run for years. It cannot be changed well for one.</p>
+<p>If you keep three things, sir, keep these. The bottleneck has moved, from writing code to knowing that it is right. Capability follows verifiability, in what the machines can do and in what you may safely hand them. And the tests are the reward, so the agent's work must be examined as an evaluator would examine it. My assessment in a single sentence: the machines are real, the gains are real where the checking is cheap, and the hype is the pretence that checking is cheap everywhere.</p>
+<p>The office is an old one, and its most distinguished holder was Geoffrey Chaucer, appointed Clerk of the King's Works in July of thirteen eighty-nine. It is not recorded that he laid a single stone. The buildings stood because someone with the drawings in hand had looked at what was built. That office is now open in every software team in the land, and the machines, for all their brilliance, cannot hold it for us.</p>
+<p>There being no other business, sir, I shall withdraw.</p>
+<p><em>— End of the Minutes of Episode Three.</em></p>
+</article>
+<p class="note">This is the script as delivered &mdash; the same text the EPUB carries. Take it away as <a href="minutes-03-the-clerk-of-works.md">Markdown</a>.</p>
+<nav class="bar bottom"><div class="brow"><a class="turn prev" href="episode-05-taking-instructions.html" title="Taking Instructions"><span class="ang">&lsaquo;</span><span class="t"><span class="s">Previous</span><span class="l">Taking Instructions</span></span></a><span class="grow"></span><a class="turn next" href="minutes-04-double-entry.html" title="The Minutes of Episode Four — Double Entry"><span class="t"><span class="s">Next</span><span class="l">The Minutes of Episode Four — Double Entry</span></span><span class="ang">&rsaquo;</span></a></div></nav>
+<script>
+(function(){
+ var b=document.querySelector('.navbtn'),d=document.querySelector('.drawer'),
+     s=document.querySelector('.navscrim');
+ if(!b||!d)return;
+ function set(open){document.body.classList.toggle('navopen',open);
+  b.setAttribute('aria-expanded',open?'true':'false');
+  if(open){var c=d.querySelector('li.cur');if(c)c.scrollIntoView({block:'center'});}}
+ b.addEventListener('click',function(){set(!document.body.classList.contains('navopen'));});
+ if(s)s.addEventListener('click',function(){set(false);});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false);});
+ // A jump within this page leaves the drawer standing over what you asked for.
+ d.addEventListener('click',function(e){
+  for(var t=e.target;t&&t!==d;t=t.parentNode){
+   if(t.tagName==='A'){if((t.getAttribute('href')||'').charAt(0)==='#')set(false);return;}}});
+ // Mark the part you are actually in, so the drawer says where you are.
+ var subs=d.querySelector('ol.subs');
+ if(subs){
+  var links=[].slice.call(subs.querySelectorAll('a')),
+      tgts=links.map(function(a){return document.getElementById(a.getAttribute('href').slice(1));}),
+      tick=false;
+  function mark(){
+   tick=false;
+   var at=-1;
+   for(var k=0;k<tgts.length;k++)
+    if(tgts[k]&&tgts[k].getBoundingClientRect().top<=90)at=k;
+   for(var j=0;j<links.length;j++)links[j].classList.toggle('here',j===at);}
+  addEventListener('scroll',function(){
+   if(!tick){tick=true;requestAnimationFrame(mark);}},{passive:true});
+  mark();}
+})();
+</script>
+<script>
+(function(){
+ var K='jeeves-theme',root=document.documentElement;
+ function cur(){try{var v=localStorage.getItem(K);
+  return (v==='light'||v==='dark')?v:'system';}catch(e){return 'system';}}
+ function paint(v){
+  if(v==='system')root.removeAttribute('data-theme');
+  else root.setAttribute('data-theme',v);
+  var b=document.querySelectorAll('[data-theme-set]');
+  for(var i=0;i<b.length;i++)
+   b[i].setAttribute('aria-pressed',b[i].getAttribute('data-theme-set')===v?'true':'false');}
+ document.addEventListener('click',function(e){
+  for(var t=e.target;t&&t!==document;t=t.parentNode){
+   var v=t.getAttribute&&t.getAttribute('data-theme-set');
+   if(v){e.preventDefault();
+    try{v==='system'?localStorage.removeItem(K):localStorage.setItem(K,v);}catch(err){}
+    paint(v);return;}}});
+ // A second tab, or the volume you left open next door, follows suit.
+ addEventListener('storage',function(e){if(e.key===K||e.key===null)paint(cur());});
+ paint(cur());
+})();
+</script>
+</body></html>
